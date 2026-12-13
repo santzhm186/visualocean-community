@@ -138,23 +138,24 @@ class _Lazy7EyeSuite:
 
     def encode_image_7eyes_and_layered(self, img_path: Path | str) -> tuple[dict[str, np.ndarray], dict[str, Any]]:
         self.ensure_all_visual()
-        with Image.open(img_path) as raw_im:
-            im = raw_im.convert("RGB")
-            vecs = {
-                "subject": np.asarray(self.subject_eye.encode_image(im), dtype=np.float64),
-                "comp": np.asarray(self.comp_eye.encode_image(im), dtype=np.float64),
-                "color": np.asarray(self.color_eye.encode_image(im), dtype=np.float64),
-                "material": np.asarray(self.material_eye.encode_image(im), dtype=np.float64),
-                "semantic_eye": np.asarray(self.semantic_eye.encode_image(im, apply_centering=True), dtype=np.float64),
-                "space": np.asarray(self.space_eye.encode_image(im, apply_centering=True)["space_vec"], dtype=np.float64),
-                "entropy": np.asarray(self.entropy_eye.encode_image(im, apply_centering=True), dtype=np.float64),
-            }
-            phys = extract_live_canvas_v5_phys(
-                im,
-                space_eye=self.space_eye,
-                entropy_eye=self.entropy_eye,
-                subject_eye=self.subject_eye,
-            )
+        from v6.security import open_image_rgb_safe
+
+        im = open_image_rgb_safe(img_path)
+        vecs = {
+            "subject": np.asarray(self.subject_eye.encode_image(im), dtype=np.float64),
+            "comp": np.asarray(self.comp_eye.encode_image(im), dtype=np.float64),
+            "color": np.asarray(self.color_eye.encode_image(im), dtype=np.float64),
+            "material": np.asarray(self.material_eye.encode_image(im), dtype=np.float64),
+            "semantic_eye": np.asarray(self.semantic_eye.encode_image(im, apply_centering=True), dtype=np.float64),
+            "space": np.asarray(self.space_eye.encode_image(im, apply_centering=True)["space_vec"], dtype=np.float64),
+            "entropy": np.asarray(self.entropy_eye.encode_image(im, apply_centering=True), dtype=np.float64),
+        }
+        phys = extract_live_canvas_v5_phys(
+            im,
+            space_eye=self.space_eye,
+            entropy_eye=self.entropy_eye,
+            subject_eye=self.subject_eye,
+        )
         if torch.cuda.is_available():
             torch.cuda.empty_cache()
         return vecs, phys

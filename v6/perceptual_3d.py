@@ -43,11 +43,15 @@ from .contracts_v6 import (
     TIER_L_GEO,
     TIER_L_SEM,
     TIER_PART,
+    V6_DEPTH_REPO,
     V6_IID_APPEARANCE_REPO,
     V6_NORMALS_REPO,
     V6_PANOPTIC_REPO,
     V6_SAM2_REPO,
+    V6_SIGLIP2_REPO,
+    get_hf_revision,
 )
+from .security import open_image_rgb_safe
 
 bootstrap_alpha10_paths()
 
@@ -374,12 +378,42 @@ class V6Perceptual3DEngine:
         if load_eyes:
             self._load_eyes()
 
+    def _hf_kwargs(self, repo_id: str, *, with_dtype: bool = False, prefer_dtype_arg: bool = True) -> dict[str, Any]:
+        kw: dict[str, Any] = {
+            "local_files_only": self._offline,
+            "trust_remote_code": False,
+        }
+        rev = get_hf_revision(repo_id)
+        if rev is not None:
+            kw["revision"] = rev
+        if with_dtype:
+            kw["dtype" if prefer_dtype_arg else "torch_dtype"] = self.dtype
+        return kw
+
+    @staticmethod
+    def _prefer_modern_dtype_arg(pkg_name: str) -> bool:
+        try:
+            mod = __import__(pkg_name)
+            parts = tuple(int(x) for x in str(getattr(mod, "__version__", "0.0")).split(".")[:2] if x.isdigit())
+            if pkg_name == "transformers":
+                return parts >= (4, 56)
+            if pkg_name == "diffusers":
+                return parts >= (0, 36)
+        except Exception:
+            pass
+        return False
+
     def _load_panoptic(self) -> None:
         from transformers import AutoImageProcessor, Mask2FormerForUniversalSegmentation
 
-        self.panoptic_proc = AutoImageProcessor.from_pretrained(V6_PANOPTIC_REPO, local_files_only=self._offline)
+        use_dtype = self._prefer_modern_dtype_arg("transformers")
+        self.panoptic_proc = AutoImageProcessor.from_pretrained(
+            V6_PANOPTIC_REPO, **self._hf_kwargs(V6_PANOPTIC_REPO)
+        )
         self.panoptic_model = (
-            Mask2FormerForUniversalSegmentation.from_pretrained(V6_PANOPTIC_REPO, torch_dtype=self.dtype, local_files_only=self._offline)
+            Mask2FormerForUniversalSegmentation.from_pretrained(
+                V6_PANOPTIC_REPO, **self._hf_kwargs(V6_PANOPTIC_REPO, with_dtype=True, prefer_dtype_arg=use_dtype)
+            )
             .to(self.device)
             .eval()
         )
@@ -388,9 +422,12 @@ class V6Perceptual3DEngine:
     def _load_sam2(self) -> None:
         from transformers import Sam2Model, Sam2Processor
 
-        self.sam2_proc = Sam2Processor.from_pretrained(V6_SAM2_REPO, local_files_only=self._offline)
+        use_dtype = self._prefer_modern_dtype_arg("transformers")
+        self.sam2_proc = Sam2Processor.from_pretrained(V6_SAM2_REPO, **self._hf_kwargs(V6_SAM2_REPO))
         self.sam2_model = (
-            Sam2Model.from_pretrained(V6_SAM2_REPO, torch_dtype=self.dtype, local_files_only=self._offline)
+            Sam2Model.from_pretrained(
+                V6_SAM2_REPO, **self._hf_kwargs(V6_SAM2_REPO, with_dtype=True, prefer_dtype_arg=use_dtype)
+            )
             .to(self.device)
             .eval()
         )
@@ -398,19 +435,22 @@ class V6Perceptual3DEngine:
     def _load_marigold(self) -> None:
         from diffusers import MarigoldIntrinsicsPipeline, MarigoldNormalsPipeline
 
+        use_dtype = self._prefer_modern_dtype_arg("diffusers")
+        n_kw = self._hf_kwargs(V6_NORMALS_REPO, with_dtype=True, prefer_dtype_arg=use_dtype)
+        i_kw = self._hf_kwargs(V6_IID_APPEARANCE_REPO, with_dtype=True, prefer_dtype_arg=use_dtype)
+        if self.dtype == torch.float16:
+            n_kw["variant"] = "fp16"
+            i_kw["variant"] = "fp16"
+
         self.normals_pipe = MarigoldNormalsPipeline.from_pretrained(
             V6_NORMALS_REPO,
-            variant="fp16",
-            torch_dtype=self.dtype,
-            local_files_only=self._offline,
+            **n_kw,
         ).to(self.device)
         self.normals_pipe.set_progress_bar_config(disable=True)
 
         self.iid_pipe = MarigoldIntrinsicsPipeline.from_pretrained(
             V6_IID_APPEARANCE_REPO,
-            variant="fp16",
-            torch_dtype=self.dtype,
-            local_files_only=self._offline,
+            **i_kw,
         ).to(self.device)
         self.iid_pipe.set_progress_bar_config(disable=True)
 
@@ -434,12 +474,13 @@ class V6Perceptual3DEngine:
         import timm
         from transformers import AutoImageProcessor, AutoModel, AutoModelForDepthEstimation, AutoProcessor
 
+        use_dtype = self._prefer_modern_dtype_arg("transformers")
         self.depth_proc = AutoImageProcessor.from_pretrained(
-            "depth-anything/Depth-Anything-V2-Small-hf", local_files_only=self._offline
+            V6_DEPTH_REPO, **self._hf_kwargs(V6_DEPTH_REPO)
         )
         self.depth_model = (
             AutoModelForDepthEstimation.from_pretrained(
-                "depth-anything/Depth-Anything-V2-Small-hf", torch_dtype=self.dtype, local_files_only=self._offline
+                V6_DEPTH_REPO, **self._hf_kwargs(V6_DEPTH_REPO, with_dtype=True, prefer_dtype_arg=use_dtype)
             )
             .to(self.device)
             .eval()
@@ -451,10 +492,12 @@ class V6Perceptual3DEngine:
             .eval()
         )
 
-        self.siglip_proc = AutoProcessor.from_pretrained("google/siglip2-base-patch16-224", local_files_only=self._offline)
+        self.siglip_proc = AutoProcessor.from_pretrained(
+            V6_SIGLIP2_REPO, **self._hf_kwargs(V6_SIGLIP2_REPO)
+        )
         self.siglip_model = (
             AutoModel.from_pretrained(
-                "google/siglip2-base-patch16-224", torch_dtype=self.dtype, local_files_only=self._offline
+                V6_SIGLIP2_REPO, **self._hf_kwargs(V6_SIGLIP2_REPO, with_dtype=True, prefer_dtype_arg=use_dtype)
             )
             .to(self.device)
             .eval()
@@ -932,9 +975,10 @@ class V6Perceptual3DEngine:
         pil_imgs: list[Image.Image] = []
         raw_imgs: list[Image.Image] = []
         for p in image_paths:
+            pil_rgb = open_image_rgb_safe(p, exif_transpose=True)
             with Image.open(p) as im0:
                 raw_imgs.append(im0.copy())
-                pil_imgs.append(ImageOps.exif_transpose(im0).convert("RGB"))
+            pil_imgs.append(pil_rgb)
 
         # Run batched GPU models
         panoptic_batch = self._run_panoptic_batch(pil_imgs)

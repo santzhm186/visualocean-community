@@ -98,16 +98,22 @@ class SemanticEye:
         )
         # Prefer a complete local snapshot. On a cache miss the Hub can download
         # the missing files, unless the caller explicitly chose offline mode.
+        revision = os.environ.get("VISUALOCEAN_HF_REVISION_SIGLIP2", "").strip() or None
+
         def load(factory):
+            kwargs = {"local_files_only": True, "trust_remote_code": False}
+            if revision is not None:
+                kwargs["revision"] = revision
             try:
-                return factory.from_pretrained(self.model_id, local_files_only=True)
+                return factory.from_pretrained(self.model_id, **kwargs)
             except OSError as exc:
                 if offline:
                     raise OSError(
                         f"Missing cached files for {self.model_id}. Clear HF_HUB_OFFLINE "
                         "and TRANSFORMERS_OFFLINE for the first run, or provide HF_HUB_CACHE."
                     ) from exc
-                return factory.from_pretrained(self.model_id, local_files_only=False)
+                kwargs["local_files_only"] = False
+                return factory.from_pretrained(self.model_id, **kwargs)
 
         self._processor = load(AutoProcessor)
         self._model = load(AutoModel)

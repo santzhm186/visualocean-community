@@ -1,5 +1,5 @@
 /**
- * DeepSeek Harness Web Client Bundle for 忆海 VisualOcean V6.2.1 (`dsh-visual-ocean` v6.2.1).
+ * DeepSeek Harness Web Client Bundle for 忆海 VisualOcean V6.2.2 (`dsh-visual-ocean` v6.2.2).
  *
  * Mounts cleanly into:
  *  - Left Sidebar Navigation ("忆海") + Main Workspace
@@ -73,15 +73,16 @@ window.__ModuleLoader__.load({
       if (strength <= 0) return { text: "0% 静默观察 · 纯模型自由发挥", color: "#94a3b8" };
       if (strength <= 35) return { text: `${strength}% 轻度缓冲 · 柔和灵感提示`, color: "#38bdf8" };
       if (strength <= 70) return { text: `${strength}% 记忆共振 · 平衡角色美学`, color: "#818cf8" };
-      return { text: `${strength}% 深度沉浸 · 强经验共振 (零MUST)`, color: "#f59e0b" };
+      return { text: `${strength}% 深度沉浸 · 强风格参考（不锁死）`, color: "#f59e0b" };
     }
 
-    function YihaiIcon({ size = 16 }) {
+    function YihaiIcon({ size = 16, className } = {}) {
       return h(
         "svg",
         {
           width: size,
           height: size,
+          className,
           viewBox: "0 0 24 24",
           fill: "none",
           stroke: "currentColor",
@@ -434,7 +435,7 @@ window.__ModuleLoader__.load({
             "div",
             { style: { display: "flex", alignItems: "center", gap: "8px", fontWeight: 700 } },
             h(YihaiIcon, { size: 18 }),
-            h("span", null, "忆海 · VisualOcean V6.2.1")
+            h("span", null, "忆海 · VisualOcean V6.2.2")
           ),
           h(
             "div",
@@ -453,6 +454,24 @@ window.__ModuleLoader__.load({
             )
           )
         ),
+
+        notice && /失败/.test(notice)
+          ? h(
+              "div",
+              {
+                style: {
+                  padding: "7px 10px",
+                  borderRadius: "8px",
+                  border: "1px solid rgba(248,113,113,0.45)",
+                  background: "rgba(248,113,113,0.12)",
+                  color: "#fecaca",
+                  fontSize: "11.5px",
+                  wordBreak: "break-word",
+                },
+              },
+              notice
+            )
+          : null,
 
         // Sci-Fi Thinking Graph
         h(ThinkingAstrolabeCanvas, { snap, localStrength }),
@@ -656,7 +675,7 @@ window.__ModuleLoader__.load({
         {
           type: "button",
           onClick: onOpen,
-          title: "打开忆海 VisualOcean V6.2.1 面板",
+          title: "打开忆海 VisualOcean V6.2.2 面板",
           style: {
             display: "inline-flex",
             alignItems: "center",
@@ -676,17 +695,60 @@ window.__ModuleLoader__.load({
     }
 
     function registerNativeRightSidebar(host) {
-      const tabs = host.get("sidebarRightTabs");
+      const tabs = host.get("sidebarRightTabs") || host.sidebarRightTabs;
       if (!tabs || typeof tabs.register !== "function") return () => {};
-      return host.slots.inject(BODY_SLOT, () =>
-        host.slots.inject(TITLE_SLOT, () => {
-          const cleanups = [];
-          cleanups.push(host.slots.register({ name: BODY_SLOT, key: TAB_ID }, () => h(SafeBoundary, null, h(VisualOceanConsole, { wide: false }))));
-          cleanups.push(host.slots.register({ name: TITLE_SLOT, key: TAB_ID }, () => h("span", { style: { display: "inline-flex", alignItems: "center", gap: "5px" } }, h(YihaiIcon, { size: 14 }), h("span", null, APP_TITLE))));
-          cleanups.push(tabs.register({ id: TAB_ID, kind: TAB_ID, title: () => APP_TITLE }));
-          return () => { for (const off of cleanups.reverse()) { try { off?.(); } catch {} } };
-        })
-      );
+      const cleanups = [];
+      const addCleanup = (fn) => {
+        if (typeof fn === "function") cleanups.push(fn);
+        else if (fn && typeof fn.dispose === "function") cleanups.push(() => fn.dispose());
+      };
+      try {
+        addCleanup(
+          tabs.register({
+            id: TAB_ID,
+            kind: TAB_ID,
+            title: () => APP_TITLE,
+            guide: [
+              {
+                id: TAB_ID,
+                order: 25,
+                title: () => APP_TITLE,
+                description: () => "忆海 VisualOcean 活态视觉记忆与深海星仪",
+                icon: YihaiIcon,
+              },
+            ],
+          })
+        );
+        addCleanup(
+          host.slots.inject(BODY_SLOT, () =>
+            host.slots.register({ name: BODY_SLOT, key: TAB_ID }, () => h(SafeBoundary, null, h(VisualOceanConsole, { wide: false })))
+          )
+        );
+        addCleanup(
+          host.slots.inject(TITLE_SLOT, () =>
+            host.slots.register({ name: TITLE_SLOT, key: TAB_ID }, () =>
+              h("span", { style: { display: "inline-flex", alignItems: "center", gap: "5px" } }, h(YihaiIcon, { size: 14 }), h("span", null, APP_TITLE))
+            )
+          )
+        );
+      } catch {
+        for (const off of cleanups.reverse()) { try { off?.(); } catch {} }
+        return () => {};
+      }
+      return () => { for (const off of cleanups.reverse()) { try { off?.(); } catch {} } };
+    }
+
+    function openRightOrMainPanel(ctx) {
+      try {
+        const sr = ctx.get("sidebarRight");
+        if (sr && typeof sr.openTab === "function") {
+          sr.openTab(TAB_ID);
+          return;
+        }
+      } catch {}
+      try {
+        ctx.get("layout")?.selectPanel?.(MAIN_PANEL_ID);
+      } catch {}
     }
 
     function mountBetterSidebarTab(ctx) {
@@ -728,25 +790,31 @@ window.__ModuleLoader__.load({
 
       try {
         let stopNative = null;
+        const disposeHandle = (hnd) => {
+          try {
+            if (typeof hnd === "function") hnd();
+            else hnd?.dispose?.();
+          } catch {}
+        };
         const syncRight = () => {
           const hasBetter = Boolean(ctx.get("betterSidebar")?.registerTab);
-          if (hasBetter && stopNative) { try { stopNative(); } catch {} stopNative = null; }
+          if (hasBetter && stopNative) { disposeHandle(stopNative); stopNative = null; }
           else if (!hasBetter && !stopNative) {
-            try { stopNative = ctx.inject(["sidebarRight", "sidebarRightTabs"], (inj) => registerNativeRightSidebar(inj)); } catch {}
+            try { stopNative = ctx.inject(["sidebarRightTabs"], (inj) => registerNativeRightSidebar(inj)); } catch {}
           }
         };
         const stopBetter = mountBetterSidebarTab(ctx);
         syncRight();
         const unsubSvc = typeof ctx.on === "function" ? ctx.on("internal/service", (n) => { if (n === "betterSidebar") syncRight(); }) : () => {};
         if (typeof ctx.effect === "function") {
-          ctx.effect(() => () => { try { unsubSvc?.(); } catch {} try { stopBetter?.(); } catch {} try { stopNative?.(); } catch {} });
+          ctx.effect(() => () => { try { unsubSvc?.(); } catch {} try { stopBetter?.(); } catch {} disposeHandle(stopNative); });
         }
       } catch {}
 
       try {
         ctx.slots.inject("conversation.session.header.utilities", () =>
           ctx.slots.register({ name: "conversation.session.header.utilities", id: HEADER_PILL_ID, order: 25, registrant: "dsh-visual-ocean" }, () =>
-            h(SafeBoundary, null, h(ConversationHeaderPill, { onOpen: () => { try { ctx.get("layout")?.selectPanel?.(MAIN_PANEL_ID); } catch {} } }))
+            h(SafeBoundary, null, h(ConversationHeaderPill, { onOpen: () => openRightOrMainPanel(ctx) }))
           )
         );
       } catch {}

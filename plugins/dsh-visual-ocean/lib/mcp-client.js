@@ -131,7 +131,7 @@ export class VisualOceanV6McpClient extends EventEmitter {
               params: {
                 protocolVersion: "2024-11-05",
                 capabilities: {},
-                clientInfo: { name: "dsh-visual-ocean", version: "6.2.1" },
+                clientInfo: { name: "dsh-visual-ocean", version: "6.2.2" },
               },
             },
             30000
@@ -146,7 +146,7 @@ export class VisualOceanV6McpClient extends EventEmitter {
           if (listResp.error) throw new Error(listResp.error.message || "MCP tools/list failed");
           this.cachedTools = listResp.result?.tools || [];
           this.readyInfo = {
-            serverInfo: initResp.result?.serverInfo || { name: "visualocean-v62-mcp", version: "6.2.1" },
+            serverInfo: initResp.result?.serverInfo || { name: "visualocean-v62-mcp", version: "6.2.2" },
             protocolVersion: initResp.result?.protocolVersion || "2024-11-05",
             toolCount: this.cachedTools.length,
             bootSec: Number(((Date.now() - startTs) / 1000).toFixed(2)),

@@ -17,11 +17,14 @@ diffusion style weights inside the brain; 100% FIR/WOR/dream epistemic source is
 
 from __future__ import annotations
 
+import json
 import math
 from pathlib import Path
 from typing import Any
 
 import numpy as np
+from safetensors import safe_open
+from safetensors.torch import save_file as save_safetensors_torch
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
@@ -218,9 +221,26 @@ class V6UnifiedMemoryTransformer(V5CrossEyeMemoryTransformer):
         p = Path(path)
         p.parent.mkdir(parents=True, exist_ok=True)
         sd16 = {
-            k: (v.detach().cpu().half() if v.is_floating_point() else v.detach().cpu())
+            k: (
+                v.detach().cpu().half().contiguous()
+                if v.is_floating_point()
+                else v.detach().cpu().contiguous()
+            )
             for k, v in self.state_dict().items()
         }
+        n_params = sum(par.numel() for par in self.parameters())
+        if p.suffix == ".safetensors":
+            metadata = {
+                "format": "visualocean_bchain_v6_safetensors",
+                "version": str(V6_VERSION),
+                "cfg": json.dumps(cfg_dict, ensure_ascii=False),
+                "actuator_eyes": json.dumps(list(self.actuator_eyes), ensure_ascii=False),
+                "num_source_media": str(V5_NUM_SOURCE_MEDIA),
+                "spatial_modes": str(self.spatial_modes),
+                "n_params": str(n_params),
+            }
+            save_safetensors_torch(sd16, str(p), metadata=metadata)
+            return p
         torch.save(
             {
                 "version": V6_VERSION,
@@ -229,7 +249,7 @@ class V6UnifiedMemoryTransformer(V5CrossEyeMemoryTransformer):
                 "num_source_media": V5_NUM_SOURCE_MEDIA,
                 "spatial_modes": self.spatial_modes,
                 "state_dict_fp16": sd16,
-                "n_params": sum(par.numel() for par in self.parameters()),
+                "n_params": n_params,
             },
             p,
         )
@@ -237,18 +257,31 @@ class V6UnifiedMemoryTransformer(V5CrossEyeMemoryTransformer):
 
     @classmethod
     def load_v6_checkpoint(cls, ckpt_path: Path | str, *, device: str = "cuda") -> "V6UnifiedMemoryTransformer":
-        # Our checkpoint is a plain mapping of tensors and primitive metadata.
-        ckpt = torch.load(ckpt_path, map_location="cpu", weights_only=True)
-        cfg = dict(ckpt.get("cfg") or {})
+        p = Path(ckpt_path)
+        if p.suffix == ".safetensors":
+            sd_raw: dict[str, torch.Tensor] = {}
+            with safe_open(str(p), framework="pt", device="cpu") as fh:
+                meta = dict(fh.metadata() or {})
+                for key in fh.keys():
+                    sd_raw[key] = fh.get_tensor(key)
+            cfg = json.loads(meta.get("cfg") or "{}")
+            if not isinstance(cfg, dict):
+                raise ValueError("Invalid safetensors B-chain cfg metadata")
+            spatial_modes = int(meta.get("spatial_modes", cfg.get("spatial_modes", 4)))
+        else:
+            # Legacy .pt checkpoint is a plain mapping of tensors and primitive metadata.
+            ckpt = torch.load(p, map_location="cpu", weights_only=True)
+            cfg = dict(ckpt.get("cfg") or {})
+            sd_raw = ckpt.get("state_dict_fp16") or ckpt.get("model_state") or {}
+            spatial_modes = int(ckpt.get("spatial_modes", cfg.get("spatial_modes", 4)))
         model = cls(
             d_model=int(cfg.get("d_model", 384)),
             n_heads=int(cfg.get("n_heads", 8)),
             n_layers=int(cfg.get("n_layers", 5)),
             n_modes=int(cfg.get("n_modes", 4)),
             dropout=float(cfg.get("dropout", 0.10)),
-            spatial_modes=int(ckpt.get("spatial_modes", cfg.get("spatial_modes", 4))),
+            spatial_modes=spatial_modes,
         )
-        sd_raw = ckpt.get("state_dict_fp16") or ckpt.get("model_state") or {}
         sd32 = {k: (v.float() if isinstance(v, torch.Tensor) and v.is_floating_point() else v) for k, v in sd_raw.items()}
         model.load_state_dict(sd32, strict=True)
         dev = torch.device(device if (device == "cpu" or torch.cuda.is_available()) else "cpu")

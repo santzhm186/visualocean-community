@@ -23,3 +23,18 @@ export function resolveRuntime(config = {}, env = process.env) {
     path.join(alpha11Root, ".venv", process.platform === "win32" ? "Scripts/python.exe" : "bin/python");
   return { alpha11Root, pythonPath: path.resolve(pythonPath) };
 }
+
+export function registerWebRoute(web, routePath, handler, logger) {
+  if (!web || typeof web.register !== "function") return () => {};
+  const normalized = "/" + String(routePath || "").replace(/^\/+|\/+$/g, "");
+  try {
+    return web.register({ kind: "prefix", path: normalized, handler });
+  } catch (err) {
+    try {
+      return web.register(`${normalized}/`, handler);
+    } catch {
+      logger?.warn?.(`[visual-ocean] webServer.register failed for ${normalized}: ${err?.message || err}`);
+      return () => {};
+    }
+  }
+}

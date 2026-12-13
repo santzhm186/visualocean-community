@@ -1,6 +1,6 @@
 ---
 name: visualocean
-description: Use VisualOcean 6.2.1 to recall color, material and placement cues for visual creation through a local CPU service.
+description: Use VisualOcean 6.2.2 to recall color, material and placement cues for visual creation through a local CPU service.
 ---
 
 # VisualOcean workflow

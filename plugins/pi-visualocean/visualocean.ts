@@ -121,7 +121,7 @@ class PiVisualOceanBridge {
         reject(err);
       });
 
-      this.rpc("initialize", { protocolVersion: "2024-11-05", capabilities: {}, clientInfo: { name: "pi-visualocean", version: "6.2.1" } }, 30000)
+      this.rpc("initialize", { protocolVersion: "2024-11-05", capabilities: {}, clientInfo: { name: "pi-visualocean", version: "6.2.2" } }, 30000)
         .then((response) => {
           if (response.error) throw new Error(response.error.message || "VisualOcean initialize failed");
           if (this.proc !== child) throw new Error("VisualOcean service restarted");
@@ -246,7 +246,7 @@ export default function (pi: ExtensionAPI) {
   wrapTool(
     "vo_v6_list_characters",
     "VisualOcean Characters",
-    "List sealed VisualOcean V6.2.1 character bundles and current sidebar/rheostat settings.",
+    "List available VisualOcean 6.2.2 character bundles and current sidebar/rheostat settings.",
     Type.Object({})
   );
 
@@ -282,7 +282,7 @@ export default function (pi: ExtensionAPI) {
   wrapTool(
     "vo_v6_spatial_prior",
     "VisualOcean Spatial Prior",
-    "Mid-thought Bench-and-Tree Law multimodal 3D spatial prior & anti-clipping valley query.",
+    "Query empirical relative 3D placement distributions and overlap-avoidance regions between two objects.",
     Type.Object({
       subject_phrase: Type.String(),
       target_phrase: Type.String(),
@@ -294,7 +294,7 @@ export default function (pi: ExtensionAPI) {
   wrapTool(
     "vo_v6_layer_step_recall",
     "VisualOcean Layer Step Recall",
-    "Inter-layer incremental retrieval injection from visible completed layer code.",
+    "Incremental retrieval between build layers from visible code or summary of the completed layer.",
     Type.Object({
       completed_role: Type.String(),
       next_role: Type.String(),
@@ -308,7 +308,7 @@ export default function (pi: ExtensionAPI) {
   wrapTool(
     "vo_v6_assemble",
     "VisualOcean Assemble (Optional Multi-Module)",
-    "Optional multi-module assembler (only for explicit multi-module Single-Closure pipelines).",
+    "Optional multi-module HTML assembler (only when explicitly combining separate JS modules with compact=false interface_schema).",
     Type.Object({
       modality: Type.String(),
       task_prompt: Type.String(),
@@ -322,7 +322,7 @@ export default function (pi: ExtensionAPI) {
   wrapTool(
     "vo_v6_reflect",
     "VisualOcean Reflect",
-    "Pure CPU 7-eye aesthetic reflection returning geodesic gap and non-coercive Round-1/Round-2 guidance.",
+    "Evaluate a rendered screenshot against the active character's visual memory on CPU, returning visual distance metrics and non-coercive Round-1/Round-2 suggestions.",
     Type.Object({
       image_path: Type.String(),
       task_prompt: Type.String(),
@@ -333,7 +333,7 @@ export default function (pi: ExtensionAPI) {
   );
 
   pi.registerCommand("visualocean", {
-    description: "VisualOcean V6.2.1 Console: toggle service, switch character bundle, adjust 0–100% rheostat, open Companion UI",
+    description: "VisualOcean V6.2.2 Console: toggle service, switch character bundle, adjust 0–100% rheostat, open Companion UI",
     async handler(rawArgs, ctx) {
       const parts = (rawArgs || "").trim().split(/\s+/).filter(Boolean);
       const sub = (parts[0] || "").toLowerCase();
@@ -382,7 +382,7 @@ export default function (pi: ExtensionAPI) {
       const st = readSettings();
       const hdrTag = st.hdr_mode === "on" ? "HDR ON" : st.hdr_mode === "off" ? "SDR" : "HDR Auto";
       const choice = await ctx.ui.select(
-        `VisualOcean V6.2.1 (${st.enabled ? "Running" : "Standby"} · ${st.active_character} · ${st.interference_strength}% · ${hdrTag})`,
+        `VisualOcean V6.2.2 (${st.enabled ? "Running" : "Standby"} · ${st.active_character} · ${st.interference_strength}% · ${hdrTag})`,
         [
           "Open Companion UI (Browser)",
           st.enabled ? "Stop VisualOcean Service (Standby)" : "Start & Warm VisualOcean Service",

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "visualocean"
-version = "6.2.1"
+version = "6.2.2"
 description = "VisualOcean (忆海) V6.2 — Zero-Image, Pure-CPU Living 3D/2D Visual Memory Ocean & MCP/MCP-App Server for AI Agents"
 readme = "README.md"
 license = "Apache-2.0"
@@ -42,6 +42,7 @@ Releases = "https://github.com/santzhm186/visualocean-community/releases"
 visualocean-mcp = "v6.visualocean_v6_mcp:run_stdio_server"
 visualocean-companion = "v6.companion_server:main"
 visualocean-install-bundle = "v6.install_bundle:main"
+visualocean-convert-bundle = "v6.convert_bundle:main"
 visualocean-train = "v6.train_cli:main"
 visualocean-probe = "v6.quickstart_probe:main"
 

@@ -187,6 +187,7 @@ v6/run_v6_jk_2model_lab.py
 !CONTRIBUTING.md
 !SECURITY.md
 !CHANGELOG.md
+!ROADMAP.md
 /build/
 /dist/
 *.egg-info/

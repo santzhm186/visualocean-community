@@ -1,8 +1,8 @@
 {
   "name": "visualocean",
   "displayName": "忆海 · VisualOcean",
-  "description": "Zero-image, pure-CPU living 3D/2D visual memory ocean (V6.2.1) with interactive sci-fi thinking graph sidebar, one-click service control, character bundle selector, and 0–100% interference rheostat.",
-  "version": "6.2.1",
+  "description": "Pure-CPU living 3D/2D visual memory ocean (V6.2.2) with interactive thinking-graph sidebar, one-click service control, character bundle selector, and 0–100% interference rheostat.",
+  "version": "6.2.2",
   "logo": "assets/logo.svg",
   "suggestedPrompts": [
     "Open the VisualOcean console sidebar to inspect the active character memory ocean and thinking graph",

@@ -53,10 +53,40 @@ V6_CACHE_DIR = NVME_ROOT / "_v6_3d_entity_cache"
 V6_HF_CACHE_DIR = NVME_ROOT / "_v6_hf_models"
 
 # Default V6 parse-time physical & dual-channel sensor repos (all ungated)
+V6_SIGLIP2_REPO = "google/siglip2-base-patch16-224"
+V6_DEPTH_REPO = "depth-anything/Depth-Anything-V2-Small-hf"
 V6_SAM2_REPO = "facebook/sam2.1-hiera-small"
 V6_PANOPTIC_REPO = "facebook/mask2former-swin-large-ade-panoptic"
 V6_NORMALS_REPO = "prs-eth/marigold-normals-v1-1"
 V6_IID_APPEARANCE_REPO = "prs-eth/marigold-iid-appearance-v1-1"
+
+# Optional commit-SHA revision pins for external Hugging Face downloads (override via VISUALOCEAN_HF_REVISION_<KEY>).
+HF_MODEL_REVISIONS: dict[str, str | None] = {
+    V6_SIGLIP2_REPO: None,
+    V6_DEPTH_REPO: None,
+    V6_SAM2_REPO: None,
+    V6_PANOPTIC_REPO: None,
+    V6_NORMALS_REPO: None,
+    V6_IID_APPEARANCE_REPO: None,
+}
+_HF_REV_ENV_KEYS: dict[str, str] = {
+    V6_SIGLIP2_REPO: "VISUALOCEAN_HF_REVISION_SIGLIP2",
+    V6_DEPTH_REPO: "VISUALOCEAN_HF_REVISION_DEPTH",
+    V6_SAM2_REPO: "VISUALOCEAN_HF_REVISION_SAM2",
+    V6_PANOPTIC_REPO: "VISUALOCEAN_HF_REVISION_MASK2FORMER",
+    V6_NORMALS_REPO: "VISUALOCEAN_HF_REVISION_MARIGOLD_NORMALS",
+    V6_IID_APPEARANCE_REPO: "VISUALOCEAN_HF_REVISION_MARIGOLD_IID",
+}
+
+
+def get_hf_revision(repo_id: str) -> str | None:
+    """Return a pinned Hugging Face revision SHA for `repo_id` when configured."""
+    env_key = _HF_REV_ENV_KEYS.get(repo_id)
+    if env_key:
+        val = os.environ.get(env_key, "").strip()
+        if val:
+            return val
+    return HF_MODEL_REVISIONS.get(repo_id)
 
 # Entity confidence tiers & ingestion weights
 TIER_H = "tier_h"          # Channel A (SAM2) ∩ Channel B (Panoptic) overlap (IoU >= 0.55)

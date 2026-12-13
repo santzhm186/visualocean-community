@@ -20,6 +20,8 @@ from typing import Any
 from v5.contracts import ALPHA10_THREE_JS, ModuleContract, inline_three_source
 from v5.multiscale_planner import MacroBlueprint
 
+from .security import escape_inline_script_json, has_script_close_tag, validate_write_html_path
+
 V6_VALID_ROLES = (
     "world_stage",
     "static_structures",
@@ -48,6 +50,8 @@ def validate_v6_module(mod: ModuleContract) -> tuple[bool, list[str]]:
         errs.append("forbidden_r128_outputColorSpace")
     if "requestAnimationFrame" in code:
         errs.append("forbidden_internal_requestAnimationFrame")
+    if has_script_close_tag(code):
+        errs.append("forbidden_raw_script_close_tag")
     # Node.js exact syntax pre-check (if node is installed)
     node_bin = shutil.which("node")
     if node_bin:
@@ -84,15 +88,17 @@ def assemble_v6_three_html(
 
     mods_js_entries = []
     for m in modules:
-        meta_json = json.dumps(
-            {"id": m.id, "role": m.role, "bounds": m.bounds, "pivot": m.pivot, "layer": m.layer},
-            ensure_ascii=False,
+        meta_json = escape_inline_script_json(
+            json.dumps(
+                {"id": m.id, "role": m.role, "bounds": m.bounds, "pivot": m.pivot, "layer": m.layer},
+                ensure_ascii=False,
+            )
         )
         mods_js_entries.append(f"  {{ meta: {meta_json}, factory: (\n{m.code.strip()}\n  ) }}")
     mods_array_js = "[\n" + ",\n".join(mods_js_entries) + "\n]"
 
-    params_json = json.dumps(bp.scene_params, ensure_ascii=False, indent=2)
-    layout_json = json.dumps(layout_contract, ensure_ascii=False)
+    params_json = escape_inline_script_json(json.dumps(bp.scene_params, ensure_ascii=False, indent=2))
+    layout_json = escape_inline_script_json(json.dumps(layout_contract, ensure_ascii=False))
 
     html = f"""<!doctype html>
 <html lang="en">
@@ -281,7 +287,7 @@ def assemble_v6_three_html(
 </body>
 </html>
 """
-    out_p = Path(out_html)
+    out_p = validate_write_html_path(out_html)
     out_p.parent.mkdir(parents=True, exist_ok=True)
     out_p.write_text(html, encoding="utf-8")
     return {"ok": True, "out_html": str(out_p), "html_length": len(html)}
@@ -315,12 +321,12 @@ def assemble_v62_three_html(
 
     mods_js_entries = []
     for m in modules:
-        meta_json = json.dumps({"id": m.id, "role": m.role, "layer": m.layer}, ensure_ascii=False)
+        meta_json = escape_inline_script_json(json.dumps({"id": m.id, "role": m.role, "layer": m.layer}, ensure_ascii=False))
         mods_js_entries.append(f"  {{ meta: {meta_json}, factory: (\n{m.code.strip()}\n  ) }}")
     mods_array_js = "[\n" + ",\n".join(mods_js_entries) + "\n]"
 
-    params_json = json.dumps(bp.scene_params, ensure_ascii=False, indent=2)
-    schema_json = json.dumps(interface_schema, ensure_ascii=False)
+    params_json = escape_inline_script_json(json.dumps(bp.scene_params, ensure_ascii=False, indent=2))
+    schema_json = escape_inline_script_json(json.dumps(interface_schema, ensure_ascii=False))
 
     html = f"""<!doctype html>
 <html lang="en">
@@ -586,7 +592,7 @@ def assemble_v62_three_html(
 </body>
 </html>
 """
-    out_p = Path(out_html)
+    out_p = validate_write_html_path(out_html)
     out_p.parent.mkdir(parents=True, exist_ok=True)
     out_p.write_text(html, encoding="utf-8")
     return {"ok": True, "out_html": str(out_p), "html_length": len(html)}
@@ -610,12 +616,12 @@ def assemble_v62_2d_html(
 
     mods_js_entries = []
     for m in modules:
-        meta_json = json.dumps({"id": m.id, "role": m.role, "layer": m.layer}, ensure_ascii=False)
+        meta_json = escape_inline_script_json(json.dumps({"id": m.id, "role": m.role, "layer": m.layer}, ensure_ascii=False))
         mods_js_entries.append(f"  {{ meta: {meta_json}, factory: (\n{m.code.strip()}\n  ) }}")
     mods_array_js = "[\n" + ",\n".join(mods_js_entries) + "\n]"
 
-    params_json = json.dumps(bp.scene_params, ensure_ascii=False, indent=2)
-    schema_json = json.dumps(interface_schema, ensure_ascii=False)
+    params_json = escape_inline_script_json(json.dumps(bp.scene_params, ensure_ascii=False, indent=2))
+    schema_json = escape_inline_script_json(json.dumps(interface_schema, ensure_ascii=False))
 
     html = f"""<!doctype html>
 <html lang="en">
@@ -744,7 +750,7 @@ def assemble_v62_2d_html(
 </body>
 </html>
 """
-    out_p = Path(out_html)
+    out_p = validate_write_html_path(out_html)
     out_p.parent.mkdir(parents=True, exist_ok=True)
     out_p.write_text(html, encoding="utf-8")
     return {"ok": True, "out_html": str(out_p), "html_length": len(html)}

@@ -190,7 +190,7 @@ class V5CrossEyeMemoryTransformer(CrossEyeMemoryTransformer):
         device: str = "cuda",
     ) -> "V5CrossEyeMemoryTransformer":
         """Warm-start V5 B-chain seamlessly from any Alpha 1.0 `bchain_fp16.pt` (or V5 ckpt)."""
-        ckpt = torch.load(ckpt_path, map_location="cpu", weights_only=False)
+        ckpt = torch.load(ckpt_path, map_location="cpu", weights_only=True)
         cfg = dict(ckpt.get("cfg") or {})
         model = cls(
             d_model=int(cfg.get("d_model", 384)),

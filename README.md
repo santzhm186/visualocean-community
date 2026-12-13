@@ -7,10 +7,10 @@
 **Visual memory for AI coding agents · 让编程代理查询场景配色、材质与空间关系**
 
 [![Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
-[![Release](https://img.shields.io/badge/release-v6.2.1-03779a)](https://github.com/santzhm186/visualocean-community/releases/tag/v6.2.1)
+[![Release](https://img.shields.io/badge/release-v6.2.2-03779a)](https://github.com/santzhm186/visualocean-community/releases/tag/v6.2.2)
 [![CPU](https://img.shields.io/badge/inference-CPU-23775d)](#english)
 
-[English](#english) · [简体中文](#简体中文) · [B1 download / 角色包下载](https://github.com/santzhm186/visualocean-community/releases/download/v6.2.1/B1_V6.2.zip) · [Data & license / 数据与授权](docs/B1.md)
+[English](#english) · [简体中文](#简体中文) · [Roadmap / 路线图](ROADMAP.md) · [B1 download / 角色包下载](https://github.com/santzhm186/visualocean-community/releases/download/v6.2.2/B1_V6.2.zip) · [Data & license / 数据与授权](docs/B1.md)
 
 </div>
 
@@ -57,14 +57,16 @@ python -m v6.quickstart_probe --prompt "rainy night convenience store Three.js s
 ```
 
 **Signed-in or manual download** — If the repository is private, sign in to
-GitHub, download [B1_V6.2.zip](https://github.com/santzhm186/visualocean-community/releases/tag/v6.2.1)
+GitHub, download [B1_V6.2.zip](https://github.com/santzhm186/visualocean-community/releases/tag/v6.2.2)
 and run `python -m v6.install_bundle --archive /path/to/B1_V6.2.zip` instead
-of the first command. Keep the archive intact. Only load trusted bundles.
-[Security notes](SECURITY.md) · [SHA256SUMS.txt](https://github.com/santzhm186/visualocean-community/releases/download/v6.2.1/SHA256SUMS.txt)
+of the first command. Keep the archive intact. As of `v6.2.2`, official bundles
+use a pickle-free `safetensors` + JSON format (existing `v6.2.1` users can migrate
+a trusted local bundle with `python -m v6.convert_bundle <old_dir> --out-dir <new_dir> --allow-legacy-pickle`).
+[Security notes](SECURITY.md) · [SHA256SUMS.txt](https://github.com/santzhm186/visualocean-community/releases/download/v6.2.2/SHA256SUMS.txt)
 
 The first query downloads [SigLIP2](https://huggingface.co/google/siglip2-base-patch16-224)
 from Hugging Face if missing. The weights alone are about 1.5 GB, separate
-from B1 (85.65 MiB), PyTorch and other dependencies. A successful probe prints
+from B1 (78.38 MiB), PyTorch and other dependencies. A successful probe prints
 `active=True`, a palette, lighting and an entity result. For example, the B1
 probe retrieved `streetlight` for `streetlamp`. Results can vary by version.
 
@@ -109,7 +111,7 @@ python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
 
-**仓库处于私有状态时**，请登录 GitHub，在 [v6.2.1 发布页](https://github.com/santzhm186/visualocean-community/releases/tag/v6.2.1)
+**仓库处于私有状态时**，请登录 GitHub，在 [v6.2.2 发布页](https://github.com/santzhm186/visualocean-community/releases/tag/v6.2.2)
 下载 `B1_V6.2.zip` 到项目目录。安装器会在解压前核对 SHA-256，并保留已有安装。
 
 ```powershell
@@ -118,9 +120,11 @@ python -m venv .venv
 ```
 
 公开访问时，安装命令可省略 `--archive` 及其路径，自动下载官方包。
-请只加载可信来源的角色包。[安全说明](SECURITY.md) · [校验清单](https://github.com/santzhm186/visualocean-community/releases/download/v6.2.1/SHA256SUMS.txt)
+自 `v6.2.2` 起，官方角色包采用无 `pickle` 的 `safetensors` + JSON 纯数据格式（已有 `v6.2.1`
+旧包的用户可用 `python -m v6.convert_bundle <旧目录> --out-dir <新目录> --allow-legacy-pickle`
+无损迁移可信本地包）。[安全说明](SECURITY.md) · [校验清单](https://github.com/santzhm186/visualocean-community/releases/download/v6.2.2/SHA256SUMS.txt)
 
-首次查询会按需下载约 1.5 GB 的 SigLIP2 权重。它与约 85.65 MiB 的 B1 角色包、
+首次查询会按需下载约 1.5 GB 的 SigLIP2 权重。它与约 78.38 MiB 的 B1 角色包、
 PyTorch 和其他依赖分别下载。出现 `active=True`、色板、光照与实体结果即表示查询成功。
 已有缓存时可指定 `HF_HUB_CACHE`。首次运行成功后，设置 `HF_HUB_OFFLINE=1`
 和 `TRANSFORMERS_OFFLINE=1` 即可离线执行文本查询。截图反思还会用到 DINOv2 和
@@ -205,7 +209,7 @@ python -m v6.train_cli train --images-dir ./my_corpus --out-name MyChar --cold-r
 
 ## Wheel · Python 安装包
 
-Download the wheel from [Releases](https://github.com/santzhm186/visualocean-community/releases/tag/v6.2.1).
+Download the wheel from [Releases](https://github.com/santzhm186/visualocean-community/releases/tag/v6.2.2).
 In a clean virtual environment, run the following commands. The wheel uses
 `~/.visualocean/characters_v6` by default. A checkout uses `./characters_v6`.
 Set `VISUALOCEAN_CHARS_V6_DIR` to share a bundle directory.
@@ -215,14 +219,14 @@ Set `VISUALOCEAN_CHARS_V6_DIR` to share a bundle directory.
 可设置 `VISUALOCEAN_CHARS_V6_DIR` 让两者共用目录。
 
 ```bash
-python -m pip install visualocean-6.2.1-py3-none-any.whl
+python -m pip install visualocean-6.2.2-py3-none-any.whl
 visualocean-install-bundle --archive B1_V6.2.zip
 visualocean-probe --entity streetlamp
 ```
 
 ## Project · 项目资料
 
-[Architecture](V6_ARCHITECTURE_BLUEPRINT.md) · [Contributing & tests](CONTRIBUTING.md) · [Security](SECURITY.md) · [Changes](CHANGELOG.md)
+[Roadmap](ROADMAP.md) · [Architecture](V6_ARCHITECTURE_BLUEPRINT.md) · [Contributing & tests](CONTRIBUTING.md) · [Security](SECURITY.md) · [Changes](CHANGELOG.md)
 
 The project code, B1 and the comparison images are released under
 [Apache-2.0](LICENSE) except where a component specifies its own license.

@@ -64,6 +64,7 @@ from v5.visualocean_mcp import _Lazy7EyeSuite
 from v6.assembler_v6 import assemble_v62_2d_html, assemble_v62_three_html
 from v6.bchain_v6 import V6UnifiedMemoryTransformer
 from v6.blueprint_v6 import V6SealedEngine
+from v6.bundle_io import SAFE_BCHAIN_TENSORS, SAFE_BUNDLE_FILES
 from v6.contracts_v6 import ALPHA11_CHARS_V6_DIR
 from v6.ocean_v6 import PORTABLE_PAIR_LIMIT, VisualOceanV6
 from v6.planner_v6 import (
@@ -71,10 +72,17 @@ from v6.planner_v6 import (
     build_v62_elastic_blueprint,
     extract_prompt_noun_phrases,
 )
+from v6.security import (
+    sanitize_entity_dict,
+    sanitize_label,
+    sanitize_palette,
+    validate_read_image_path,
+    validate_write_html_path,
+)
 
-SERVER_VERSION = "6.2.1"
+SERVER_VERSION = "6.2.2"
 APP_URI = "ui://visualocean/app.html"
-_BUNDLE_FILES = ("v6_scene_ocean.pkl.gz", "v6_entity_spatial.pkl.gz", "v6_bchain_fp16.pt")
+_BUNDLE_FILES = SAFE_BUNDLE_FILES
 _MANIFESTS = ("v6_manifest.json", "manifest_v6.json")
 DEFAULT_APP_HTML_PATH = ALPHA11_ROOT / "v6" / "ui" / "visualocean_app.html"
 SHARED_STATE_DIR = Path(os.environ.get("VISUALOCEAN_DATA_DIR") or (Path.home() / ".visualocean"))
@@ -174,7 +182,7 @@ def strength_band_guidance(strength: int, bp_v6: dict[str, Any], *, round_idx: i
     """Translate the user's 0..100 Rheostat into non-coercive (zero `MUST`) aesthetic guidance."""
     s = max(0, min(100, int(strength)))
     atm = bp_v6.get("scene_atmosphere") or {}
-    pal = atm.get("chromatic_palette") or []
+    pal = sanitize_palette(atm.get("chromatic_palette"), max_items=5)
     t_luma = atm.get("mean_luminance", 42.0)
     t_wc = atm.get("warm_cool_index", 0.0)
     t_rough = atm.get("roughness_mean", 0.5)
@@ -338,8 +346,8 @@ class VisualOceanV62Service:
         cid = character
         if cid not in self._engines:
             cdir = self._bundle_path(cid)
-            ocean = VisualOceanV6.load_portable_bundle(cdir)
-            model = V6UnifiedMemoryTransformer.load_v6_checkpoint(cdir / "v6_bchain_fp16.pt", device=self.device)
+            ocean = VisualOceanV6.load_portable_bundle(cdir, allow_legacy_pickle=False)
+            model = V6UnifiedMemoryTransformer.load_v6_checkpoint(cdir / SAFE_BCHAIN_TENSORS, device=self.device)
             self._engines[cid] = V6SealedEngine(ocean, model, device=self.device)
         return self._engines[cid]
 
@@ -565,6 +573,13 @@ class VisualOceanV62Service:
             prompt_noun_vecs=noun_vecs,
             hdr_mode=eff_hdr_mode,
         )
+        # Sanitize all bundle-derived labels and palettes before entering agent context.
+        if isinstance(bp_v6.get("scene_atmosphere"), dict):
+            bp_v6["scene_atmosphere"]["chromatic_palette"] = sanitize_palette(
+                bp_v6["scene_atmosphere"].get("chromatic_palette"), max_items=5
+            )
+        if isinstance(bp_v6.get("entity_inventory"), list):
+            bp_v6["entity_inventory"] = [sanitize_entity_dict(e) for e in bp_v6["entity_inventory"]]
         self._last_blueprints[cid] = bp_v6
         soft_r1 = strength_band_guidance(eff_strength, bp_v6, round_idx=1)
         schema = build_dynamic_interface_schema(
@@ -665,7 +680,7 @@ class VisualOceanV62Service:
                 },
                 "entities": compact_ents,
                 "guidance": soft_r1["guidance_text"],
-                "note": "Write your complete deliverable directly (no need to call vo_v6_assemble unless explicitly using multi-module assembly).",
+                "note": "Write your deliverable directly (vo_v6_assemble is only for explicit multi-module assembly). You may call vo_v6_recall_entity or vo_v6_spatial_prior for specific materials and object placement while coding, and optionally vo_v6_reflect after taking a rendered screenshot.",
             }
 
         return {
@@ -700,6 +715,8 @@ class VisualOceanV62Service:
         eng = self._get_engine(cid)
         pvec = self._encode_text_cached(phrase)
         res = eng.recall_entity(phrase, pvec, top_k=top_k, include_neighbors=include_neighbors)
+        if isinstance(res.get("matched_entities"), list):
+            res["matched_entities"] = [sanitize_entity_dict(m) for m in res["matched_entities"]]
         res["character"] = cid
         res["interference_strength"] = st["interference_strength"]
 
@@ -740,6 +757,9 @@ class VisualOceanV62Service:
         t_vec = self._encode_text_cached(target_phrase)
         rk_int = 1 if rel_kind == "parent_attachment" else 0
         res = eng.query_spatial_prior(subject_phrase, s_vec, target_phrase, t_vec, rel_kind=rk_int)
+        for key in ("subject_matched", "target_matched"):
+            if isinstance(res.get(key), dict) and res[key].get("label") is not None:
+                res[key]["label"] = sanitize_label(res[key]["label"], max_len=48, fallback="entity")
         res["character"] = cid
         res["interference_strength"] = st["interference_strength"]
 
@@ -777,6 +797,8 @@ class VisualOceanV62Service:
             already_injected_pids=already_injected_pids or [],
             max_new_entities=max_new_entities,
         )
+        if isinstance(res.get("delta_entities"), list):
+            res["delta_entities"] = [sanitize_entity_dict(e) for e in res["delta_entities"]]
         res["character"] = cid
         res["interference_strength"] = st["interference_strength"]
 
@@ -842,9 +864,10 @@ class VisualOceanV62Service:
                     code=str(m.get("code") or ""),
                 )
             )
+        safe_out = validate_write_html_path(out_html)
         if modality == "three":
-            return assemble_v62_three_html(bp, mod_objs, interface_schema, out_html=out_html)
-        return assemble_v62_2d_html(bp, mod_objs, interface_schema, out_html=out_html)
+            return assemble_v62_three_html(bp, mod_objs, interface_schema, out_html=safe_out)
+        return assemble_v62_2d_html(bp, mod_objs, interface_schema, out_html=safe_out)
 
     # ------------------------------------------------------------------
     # Tool 7: Pure CPU Aesthetic Reflection + Two-Tier Soft Guidance (User Chooses)
@@ -858,13 +881,14 @@ class VisualOceanV62Service:
         v6_blueprint: dict[str, Any] | None = None,
         round_idx: int = 1,
     ) -> dict[str, Any]:
+        safe_img = validate_read_image_path(image_path)
         st = load_shared_settings()
         cid = self._resolve_character(character)
         bp_ref = v6_blueprint if (isinstance(v6_blueprint, dict) and "scene_atmosphere" in v6_blueprint) else (self._last_blueprints.get(cid) or {})
         eng = self._get_engine(cid)
         q_core = task_prompt.split(".")[0].strip()[:260]
         task_vec = self._encode_text_cached(q_core)
-        vecs_7, phys = self.eyes.encode_image_7eyes_and_layered(Path(image_path))
+        vecs_7, phys = self.eyes.encode_image_7eyes_and_layered(safe_img)
         empty_pkt = {
             "entities": [],
             "entity_sem_fp16": np.zeros((0, 768), dtype=np.float16),
@@ -924,7 +948,7 @@ TOOL_SCHEMAS: list[dict[str, Any]] = [
     {
         "name": "vo_v6_open_console",
         "title": "忆海 · VisualOcean",
-        "description": "Open the interactive VisualOcean V6.2 sidebar console with live sci-fi thinking graph, one-click CPU service toggle, character bundle selector, and 0–100% interference rheostat.",
+        "description": "Open the interactive VisualOcean V6.2.2 sidebar console with live thinking graph, one-click CPU service toggle, character bundle selector, and 0–100% interference rheostat.",
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -956,12 +980,12 @@ TOOL_SCHEMAS: list[dict[str, Any]] = [
     },
     {
         "name": "vo_v6_list_characters",
-        "description": "List available sealed zero-image VisualOcean V6 portable character bundles and current runtime settings.",
+        "description": "List available VisualOcean character bundles and current runtime settings.",
         "inputSchema": {"type": "object", "properties": {}, "required": []},
     },
     {
         "name": "vo_v6_conceive",
-        "description": "Beat-0 zero-image character conception: returns compact scene atmosphere, HDR dynamic-range optics, camera prior, key entity palettes/PBR, and rheostat-scaled non-coercive guidance (~600 tokens, zero MUST). Set compact=false only if you explicitly need the raw full v6_blueprint & interface_schema for vo_v6_assemble.",
+        "description": "Initial scene planning lookup: returns compact atmosphere, HDR lighting ratios, camera prior, key entity palettes/PBR materials, and strength-scaled non-coercive suggestions (~600 tokens). Set compact=false only when you explicitly need the full v6_blueprint and interface_schema for vo_v6_assemble.",
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -994,7 +1018,7 @@ TOOL_SCHEMAS: list[dict[str, Any]] = [
     },
     {
         "name": "vo_v6_spatial_prior",
-        "description": "Mid-thought on-demand 3D spatial prior query (Bench-and-Tree Law). Returns multimodal empirical relative 3D placement peaks and anti-clipping valley zones between any subject and target.",
+        "description": "Query empirical relative 3D placement distributions between two objects (subject and target). Returns distinct valid placement peaks and overlap/clipping avoidance diagnostics.",
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -1008,7 +1032,7 @@ TOOL_SCHEMAS: list[dict[str, Any]] = [
     },
     {
         "name": "vo_v6_layer_step_recall",
-        "description": "Inter-layer incremental retrieval injection (zero <think> required). Reads visible output of a completed layer and streams fresh non-duplicate entity & spatial memories tailored to the next layer.",
+        "description": "Incremental retrieval between build stages or layers. Reads visible code or summary from a completed layer and returns non-duplicate entity and spatial cues tailored to the next layer.",
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -1024,7 +1048,7 @@ TOOL_SCHEMAS: list[dict[str, Any]] = [
     },
     {
         "name": "vo_v6_assemble",
-        "description": "Optional multi-module assembler: only use if explicitly assembling separate Single-Closure JS modules with compact=false interface_schema. When writing a single standalone HTML file directly, write the file directly instead of calling this tool.",
+        "description": "Optional multi-module HTML assembler: only use when explicitly combining separate JS modules with an interface_schema from vo_v6_conceive(compact=false). When writing a single standalone HTML file, write the file directly instead of calling this tool.",
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -1040,7 +1064,7 @@ TOOL_SCHEMAS: list[dict[str, Any]] = [
     },
     {
         "name": "vo_v6_reflect",
-        "description": "Pure CPU 7-eye + V6 B-Chain aesthetic reflection on a rendered frame. Returns geodesic gap and non-coercive Round-1/Round-2 guidance so the user chooses their favorite.",
+        "description": "Evaluate a rendered screenshot against the active character's visual memory on CPU. Returns visual distance metrics and non-coercive Round-1/Round-2 suggestions so the user can compare candidates and choose their favorite.",
         "inputSchema": {
             "type": "object",
             "properties": {

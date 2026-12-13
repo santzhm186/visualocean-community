@@ -266,11 +266,21 @@ class SpaceEye:
         if self._backend != "unloaded":
             return
         try:
+            import os
             import torch
             from transformers import AutoImageProcessor, AutoModelForDepthEstimation
 
-            self._processor = AutoImageProcessor.from_pretrained(self.model_id)
-            self._model = AutoModelForDepthEstimation.from_pretrained(self.model_id).to(self.device)
+            offline = any(
+                os.environ.get(key, "").strip().lower() in {"1", "true", "yes", "on"}
+                for key in ("HF_HUB_OFFLINE", "TRANSFORMERS_OFFLINE")
+            )
+            revision = os.environ.get("VISUALOCEAN_HF_REVISION_DEPTH", "").strip() or None
+            kwargs = {"local_files_only": offline, "trust_remote_code": False}
+            if revision is not None:
+                kwargs["revision"] = revision
+
+            self._processor = AutoImageProcessor.from_pretrained(self.model_id, **kwargs)
+            self._model = AutoModelForDepthEstimation.from_pretrained(self.model_id, **kwargs).to(self.device)
             self._model.eval()
             self._torch = torch
             self._backend = "depth_anything_v2"

@@ -41,6 +41,7 @@ from time import perf_counter
 from typing import Any
 
 import numpy as np
+from PIL import Image
 import torch
 
 sys.dont_write_bytecode = True
@@ -79,6 +80,12 @@ from v4_ocean_engine import V4DevelopmentalOcean, calibrate_v4_ocean_params
 from v6.bchain_v6 import (
     V6UnifiedMemoryTransformer,
     extract_v6_entity_bank_tensors,
+)
+from v6.bundle_io import (
+    BUNDLE_FORMAT_V1,
+    SAFE_BCHAIN_TENSORS,
+    has_legacy_pickle_bundle,
+    has_safe_bundle,
 )
 from v6.contracts_v6 import ALPHA11_CHARS_V6_DIR, V6_VERSION
 from v6.ocean_v6 import VisualOceanV6
@@ -205,7 +212,7 @@ def _extract_features_for_records(
             vecs, _ = suite.encode_image_7eyes_and_layered(rec["path"])
             vecs_7eye[rec["obs_id"]] = {eye: np.asarray(vecs[eye], dtype=np.float32) for eye in EYE_NAMES_V7}
             valid_records.append(rec)
-        except OSError as exc:
+        except (OSError, Image.DecompressionBombError) as exc:
             print(f"  [WARN] skipped {rec['path'].name} during 7-eye extraction: {exc}", flush=True)
         if i % 50 == 0 or i == len(records):
             print(f"  7-Eye progress: {i}/{len(records)} ({perf_counter() - t0:.1f}s)", flush=True)
@@ -234,12 +241,12 @@ def _extract_features_for_records(
             pks = engine.parse_batch(paths)
             for rec, pk in zip(chunk, pks, strict=True):
                 packets_v6[rec["obs_id"]] = pk
-        except (RuntimeError, ValueError, OSError) as batch_exc:
+        except (RuntimeError, ValueError, OSError, Image.DecompressionBombError) as batch_exc:
             print(f"  [WARN] batch {start} failed ({batch_exc}), falling back per-image...", flush=True)
             for rec in chunk:
                 try:
                     packets_v6[rec["obs_id"]] = engine.parse_batch([rec["path"]])[0]
-                except (RuntimeError, ValueError, OSError) as exc:
+                except (RuntimeError, ValueError, OSError, Image.DecompressionBombError) as exc:
                     print(f"  [WARN] skipped {rec['path'].name} during 3D parse: {exc}", flush=True)
         done = min(len(valid_records), start + batch_size)
         if done % 20 == 0 or done == len(valid_records):
@@ -281,9 +288,17 @@ def cmd_feed(args: argparse.Namespace) -> int:
         else:
             raise FileNotFoundError(f"Base V6 bundle not found: {args.base_bundle}")
 
-    if not all((base_dir / name).is_file() for name in (
-        "v6_scene_ocean.pkl.gz", "v6_entity_spatial.pkl.gz", "v6_bchain_fp16.pt",
-    )):
+    allow_legacy = bool(getattr(args, "allow_legacy_pickle", False))
+    if has_safe_bundle(base_dir):
+        bchain_in = base_dir / SAFE_BCHAIN_TENSORS
+    elif has_legacy_pickle_bundle(base_dir) and (base_dir / "v6_bchain_fp16.pt").is_file():
+        if not allow_legacy:
+            raise ValueError(
+                f"Legacy pickle bundle detected at {base_dir}. Pass --allow-legacy-pickle only if you trust this local "
+                f"bundle, or convert it first with: python -m v6.convert_bundle \"{base_dir}\" --out-dir ... --allow-legacy-pickle"
+            )
+        bchain_in = base_dir / "v6_bchain_fp16.pt"
+    else:
         raise FileNotFoundError(f"Incomplete V6 bundle: {base_dir}")
     out_dir = _destination(args)
     records = _discover_images(Path(args.images_dir), default_medium=args.medium)
@@ -300,8 +315,8 @@ def cmd_feed(args: argparse.Namespace) -> int:
     valid_records = [r for r in records if r["obs_id"] in vecs_7eye and r["obs_id"] in packets_v6]
 
     print(f"[3/3] Feeding {len(valid_records)} images x {args.passes} passes into {base_dir.name} (L3 locked)...", flush=True)
-    v6_ocean = VisualOceanV6.load_portable_bundle(base_dir)
-    model = V6UnifiedMemoryTransformer.load_v6_checkpoint(base_dir / "v6_bchain_fp16.pt", device=device)
+    v6_ocean = VisualOceanV6.load_portable_bundle(base_dir, allow_legacy_pickle=allow_legacy)
+    model = V6UnifiedMemoryTransformer.load_v6_checkpoint(bchain_in, device=device)
     l3_before = _snapshot_l3_depths(v6_ocean.scene_ocean.ocean)
     sealed = set(v6_ocean.entity_ocean.l3_sealed_pids)
 
@@ -362,12 +377,13 @@ def cmd_feed(args: argparse.Namespace) -> int:
         "n_layers": len(model.blocks), "n_modes": model.n_modes,
         "spatial_modes": model.spatial_modes, "dropout": model.blocks[0].attn_drop.p,
     }
-    bchain_p = model.export_v6_fp16(out_dir / "v6_bchain_fp16.pt", bchain_cfg)
+    bchain_p = model.export_v6_fp16(out_dir / SAFE_BCHAIN_TENSORS, bchain_cfg)
     bchain_mb = round(bchain_p.stat().st_size / 1_000_000, 2)
     total_mb = round(pkg_ocean["ocean_total_mb"] + bchain_mb, 2)
 
     manifest = {
         "version": V6_VERSION,
+        "bundle_format": BUNDLE_FORMAT_V1,
         "char_id": out_dir.name,
         "base_char_id": base_dir.name,
         "mode": "incremental_feed",
@@ -504,12 +520,13 @@ def cmd_train(args: argparse.Namespace) -> int:
 
     l1_l3_ret = _retention(v6_ocean, l3_before, sealed)
     pkg_ocean = v6_ocean.save_portable_bundle(out_dir)
-    bchain_p = model.export_v6_fp16(out_dir / "v6_bchain_fp16.pt", bchain_cfg)
+    bchain_p = model.export_v6_fp16(out_dir / SAFE_BCHAIN_TENSORS, bchain_cfg)
     bchain_mb = round(bchain_p.stat().st_size / 1_000_000, 2)
     total_mb = round(pkg_ocean["ocean_total_mb"] + bchain_mb, 2)
 
     manifest = {
         "version": V6_VERSION,
+        "bundle_format": BUNDLE_FORMAT_V1,
         "char_id": out_dir.name,
         "mode": "clean_slate_train",
         "zero_image_portable": True,
@@ -555,6 +572,11 @@ def build_parser() -> argparse.ArgumentParser:
     sp_feed = sub.add_parser("feed", help="Incrementally feed local images into an existing V6 bundle (e.g. B1_V6.2)")
     sp_feed.add_argument("--base-bundle", required=True, help="Path or name of base V6 bundle (e.g. characters_v6/B1_V6.2)")
     sp_feed.add_argument("--passes", type=int, default=2, help="Round-robin exposure passes over new images")
+    sp_feed.add_argument(
+        "--allow-legacy-pickle",
+        action="store_true",
+        help="Explicitly allow reading a trusted legacy .pkl.gz base bundle (output is always pickle-free)",
+    )
     _add_common(sp_feed, default_steps=80, default_lr=1.5e-4)
 
     sp_train = sub.add_parser("train", help="Train a clean-slate V6 character bundle from a local image corpus")

@@ -4,7 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
-import { resolveRuntime } from "../lib/runtime.js";
+import { registerWebRoute, resolveRuntime } from "../lib/runtime.js";
 import { VisualOceanV6McpClient } from "../lib/mcp-client.js";
 
 function withState(t) {
@@ -37,6 +37,30 @@ test("installed package reads the saved paths and handles overrides", (t) => {
   assert.deepEqual(resolveRuntime(saved, env), saved);
 });
 
+test("registerWebRoute uses DSH 0.2.2 prefix route descriptor with legacy fallback", () => {
+  const calls = [];
+  const modernWeb = {
+    register(route) {
+      calls.push(route);
+      return () => {};
+    },
+  };
+  const fn = () => {};
+  registerWebRoute(modernWeb, "/visual-ocean/", fn);
+  assert.deepEqual(calls, [{ kind: "prefix", path: "/visual-ocean", handler: fn }]);
+
+  const legacyCalls = [];
+  const legacyWeb = {
+    register(arg1, arg2) {
+      if (typeof arg1 !== "string") throw new TypeError("expected string path");
+      legacyCalls.push([arg1, arg2]);
+      return () => {};
+    },
+  };
+  registerWebRoute(legacyWeb, "/visual-ocean", fn);
+  assert.deepEqual(legacyCalls, [["/visual-ocean/", fn]]);
+});
+
 test("an invalid Python path fails before spawn", async (t) => {
   const env = withState(t);
   const mcp = new VisualOceanV6McpClient({ pythonPath: path.join(env.VISUALOCEAN_DATA_DIR, "missing") });
@@ -51,7 +75,7 @@ test("stdio serves the public MCP contract", { skip: process.env.VISUALOCEAN_TES
   const client = new VisualOceanV6McpClient(resolveRuntime());
   try {
     const ready = await client.ensureStarted();
-    assert.equal(ready.serverInfo.version, "6.2.1");
+    assert.equal(ready.serverInfo.version, "6.2.2");
     const schemas = Object.fromEntries(client.cachedTools.map((tool) => [tool.name, tool.inputSchema]));
     assert.equal(schemas.vo_v6_conceive.properties.compact.default, true);
     assert.equal(schemas.vo_v6_assemble.required.includes("scene_params"), false);

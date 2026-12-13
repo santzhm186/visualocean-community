@@ -49,7 +49,7 @@ function bandInfo(strength, enabled) {
   if (strength <= 0) return { text: "0% 静默观察 · 纯模型自由发挥", color: "#94a3b8" };
   if (strength <= 35) return { text: `${strength}% 轻度缓冲 · 柔和灵感提示`, color: "#38bdf8" };
   if (strength <= 70) return { text: `${strength}% 记忆共振 · 平衡角色美学`, color: "#818cf8" };
-  return { text: `${strength}% 深度沉浸 · 强经验共振 (零MUST)`, color: "#f59e0b" };
+  return { text: `${strength}% 深度沉浸 · 强风格参考（不锁死）`, color: "#f59e0b" };
 }
 
 // ---------------------------------------------------------------------------
@@ -431,12 +431,16 @@ async function createBridge(onSnapshot) {
   }
 
   // Standalone browser / Pi / Codex CLI companion HTTP fallback
+  const sessionToken =
+    document.querySelector('meta[name="vo-session-token"]')?.getAttribute("content") || "";
   return {
     mode: "http",
     async control(args) {
+      const headers = { "Content-Type": "application/json" };
+      if (sessionToken) headers["X-VisualOcean-Token"] = sessionToken;
       const resp = await fetch("/api/control", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers,
         body: JSON.stringify(args || {}),
       });
       const data = await resp.json();
@@ -597,12 +601,12 @@ async function boot() {
 
   btnPower.addEventListener("click", () => {
     const nextOn = !(latestSnap?.settings?.enabled ?? true);
-    showToast(nextOn ? "正在启动 V6.2.1 纯 CPU 服务..." : "正在切入休眠待机...");
+    showToast(nextOn ? "正在启动 V6.2.2 纯 CPU 服务..." : "正在切入休眠待机...");
     sendControl({ action: "set_service", enabled: nextOn, warm: nextOn && Boolean(latestSnap?.characters?.length) }, nextOn ? "忆海服务已就绪" : "服务已休眠");
   });
 
   btnWarm.addEventListener("click", () => {
-    showToast("正在预热当前角色记忆海与 7 眼引擎...");
+    showToast("正在预热当前角色包与视觉特征引擎...");
     sendControl({ action: "set_service", enabled: true, warm: true }, "角色包与 CPU 引擎已预热");
   });
 

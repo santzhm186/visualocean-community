@@ -1,6 +1,6 @@
 ---
 name: visualocean
-description: 忆海 VisualOcean 6.2.1 的色彩、材质及空间查询与多模块装配。
+description: 忆海 VisualOcean 6.2.2 的色彩、材质及空间查询与多模块装配。
 ---
 
 # 忆海工作流

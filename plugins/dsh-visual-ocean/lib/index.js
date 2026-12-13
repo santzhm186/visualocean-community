@@ -1,5 +1,5 @@
 import fs from "node:fs";
-import { resolveRuntime, stateDirectory } from "./runtime.js";
+import { registerWebRoute, resolveRuntime, stateDirectory } from "./runtime.js";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import Schema from "@deepseek-ai/schemastery";
@@ -17,13 +17,13 @@ export const inject = ["tools"];
 export const Config = Schema.object({
   alpha11Root: Schema.string()
     .default("")
-    .description("VisualOcean V6.2.1 repository root (containing v6/visualocean_v6_mcp.py and characters_v6/)."),
+    .description("VisualOcean 6.2.2 repository root (containing v6/visualocean_v6_mcp.py and characters_v6/)."),
   pythonPath: Schema.string()
     .default("")
-    .description("Python executable for VisualOcean V6.2.1 MCP (runs purely on CPU without competing for LLM VRAM)."),
+    .description("Python executable for VisualOcean 6.2.2 MCP (runs purely on CPU without competing for LLM VRAM)."),
   prewarmMcp: Schema.boolean()
     .default(true)
-    .description("Auto-start pure-CPU VisualOcean V6.2.1 service in the background on plugin load."),
+    .description("Auto-start pure-CPU VisualOcean 6.2.2 service in the background on plugin load."),
 });
 
 function readRequestBody(req, maxBytes = 8 * 1024 * 1024) {
@@ -90,36 +90,50 @@ export function apply(ctx, rawConfig = {}) {
   if (cfg.prewarmMcp !== false && readSharedSettingsFallback().enabled !== false) {
     mcp.ensureStarted()
       .then((info) => {
-        logger.info?.(`[visual-ocean] V6.2.1 MCP ready in ${info.bootSec}s (${info.toolCount} tools)`);
+        logger.info?.(`[visual-ocean] V6.2.2 MCP ready in ${info.bootSec}s (${info.toolCount} tools)`);
         broadcastEvent("state-changed", { ready: true });
       })
       .catch((err) => logger.warn?.(`[visual-ocean] prewarm skipped: ${err.message}`));
   }
 
-  // 1. Non-coercive V6.2.1 System Prompt & Skill Registration
-  const sp = ctx.get("systemPrompt");
-  if (sp && typeof sp.register === "function") {
-    disposers.push(
-      sp.register({
-        id: "dsh-visual-ocean-v62",
-        priority: 45,
-        text: () => {
-          const st = readSharedSettingsFallback();
-          if (!st.enabled || Number(st.interference_strength) === 0) {
-            return "[忆海 VisualOcean V6.2.1 当前处于休眠/0%静默态，请自由创作。]";
-          }
-          const hdrLabel = st.hdr_mode === "on" ? "HDR开" : st.hdr_mode === "off" ? "HDR关" : "HDR自动";
-          return [
-            `[忆海 VisualOcean V6.2.1 已就绪 | 当前角色包=${st.active_character || "自动选择"} | 干涉强度=${st.interference_strength}% | 高动态光比=${hdrLabel} (无硬绑定、无强迫词)]`,
-            "进行 3D / 2D Canvas / SVG / 像素游戏或交互视觉创作时，可自然借助忆海 V6.2.1 工具流：",
-            "1. `vo_v6_conceive`：第 0 拍零原图记忆唤起（默认返回色板与 PBR 基线，多模块装配时传 compact=false 获取接口契约）。",
-            "2. `vo_v6_recall_entity` / `vo_v6_spatial_prior`：思考中按需拉取任意物体材质或长椅与树多峰空间直觉。",
-            "3. `vo_v6_layer_step_recall`：层间读取上一层可见代码，流式补充下一层增量记忆。",
-            "4. `vo_v6_assemble` / `vo_v6_reflect`：单闭包 ABI 离线装配与纯 CPU 审美反思（保留 A/B 两版交由用户抉择）。",
-          ].join("\n");
-        },
-      })
-    );
+  // 1. Non-coercive V6.2.2 System Prompt & Skill Registration
+  const renderSystemPrompt = () => {
+    const st = readSharedSettingsFallback();
+    if (!st.enabled || Number(st.interference_strength) === 0) {
+      return "[忆海 VisualOcean 6.2.2 当前处于休眠/0%静默态，请自由创作。]";
+    }
+    const hdrLabel = st.hdr_mode === "on" ? "HDR开" : st.hdr_mode === "off" ? "HDR关" : "HDR自动";
+    return [
+      `[忆海 VisualOcean 6.2.2 已就绪 | 角色=${st.active_character || "自动选择"} | 强度=${st.interference_strength}% | 光比=${hdrLabel}（仅供参考，不强迫）]`,
+      "进行网页前端、3D、2D Canvas、SVG 或小游戏等视觉创作时，可按需调用以下工具获取配色、光比、材质与构图参考：",
+      "1. `vo_v6_conceive`：开始设计前调用，获取整体色板、光照比例、镜头视角与基础材质参数（单文件页面保持默认即可；需要多模块装配时传 compact=false）。",
+      "2. `vo_v6_recall_entity` / `vo_v6_spatial_prior`：构思或写代码过程中，按需查询具体物体/材质的配色与粗糙度，或查询两个物体之间的合理相对位置分布与防重叠间距。",
+      "3. `vo_v6_layer_step_recall`：分阶段或分层构建场景时，传入上一层的可见代码或摘要，补充下一层尚未覆盖的视觉细节。",
+      "4. `vo_v6_reflect`：生成渲染截图后可选调用，对画面光色与构图做评估（若做第二版改进，保留两版供用户选择）。",
+    ].join("\n");
+  };
+  const registerSystemPrompt = (targetCtx) => {
+    const sp = targetCtx?.get?.("systemPrompt");
+    if (!sp) return () => {};
+    if (typeof sp.section === "function") {
+      return sp.section({ name: "dsh-visual-ocean-v62", order: 45, text: renderSystemPrompt });
+    }
+    if (typeof sp.register === "function") {
+      return sp.register({ id: "dsh-visual-ocean-v62", priority: 45, text: renderSystemPrompt });
+    }
+    return () => {};
+  };
+  if (typeof ctx.inject === "function") {
+    ctx.inject(["systemPrompt"], (prompted) => {
+      const off = registerSystemPrompt(prompted);
+      if (typeof off === "function") {
+        if (typeof prompted.effect === "function") prompted.effect(() => () => { try { off(); } catch {} });
+        else disposers.push(off);
+      }
+    });
+  } else {
+    const off = registerSystemPrompt(ctx);
+    if (typeof off === "function") disposers.push(off);
   }
 
   const skillsSvc = ctx.get("skills");
@@ -127,15 +141,15 @@ export function apply(ctx, rawConfig = {}) {
     try {
       const off = skillsSvc.register({
         id: "visual-ocean-v62",
-        name: "忆海 VisualOcean V6.2.1 活态视觉记忆工作流",
-        description: "纯 CPU 零原图 V6.2.1 记忆海：动态契约、单闭包 ABI、思考中按需拉取、层间增量检索与用户主导双轮软缓冲。",
+        name: "忆海 VisualOcean 6.2.2 视觉记忆工作流",
+        description: "纯 CPU 本地视觉记忆工具：按需查询场景配色、光比、物体材质、相对位置分布，以及可选的渲染截图评估。",
         content: fs.readFileSync(SKILL_MD_PATH, "utf8"),
       });
       if (typeof off === "function") disposers.push(off);
     } catch {}
   }
 
-  // 2. Native DSH Tools mirroring VisualOcean V6.2.1 MCP
+  // 2. Native DSH Tools mirroring VisualOcean V6.2.2 MCP
   const jsonOutput = () => ({
     schema: { type: "json" },
     render: (_args, value) => [{ type: "text", text: JSON.stringify(value) }],
@@ -144,7 +158,7 @@ export function apply(ctx, rawConfig = {}) {
   const toolsToRegister = [
     defineTool({
       name: "vo_v6_list_characters",
-      description: "列出全部 VisualOcean V6.2.1 密封角色包及当前侧栏设置（开关、角色、干涉强度）。",
+      description: "列出已安装的 VisualOcean 角色包及当前侧栏设置（开关、角色、干涉强度与 HDR 模式）。",
       parameters: {},
       output: jsonOutput(),
       isConcurrencySafe: () => true,
@@ -191,7 +205,7 @@ export function apply(ctx, rawConfig = {}) {
     }),
     defineTool({
       name: "vo_v6_spatial_prior",
-      description: "思考中按需查询长椅与树多峰 3D 空间分布与防穿模空谷。",
+      description: "查询两个物体之间的经验相对 3D 位置分布与防重叠间距，返回多组合理放置峰值。",
       parameters: {
         subject_phrase: { type: "string", required: true, description: "主体短语" },
         target_phrase: { type: "string", required: true, description: "目标物短语" },
@@ -231,7 +245,7 @@ export function apply(ctx, rawConfig = {}) {
     }),
     defineTool({
       name: "vo_v6_assemble",
-      description: "可选多模块装配器（仅用于显式单闭包多模块管线；直接写单文件 HTML 时无需调用）。",
+      description: "可选多模块 HTML 装配器（仅在显式组合多个独立 JS 模块时使用；直接写单文件 HTML 时无需调用）。",
       parameters: {
         modality: { type: "string", required: true, enum: ["three", "canvas", "svg", "pixel"], description: "目标模态" },
         task_prompt: { type: "string", required: true, description: "任务描述" },
@@ -239,7 +253,7 @@ export function apply(ctx, rawConfig = {}) {
           type: "object",
           required: true,
           additionalProperties: true,
-          description: "来自 vo_v6_conceive(compact=false) 的动态接口契约对象",
+          description: "来自 vo_v6_conceive(compact=false) 的接口契约对象",
         },
         modules: {
           type: "array",
@@ -254,7 +268,7 @@ export function apply(ctx, rawConfig = {}) {
             },
             additionalProperties: true,
           },
-          description: "单闭包模块列表",
+          description: "待装配的模块列表",
         },
         out_html: { type: "string", required: true, description: "输出 HTML 绝对路径" },
         scene_params: {
@@ -271,7 +285,7 @@ export function apply(ctx, rawConfig = {}) {
     }),
     defineTool({
       name: "vo_v6_reflect",
-      description: "纯 CPU 7 眼 + B-Chain 审美反思，返回客观 Gap 与无 MUST 引导（保留 A/B 交由用户抉择）。",
+      description: "在 CPU 上对照当前角色记忆评估渲染截图的光色与构图，返回距离指标与非强迫改进建议（保留两版供用户选择）。",
       parameters: {
         image_path: { type: "string", required: true, description: "渲染图路径" },
         task_prompt: { type: "string", required: true, description: "任务描述" },
@@ -310,24 +324,25 @@ export function apply(ctx, rawConfig = {}) {
     const web = webbed.get("webServer");
     if (!web || typeof web.register !== "function") return;
 
-    const unregisterClient = web.register("/visual-ocean/client.js", (_req, res) => {
-      try {
-        res.writeHead(200, { "Content-Type": "application/javascript; charset=utf-8", "Cache-Control": "no-store" });
-        res.end(fs.readFileSync(CLIENT_BUNDLE_PATH, "utf8"));
-      } catch (err) {
-        sendJson(res, 500, { error: err.message });
-      }
-    });
-
-    const unregisterApi = web.register("/visual-ocean/", async (req, res) => {
+    const handleVisualOceanRoute = async (req, res) => {
       const urlObj = new URL(req.url || "/", "http://127.0.0.1");
-      const subPath = urlObj.pathname.replace(/^\/visual-ocean\//, "");
+      const subPath = urlObj.pathname.replace(/^\/visual-ocean\/?/, "");
+
+      if (subPath === "client.js" && req.method === "GET") {
+        try {
+          res.writeHead(200, { "Content-Type": "application/javascript; charset=utf-8", "Cache-Control": "no-store" });
+          res.end(fs.readFileSync(CLIENT_BUNDLE_PATH, "utf8"));
+        } catch (err) {
+          sendJson(res, 500, { error: err.message });
+        }
+        return;
+      }
 
       if (subPath === "mcp") {
         if (req.method === "GET") {
           return sendJson(res, 200, {
             name: "visualocean-v62-mcp",
-            version: "6.2.1",
+            version: "6.2.2",
             protocolVersion: "2024-11-05",
             transport: "http-jsonrpc",
             endpoint: "/visual-ocean/mcp",
@@ -370,7 +385,7 @@ export function apply(ctx, rawConfig = {}) {
           if (!mcp.isReady) {
             return sendJson(res, 200, {
               ok: true,
-              version: "6.2.1",
+              version: "6.2.2",
               device: "cpu",
               processRunning: false,
               settings: readSharedSettingsFallback(),
@@ -386,12 +401,21 @@ export function apply(ctx, rawConfig = {}) {
         if (subPath === "api/control" && req.method === "POST") {
           const body = await readRequestBody(req);
           if (body.action === "set_service" && body.enabled === false) {
-            await mcp.callTool("vo_v6_app_control", { action: "set_service", enabled: false }, 15000);
+            if (mcp.isReady) {
+              await mcp.callTool("vo_v6_app_control", { action: "set_service", enabled: false }, 15000).catch(() => {});
+            } else {
+              try {
+                const st = readSharedSettingsFallback();
+                const p = path.join(stateDirectory(), "runtime_settings.json");
+                fs.mkdirSync(path.dirname(p), { recursive: true });
+                fs.writeFileSync(p, JSON.stringify({ ...st, enabled: false, updated_at: Date.now() / 1000 }, null, 2), "utf8");
+              } catch {}
+            }
             await mcp.stopProcess();
             broadcastEvent("state-changed", { enabled: false });
             return sendJson(res, 200, {
               ok: true,
-              version: "6.2.1",
+              version: "6.2.2",
               device: "cpu",
               processRunning: false,
               settings: readSharedSettingsFallback(),
@@ -410,12 +434,12 @@ export function apply(ctx, rawConfig = {}) {
       } catch (err) {
         return sendJson(res, 500, { ok: false, error: err.message });
       }
-    });
+    };
 
-    disposers.push(() => {
-      try { unregisterClient?.(); } catch {}
-      try { unregisterApi?.(); } catch {}
-    });
+    const unregisterApi = registerWebRoute(web, "/visual-ocean", handleVisualOceanRoute, logger);
+    const cleanup = () => { try { unregisterApi?.(); } catch {} };
+    if (typeof webbed.effect === "function") webbed.effect(() => cleanup);
+    else disposers.push(cleanup);
   });
 
   if (typeof ctx.on === "function") {

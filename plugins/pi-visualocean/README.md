@@ -1,4 +1,4 @@
-# VisualOcean 6.2.1 for Pi Coding Agent
+# VisualOcean 6.2.2 for Pi Coding Agent
 
 Follow the [source installation guide](../../README.md) and verify a trusted bundle with `python -m v6.quickstart_probe`. Copy `visualocean.ts` to `~/.pi/agent/extensions/visualocean.ts`. Launch Pi with absolute paths to the checkout and the interpreter that passed the probe.
 

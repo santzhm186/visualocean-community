@@ -4,6 +4,21 @@ This distribution includes Three.js and a browser console built with esbuild. Th
 
 These notices cover redistributed code. Separately installed dependencies, host applications, model downloads and user-supplied data have their own terms.
 
+## Separately downloaded models
+
+VisualOcean does not bundle pretrained model weights in this repository or in character bundles. Models are downloaded on demand from Hugging Face or `timm` with `trust_remote_code=False` (and optional commit-SHA pinning via `VISUALOCEAN_HF_REVISION_*`). Each model remains subject to its upstream license:
+
+| Model ID | Used in | Upstream license / notes |
+|---|---|---|
+| `google/siglip2-base-patch16-224` | CPU text/image queries (`conceive`, `recall`, `reflect`, ingestion) | Apache-2.0 |
+| `depth-anything/Depth-Anything-V2-Small-hf` | Screenshot reflection (`vo_v6_reflect`) and 3D ingestion | **Apache-2.0** (VisualOcean uses only the **Small** checkpoint; it does not use the CC-BY-NC Base or Large checkpoints) |
+| `timm/vit_small_patch14_dinov2.lvd142m` | Screenshot reflection (`vo_v6_reflect`) and 3D ingestion | Apache-2.0 |
+| `facebook/sam2.1-hiera-small` | Optional ingestion / training (`train_cli`) | Apache-2.0 |
+| `facebook/mask2former-swin-large-ade-panoptic` | Optional ingestion / training (`train_cli`) | MIT (verify upstream Swin/ADE20K checkpoint terms before commercial redistribution of derived models) |
+| `prs-eth/marigold-normals-v1-1` | Optional ingestion / training (`train_cli`) | Apache-2.0 |
+| `prs-eth/marigold-iid-appearance-v1-1` | Optional ingestion / training (`train_cli`) | Apache-2.0 |
+| `sentence-transformers/all-MiniLM-L6-v2` | Legacy V4/V5 scripts only (unused by V6.2 runtime) | Apache-2.0 |
+
 ## Three.js 0.128.0
 
 The file `phase4/vendor/three.min.js` is the unchanged `build/three.min.js` from [three@0.128.0](https://www.npmjs.com/package/three/v/0.128.0). The SHA-256 digest is `9274bbcec8d96168626c732b5d31c775aa8cfb7eaa0599bec0c175908a2c1ce2`. The Three.js MIT notice also applies to copies embedded in exported scenes.

@@ -41,6 +41,17 @@ from v5.contracts import (
 from v5.dream_ocean import assert_zero_l3_dream_pollution, upgrade_ocean_v5
 from v5.export_lightweight import pack_lightweight_ocean
 
+from .bundle_io import (
+    BUNDLE_FORMAT_V1,
+    has_legacy_pickle_bundle,
+    has_safe_ocean_files,
+    load_entity_spatial_safe,
+    load_scene_ocean_safe,
+    save_entity_spatial_safe,
+    save_scene_ocean_safe,
+)
+from .security import sanitize_label, sanitize_palette
+
 from .contracts_v6 import (
     ENTITY_OPTICAL_DIM,
     ENTITY_SEM_DIM,
@@ -481,7 +492,7 @@ class EntityPrototype:
         return {
             "pid": self.pid,
             "tier": f"L{self.tier}",
-            "label": self.dominant_label() or f"emergent_proto_{self.pid}",
+            "label": sanitize_label(self.dominant_label(), max_len=48, fallback=f"emergent_proto_{self.pid}"),
             "is_emergent_oov": bool(not self.label_counts),
             "is_stuff": bool(self.stuff_weight > 0.5 * self.mass),
             "mass": round(float(self.mass), 2),
@@ -490,7 +501,7 @@ class EntityPrototype:
             "fir_share": round(float(self.frame_counts[0] / f_tot), 3),
             "size_3d": [round(float(v), 3) for v in self.size_3d_mean],
             "contact_state": c_name,
-            "chromatic_palette": [_bin_to_hex(b) for b, _ in top_pal],
+            "chromatic_palette": sanitize_palette([_bin_to_hex(b) for b, _ in top_pal], max_items=3),
             "luma_p10_p50_p90": [round(float(v), 1) for v in self.luma_mean],
             "mean_chroma": round(float(self.chroma_mean), 1),
             "warm_cool_index": round(float(self.warm_cool_mean), 3),
@@ -1087,33 +1098,22 @@ class VisualOceanV6:
         }
 
     def save_portable_bundle(self, bundle_dir: Path | str) -> dict[str, Any]:
-        """Save 100% zero-image, zero-SQLite portable V6 ocean (`v6_scene_ocean.pkl.gz` + `v6_entity_spatial.pkl.gz`)."""
+        """Save 100% zero-image, zero-SQLite, pickle-free portable V6 ocean (`safetensors` + `json.gz`)."""
         bdir = Path(bundle_dir)
         bdir.mkdir(parents=True, exist_ok=True)
         audit = self.audit_all_integrity()
 
-        # Trim & compress Level 1 Scene Ocean cleanly via V5 lightweight fp16 packer (zero raw image refs)
-        l1_path = bdir / "v6_scene_ocean.pkl.gz"
-        l1_res = pack_lightweight_ocean(self.scene_ocean, l1_path, max_l3_points=2, max_l012_points=4)
+        # Compact Level 1 Scene Ocean into pickle-free safetensors + json.gz (zero raw image refs)
+        l1_res = save_scene_ocean_safe(self.scene_ocean, bdir, max_l3_points=2, max_l012_points=4)
 
         # Compact Level 2 Entity Ocean + Multimodal Spatial Field + Embedded Island Stats
         self.spatial_field.prune(PORTABLE_PAIR_LIMIT)
         audit["training_spatial_pairs"] = audit["spatial_pairs"]
         audit["spatial_pairs"] = len(self.spatial_field.pairs)
-        l2_payload = {
-            "version": V6_VERSION,
-            "entity_ocean": self.entity_ocean.pack_compact(),
-            "spatial_field": self.spatial_field.pack_compact(),
-            "island_stats": {k: v.pack() for k, v in self.island_stats.items()},
-            "scene_to_entity": {int(k): {int(p): round(float(w), 3) for p, w in d.items()} for k, d in self.scene_to_entity.items()},
-        }
-        l2_path = bdir / "v6_entity_spatial.pkl.gz"
-        with gzip.open(l2_path, "wb", compresslevel=5) as f:
-            pickle.dump(l2_payload, f, protocol=pickle.HIGHEST_PROTOCOL)
-
-        l1_mb = round(l1_path.stat().st_size / 1_000_000, 2)
-        l2_mb = round(l2_path.stat().st_size / 1_000_000, 2)
+        l2_mb = save_entity_spatial_safe(self, bdir)
+        l1_mb = round(float(l1_res["ocean_mb"]), 2)
         return {
+            "bundle_format": BUNDLE_FORMAT_V1,
             "l1_scene_mb": l1_mb,
             "l2_entity_spatial_mb": l2_mb,
             "ocean_total_mb": round(l1_mb + l2_mb, 2),
@@ -1121,17 +1121,45 @@ class VisualOceanV6:
         }
 
     @classmethod
-    def load_portable_bundle(cls, bundle_dir: Path | str) -> "VisualOceanV6":
-        """Load a trusted local bundle. Both ocean files use Python pickle."""
-        from v5.export_lightweight import load_v5_ocean
+    def load_portable_bundle(
+        cls,
+        bundle_dir: Path | str,
+        *,
+        allow_legacy_pickle: bool = False,
+    ) -> "VisualOceanV6":
+        """Load a portable V6 bundle.
 
+        Loads pickle-free `safetensors` + `json.gz` bundles by default. Legacy `.pkl.gz` bundles
+        are refused unless `allow_legacy_pickle=True` is explicitly requested (e.g. for local migration).
+        """
         bdir = Path(bundle_dir)
-        v4_oc = load_v5_ocean(bdir / "v6_scene_ocean.pkl.gz")
-        v6 = cls(v4_oc)
-        with gzip.open(bdir / "v6_entity_spatial.pkl.gz", "rb") as f:
-            l2 = pickle.load(f)
-        v6.entity_ocean = EntityPrototypeOcean.unpack_compact(l2["entity_ocean"])
-        v6.spatial_field = MultimodalSpatialField.unpack_compact(l2["spatial_field"])
-        v6.island_stats = {tuple(k): IslandSceneStats.unpack(v) for k, v in (l2.get("island_stats") or {}).items()}
-        v6.scene_to_entity = {int(k): dict(d) for k, d in (l2.get("scene_to_entity") or {}).items()}
-        return v6
+        if has_safe_ocean_files(bdir):
+            v4_oc = load_scene_ocean_safe(bdir)
+            v6 = cls(v4_oc)
+            l2 = load_entity_spatial_safe(bdir)
+            v6.entity_ocean = l2["entity_ocean"]
+            v6.spatial_field = l2["spatial_field"]
+            v6.island_stats = l2["island_stats"]
+            v6.scene_to_entity = l2["scene_to_entity"]
+            return v6
+
+        if has_legacy_pickle_bundle(bdir):
+            if not allow_legacy_pickle:
+                raise ValueError(
+                    f"Legacy pickle bundle detected at '{bdir}'. Refusing to unpickle by default for safety. "
+                    f"If you trust this local bundle, migrate it to the pickle-free safetensors format once via:\n"
+                    f"  python -m v6.convert_bundle \"{bdir}\" --out-dir \"{bdir}_safe\" --allow-legacy-pickle"
+                )
+            from v5.export_lightweight import load_v5_ocean
+
+            v4_oc = load_v5_ocean(bdir / "v6_scene_ocean.pkl.gz")
+            v6 = cls(v4_oc)
+            with gzip.open(bdir / "v6_entity_spatial.pkl.gz", "rb") as f:
+                l2_legacy = pickle.load(f)
+            v6.entity_ocean = EntityPrototypeOcean.unpack_compact(l2_legacy["entity_ocean"])
+            v6.spatial_field = MultimodalSpatialField.unpack_compact(l2_legacy["spatial_field"])
+            v6.island_stats = {tuple(k): IslandSceneStats.unpack(v) for k, v in (l2_legacy.get("island_stats") or {}).items()}
+            v6.scene_to_entity = {int(k): dict(d) for k, d in (l2_legacy.get("scene_to_entity") or {}).items()}
+            return v6
+
+        raise FileNotFoundError(f"Incomplete or missing V6 ocean files in {bdir}")
