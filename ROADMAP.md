@@ -2,7 +2,7 @@
 
 [English](#english) · [简体中文](#简体中文)
 
-This roadmap outlines what is shipped today, what is being finalized for `v6.2.2` and `v6.2.3`, and what is planned next. Priorities may shift based on community testing and issue reports. No fixed release dates are promised.
+This roadmap covers releases through `v6.2.2` and plans for `v6.2.3` and beyond. Priorities may shift based on community testing and issue reports. No fixed release dates are promised.
 
 ---
 
@@ -14,7 +14,7 @@ This roadmap outlines what is shipped today, what is being finalized for `v6.2.2
 - First official character bundle **B1 (`Mountain Wind`)** with SHA-256 verification and [input provenance notes](docs/B1.md).
 - Public training and incremental feeding CLI (`python -m v6.train_cli`) for user-authorized local images.
 
-### Next Release · `v6.2.2` (Security Hardening & Pickle-Free B1)
+### Released · [`v6.2.2`](https://github.com/santzhm186/visualocean-community/releases/tag/v6.2.2) (Security Hardening & Pickle-Free B1)
 
 1. **Pickle-free pure-data bundle format (`safetensors` + `json.gz`)**
    - Replace `pickle` ocean files (`*.pkl.gz`) and `torch.load` checkpoints with pure-data `safetensors` + bounded `json.gz` bundles (`v6_safetensors_v1`), eliminating arbitrary code execution on bundle load while keeping full `train_cli` training/feeding parity.
@@ -71,7 +71,7 @@ This roadmap outlines what is shipped today, what is being finalized for `v6.2.2
 
 ## 简体中文
 
-本路线图说明当前已发布内容、`v6.2.2` 与 `v6.2.3` 的交付安排，以及后续角色与工程方向。具体优先级会随社区实测反馈调整，不预设固定发布日期。
+本路线图列出截至 `v6.2.2` 已发布的功能、`v6.2.3` 的计划和后续方向。具体优先级会随社区实测反馈调整，不预设固定发布日期。
 
 ### 已发布 · `v6.2.1`
 
@@ -79,7 +79,7 @@ This roadmap outlines what is shipped today, what is being finalized for `v6.2.2
 - 首个官方角色包 **B1（山野逐风）**，附带 SHA-256 校验安装器与 [数据来源说明](docs/B1.md)。
 - 公开训练与增量喂养入口（`python -m v6.train_cli`），支持使用用户有权处理的本地图片自行训练。
 
-### 下一版 · `v6.2.2`（无 `pickle` 纯数据包、安全加固与 DSH 插件更新）
+### 已发布 · [`v6.2.2`](https://github.com/santzhm186/visualocean-community/releases/tag/v6.2.2)（无 `pickle` 纯数据包、安全加固与 DSH 插件更新）
 
 1. **完全脱离 `pickle` 的纯数据角色包格式（`safetensors` + `json.gz`）**
    - 将记忆海文件（原 `*.pkl.gz`）与查询权重（原 `.pt`）全面迁移至 `safetensors` + 限大小 `json.gz` 纯数据格式（`v6_safetensors_v1`），从根本上消除加载期任意代码执行风险，同时 100% 保留 `train_cli` 训练与增量喂养能力。

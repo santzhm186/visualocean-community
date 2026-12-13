@@ -1,4 +1,4 @@
-# VisualOcean 6.2.1 for Antigravity
+# VisualOcean 6.2.2 for Antigravity
 
 1. Follow the [source installation guide](../../README.md). Confirm that `python -m v6.quickstart_probe` can query a trusted local bundle.
 2. Copy this directory to the plugin directory used by Antigravity, for example `~/.gemini/config/plugins/visualocean/`.

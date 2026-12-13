@@ -1,4 +1,4 @@
-# VisualOcean 6.2.1 architecture
+# VisualOcean 6.2.2 architecture
 
 A character bundle stores scene summaries, entity prototypes and distributions of relative
 positions. The MCP server combines those records with a text query. Source images are
@@ -34,7 +34,8 @@ The export step caps the number of stored spatial pairs. The training count and 
 exported count are separate fields. [B1](docs/B1.md) gives a worked example.
 
 The [query model](v6/bchain_v6.py) learns associations among scene, camera, entity
-and spatial features. Its weights ship separately from two compressed memory files.
+and spatial features. The B1 archive contains the query weights and two sets of
+memory data. Each set pairs a compressed JSON file with a `safetensors` file.
 The manifest describes the training run. A bundle does not include image files,
 the ingestion models or the original database.
 
@@ -54,6 +55,46 @@ the ingestion models or the original database.
 For inference, use `vo_v6_list_characters` to check the active character and installed
 counts. The companion HTTP server is local to the computer. MCP uses newline-delimited
 JSON over standard input and output. Logs go to standard error.
+
+## A bench and a tree
+
+Ask the connected agent to call `vo_v6_spatial_prior` with these arguments.
+
+```json
+{"character":"B1_V6.2","subject_phrase":"bench","target_phrase":"tree"}
+```
+
+In one CPU run with B1, the matched labels were `bench` and `tree`. The response
+contained four candidate positions. The first two had horizontal offsets of
+`+0.903` and `-0.492`. These are relative coordinates scaled to the subject, not
+meters. Choose a position that fits the scene and check it against the geometry.
+
+The [spatial query](v6/blueprint_v6.py) reports how it obtained the candidates.
+
+| `source` | How to read the result |
+|---|---|
+| `a_chain_empirical_density` | The memory contains observations for a pair of matched prototypes. |
+| `b_chain_gmm_prior` | The query model estimated likely positions when the lookup found no suitable observations. |
+| `none` | No placement was returned. Use the constraints of the current scene. |
+
+The query can match a related object instead of the one requested. Inspect
+`subject_matched.label` and `target_matched.label` before using `multimodal_peaks`.
+
+## Camera field of view
+
+The compact response's `camera.fov` and the full blueprint's
+`camera_3d.fov_x_deg` describe a **horizontal** angle in degrees.
+Three.js `PerspectiveCamera` takes a vertical angle in degrees. Given a positive
+viewport width and height, convert at the point where the camera is created.
+
+```js
+const aspect = width / height;
+const horizontal = response.camera.fov * Math.PI / 180;
+const vertical = 2 * Math.atan(Math.tan(horizontal / 2) / aspect);
+const fovY = vertical * 180 / Math.PI;
+```
+
+For a horizontal angle of 54° on a 16:9 canvas, the vertical angle is about 32°.
 
 ## Compatibility
 

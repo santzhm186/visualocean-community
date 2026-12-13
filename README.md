@@ -1,150 +1,172 @@
 <div align="center">
 
-<img src="plugins/antigravity-visualocean/assets/logo.svg" alt="" width="80" height="80" />
+<img src="plugins/antigravity-visualocean/assets/logo.svg" width="68" alt="忆海" />
 
 # 忆海 · VisualOcean
 
-**Visual memory for AI coding agents · 让编程代理查询场景配色、材质与空间关系**
+**给写代码的 AI 一份视觉记忆。**<br>
+做网页、画插画、搭 3D 场景时，AI 可以向忆海查询配色、布光和物体摆放的建议。<br>
+你可以用自己的图片培养一份记忆，也可以直接用[现成的 B1 角色包](https://github.com/santzhm186/visualocean-community/releases/tag/v6.2.2)。
 
-[![Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
-[![Release](https://img.shields.io/badge/release-v6.2.2-03779a)](https://github.com/santzhm186/visualocean-community/releases/tag/v6.2.2)
-[![CPU](https://img.shields.io/badge/inference-CPU-23775d)](#english)
+Visual memory for AI coding agents. **[Read in English](README.en.md)**
 
-[English](#english) · [简体中文](#简体中文) · [Roadmap / 路线图](ROADMAP.md) · [B1 download / 角色包下载](https://github.com/santzhm186/visualocean-community/releases/download/v6.2.2/B1_V6.2.zip) · [Data & license / 数据与授权](docs/B1.md)
+[看一只鹈鹕的两种画法](#pelican) · [在线对照](https://hncszqt.art/#compare) · [参加盲测](https://hncszqt.art/#blind) · [B 站视频](https://www.bilibili.com/video/BV1DZCCzeEhq/) · [YouTube](https://www.youtube.com/watch?v=4DX3KUbpEUU) · [直接上手](#quickstart)
 
 </div>
 
-![Example renders comparing a coding agent with and without VisualOcean](docs/assets/hero_ab_comparison.jpg)
+## 为什么做忆海？
 
-![Rainy convenience store renditions from two models with three memory profiles](docs/assets/hero_konbini_3way.jpg)
+起初，我只想让小模型写出来的网页好看一点。
 
-*Illustrative renders from development experiments. Only B1 ships with this release. The comparisons do not isolate the effect of retrieval.*<br>
-*以上为研发阶段的渲染示例。本次发布提供 B1，图中差异不能单独归因于记忆召回。*
+功能都能用，按钮能点，动画也能动。可把几个网页放在一起，总觉得像是从同一套模板里出来的。为了让它换个样子，我得先挑参考图，想好风格，再一遍遍告诉它颜色怎么配、光从哪里打。
 
-## English
+后来我发现，做这些审美选择的一直是我。
 
-VisualOcean is a local MCP server. Ask a coding agent to build a rainy street
-and it can query a scene palette, lighting ratios, the roughness of a streetlight
-or placement estimates for a bench near a tree. The agent creates the scene.
-VisualOcean returns structured data and can review a rendered screenshot.
+我想试试另一种办法。**如果我只决定它看过什么，不告诉它什么叫好看，等它遇到一道新题，它会怎么选？**
 
-The B1 bundle runs on CPU without the original images or a training database.
-Its 2,383 entity prototypes and 24,000 stored spatial relations come from
-41,830 distinct visual inputs. [Explore its sources and limits](docs/B1.md).
+于是我给同一个程序安排了[十六种不同的童年](https://hncszqt.art/#characters)。有的常看山脊、云层和旷野，有的看钟表和机械零件，有的看老电影和舞台灯光。然后，让它们做同一道题。
 
-### Run a first query
+## 它怎么记，又怎么用？
 
-Use Python 3.12 in a virtual environment. The source checkout and the wheel
-are alternative installs. The examples below use the checkout.
+假设你让 AI 用代码搭一家雨夜街角的便利店。你没说店里该有多亮，雨棚是什么材质，路灯应该放在哪儿。可写到这几行代码时，AI 总得做个选择。
 
-```bash
-git clone https://github.com/santzhm186/visualocean-community.git
-cd visualocean-community
-python -m venv .venv
-# macOS / Linux
-source .venv/bin/activate
-# Windows PowerShell
-# .\.venv\Scripts\Activate.ps1
-python -m pip install -r requirements.txt
-```
+这些决定从哪里来？忆海把过去看过的画面，变成写代码时可以查询的经验。
 
-Download B1 with the installer. It checks the SHA-256 pinned in this release
-before extracting the bundle and never overwrites an existing installation.
+1. **看图时，把画面拆开。** 一张雨夜照片里，招牌可能很亮，路面却很暗。把整张图平均一下，这两件事就混在一起了。忆海会分别记录整幅画的明暗、构图，画面里有哪些物体、它们的颜色和材质，以及彼此的位置。
+2. **看得多了，留下反复出现的规律。** 比如树有时在长椅左边，有时在右边。忆海可以记住几种常见摆法。只记一个平均位置，反倒可能把树种到长椅中间。
+3. **写代码时，按需回想。** AI 可以先问整条街用什么色调，再单独问路灯表面有多粗糙、树和长椅怎么摆。忆海返回色号、材质参数和几个候选位置。AI 选择用哪些，写出 SVG、Canvas 或 Three.js 代码。画面渲染出来后，还能把截图交给忆海，再比较一次。
 
-```bash
-python -m v6.install_bundle
-python -m v6.quickstart_probe --prompt "rainy night convenience store Three.js scene"
-```
+把这些经验和一个学会利用它们的小模型装进同一个文件夹，就得到了一份**角色包**。忆海在你的电脑上读取这个包。你可以把同一份记忆交给不同的编程模型，也可以固定模型，只换它能查到的记忆。原来的图库不用跟着走，编程模型本身也不用重新训练。
 
-**Signed-in or manual download** — If the repository is private, sign in to
-GitHub, download [B1_V6.2.zip](https://github.com/santzhm186/visualocean-community/releases/tag/v6.2.2)
-and run `python -m v6.install_bundle --archive /path/to/B1_V6.2.zip` instead
-of the first command. Keep the archive intact. As of `v6.2.2`, official bundles
-use a pickle-free `safetensors` + JSON format (existing `v6.2.1` users can migrate
-a trusted local bundle with `python -m v6.convert_bundle <old_dir> --out-dir <new_dir> --allow-legacy-pickle`).
-[Security notes](SECURITY.md) · [SHA256SUMS.txt](https://github.com/santzhm186/visualocean-community/releases/download/v6.2.2/SHA256SUMS.txt)
+**平时使用不会改写记忆。** 如果想让它多看一批图片，可以主动“喂养”一次，得到一个新包，原包仍然保留。
 
-The first query downloads [SigLIP2](https://huggingface.co/google/siglip2-base-patch16-224)
-from Hugging Face if missing. The weights alone are about 1.5 GB, separate
-from B1 (78.38 MiB), PyTorch and other dependencies. A successful probe prints
-`active=True`, a palette, lighting and an entity result. For example, the B1
-probe retrieved `streetlight` for `streetlamp`. Results can vary by version.
+<details>
+<summary>想再深入一点？看 B1 的“童年”“睡眠”和“做梦”在代码里分别是什么</summary>
 
-For offline text queries, set `HF_HUB_OFFLINE=1` and `TRANSFORMERS_OFFLINE=1`
-after the first run. Screenshot reflection also uses DINOv2 and Depth Anything V2.
-Ingestion needs additional models. Run those paths once online before taking
-them offline. Set `HF_HUB_CACHE` to reuse an existing model cache.
+**童年。** B1「山野逐风」按 120 个模拟月接触了 41,830 张图。前 36 个月的早期经历会单独封存。后来的经历可以补充新内容，较少被唤起的记忆会逐渐减弱。实拍、影视和虚拟场景的来源会分别标记。
 
-### Connect an agent
+**睡眠。** 训练时，程序会遮住一部分视觉信息，让一个小型 Transformer 根据其他信息尝试补全。这样，输入只有文字时，它也能结合积累的统计规律，对构图、色彩和空间给出建议。
 
-Use the [shared configuration](#mcp) or a [host plugin](#plugins). Run
-`python -m v6.companion_server --port 17890` to access the optional
-[local console](http://127.0.0.1:17890). Choose the active bundle, adjust
-strength from 0 to 100 and select an HDR mode.
+**做梦。** 训练过程中，程序会尝试把预测出来的新组合写回记忆。它们带有单独的来源标记，只能进入较浅的记忆层，不能冒充早期亲眼见过的场景。
 
-### Train or extend a bundle
+最终，B1 保留了 **2,383 个物体原型和 24,000 组空间关系**。
 
-Install the [ingestion dependencies](#training) and use only images you have
-permission to process. The two examples below create new bundles. The GPU
-path was tested on a 12 GB NVIDIA GPU with a CUDA-enabled PyTorch build and
-a parse batch size of one. CPU parsing can take considerably longer.
+[架构说明](V6_ARCHITECTURE_BLUEPRINT.md) · [B1 的素材来源和统计](docs/B1.md) · [训练代码](v6/train_b1pro_family.py) · [空间关系代码](v6/spatial_field.py)
 
-## 简体中文
+</details>
 
-忆海是本地运行的 MCP 服务。编程代理创建雨夜街景时，可以先查询整体色板和光比，
-再查询路灯的粗糙度、长椅与树的相对位置。代理负责生成代码，忆海提供结构化参数，
-也可以检查渲染后的截图。
+## 它真的改变了画面吗？
 
-B1 能在 CPU 上运行，无需原图库或训练数据库。它从 41,830 个不同的视觉素材中
-形成了 2,383 个实体原型。训练时统计到 24,638 组空间关系，导出后保留 24,000 组。
-[查看来源、统计口径和使用范围](docs/B1.md)。
+<a id="pelican"></a>
+### 同一个模型，同一句话
 
-### 跑通第一次查询
+> 做鹈鹕骑车纯 SVG 动画，带车速调节、天气切换与暂停按钮。
 
-推荐 Python 3.12。以下是 Windows PowerShell 的源码安装示例，无需修改脚本执行策略。
-macOS 和 Linux 可使用上方英文区的命令。
+这次用的是本地 Qwen4-35B-A3B，右图接入了当时的研发版 B1pro。提示词里没写季节、色调，也没说远处该画什么。
+
+| 关闭忆海 | 接入忆海 |
+|:---:|:---:|
+| [![蓝天、绿坡和红色自行车](docs/assets/pelican-off.png)](https://hncszqt.art/#compare/qwen4_35b-t2_pelican_bike) | [![灰绿色远山和近丘，鹈鹕骑车经过](docs/assets/pelican-on.png)](https://hncszqt.art/#compare/qwen4_35b-t2_pelican_bike) |
+
+看右图的两层山。远山用了 `#b4b49c`，近丘用了 `#9c9c84`。回头查这次的工具记录，**忆海给的五个色号，全都能在右图的 SVG 代码里找到。** 左图的代码里没有这五个色号。
+
+![依次为路沿、云、车轮描边、远山和近丘所用的五个建议色](docs/assets/pelican-palette.svg)
+
+[操作两份原作，查看这次返回的色板](https://hncszqt.art/#compare/qwen4_35b-t2_pelican_bike) · [打开右图的 SVG 动画](https://hncszqt.art/media/live/qwen4_35b-t2_pelican_bike-on.html)
+
+### 如果只给它多看 40 张图呢？
+
+另一次，我把 B1pro 复制了两份。一份多看了 40 张便利店实拍和杂志图片，另一份多看了 40 张来自影视、游戏和想象场景的图片。然后让两个模型分别搭建雨夜便利店。
+
+下图每一行用同一个模型，三列依次是原版、看过实拍与杂志图的副本、看过影视与虚拟场景的副本。试着只看第二行的地面。中间那家店门口有一大片亮白的倒影，右边那家店门口几乎全暗了。
+
+[![两种模型使用三份记忆搭建的六个雨夜便利店场景](docs/assets/hero_konbini_3way.jpg)](https://hncszqt.art/#archive/0803)
+
+[查看六个场景](https://hncszqt.art/#archive/0803) · [查看更早的便利店实验](https://hncszqt.art/#archive/0707) · [更多开关对照](docs/assets/hero_ab_comparison.jpg)
+
+### 哪些结论还不能下？
+
+我能查到一个色号是怎么从记忆进入代码的。**换了记忆，画面会不会更好看？** 这个问题还得交给看画的人。接入忆海后，AI 还多了工具和系统指令，每次生成也会有波动。如果给它同样长的一段固定配色和布光说明，能不能得到相同效果？这还需要单独验证。
+
+忆海也会认错东西。用发布版 B1 查询路灯（`streetlamp`），它找到了路灯。问它帐篷（`tent`），它却找来一个包（`bag`），还标成了高置信度。所以，即使看到 `confident_match=true`，也要先核对它找到了什么。
+
+[自己盲选一次](https://hncszqt.art/#blind) · [翻看完整实验目录](https://hncszqt.art/#archive) · [看一次三组画面完全相同的早期实验](https://hncszqt.art/#archive/0105)
+
+<a id="quickstart"></a>
+## 我怎么用？
+
+**想先看看差别**，打开[在线对照](https://hncszqt.art/#compare)，选一个题目，再切换模型。无需安装。
+
+**想在自己的电脑上用**，先试 B1「山野逐风」。查询记忆只用 CPU，不用自己训练。当前版本 v6.2.2 只提供这一份角色包，网站上的十六个角色来自早期实验。[其他角色的进展](ROADMAP.md)
+
+| 你想做什么 | 需要准备什么 |
+|---|---|
+| 用文字查询配色、材质和位置 | B1 压缩包约 **78.38 MiB**。首次查询会按需下载约 **1.5 GB** 的 SigLIP2 编码器，另需 PyTorch 等依赖 |
+| 检查生成的截图 | 还会用到 DINOv2 和 Depth Anything V2 |
+| 用自己的图训练或喂养 | 另装图像解析依赖和模型，建议使用 GPU |
+
+### 1. 跑通第一次查询
+
+推荐 Python 3.12。先按你的系统选一组命令。它会查询一次雨夜便利店的配色，再单独问一次路灯的材质。这个测试不用接入大语言模型。
+
+**Windows PowerShell**
 
 ```powershell
 git clone https://github.com/santzhm186/visualocean-community.git
 Set-Location visualocean-community
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m v6.install_bundle
+.\.venv\Scripts\python.exe -m v6.quickstart_probe --prompt "rainy night convenience store Three.js scene" --entity streetlamp
 ```
 
-**仓库处于私有状态时**，请登录 GitHub，在 [v6.2.2 发布页](https://github.com/santzhm186/visualocean-community/releases/tag/v6.2.2)
-下载 `B1_V6.2.zip` 到项目目录。安装器会在解压前核对 SHA-256，并保留已有安装。
+**macOS / Linux**
 
-```powershell
-.\.venv\Scripts\python.exe -m v6.install_bundle --archive .\B1_V6.2.zip
-.\.venv\Scripts\python.exe -m v6.quickstart_probe --prompt "雨夜街角的便利店 Three.js 场景"
+```bash
+git clone https://github.com/santzhm186/visualocean-community.git
+cd visualocean-community
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python -m v6.install_bundle
+python -m v6.quickstart_probe --prompt "rainy night convenience store Three.js scene" --entity streetlamp
 ```
 
-公开访问时，安装命令可省略 `--archive` 及其路径，自动下载官方包。
-自 `v6.2.2` 起，官方角色包采用无 `pickle` 的 `safetensors` + JSON 纯数据格式（已有 `v6.2.1`
-旧包的用户可用 `python -m v6.convert_bundle <旧目录> --out-dir <新目录> --allow-legacy-pickle`
-无损迁移可信本地包）。[安全说明](SECURITY.md) · [校验清单](https://github.com/santzhm186/visualocean-community/releases/download/v6.2.2/SHA256SUMS.txt)
+看到 `active=True`、色板和路灯候选就说明查询跑通了。下面是一次实际返回的节选。
 
-首次查询会按需下载约 1.5 GB 的 SigLIP2 权重。它与约 78.38 MiB 的 B1 角色包、
-PyTorch 和其他依赖分别下载。出现 `active=True`、色板、光照与实体结果即表示查询成功。
-已有缓存时可指定 `HF_HUB_CACHE`。首次运行成功后，设置 `HF_HUB_OFFLINE=1`
-和 `TRANSFORMERS_OFFLINE=1` 即可离线执行文本查询。截图反思还会用到 DINOv2 和
-Depth Anything V2，训练另需多组模型。请先联网跑通相应功能再离线使用。
+```text
+Palette hexes : ['#242424', '#24240c', '#3c2424', '#0c0c0c', '#3c3c24']
+label=streetlight (L3) | sim=0.178 | confident=True
+palette=['#3c3c3c', '#24243c', '#243c3c']
+rough=0.519 metal=0.571 emis=0.177
+```
 
-### 接入编程代理
+最后一行给出了粗糙度、金属度和自发光的估计值。举个例子，代理可以用前两个数给 Three.js 里的灯杆设置材质，再根据渲染效果调整。
 
-可使用下方通用配置或原生插件。独立控制台启动命令为
-`python -m v6.companion_server --port 17890`，在浏览器中打开
-[本机控制台](http://127.0.0.1:17890) 即可选择角色、设置 0–100 干预强度并调节 HDR。
+```js
+const poleMaterial = new THREE.MeshStandardMaterial({
+  color: 0x3c3c3c,
+  roughness: 0.519,
+  metalness: 0.571
+});
+```
+
+下面的 `python` 都指虚拟环境中的解释器。Windows 未激活环境时，请用 `.\.venv\Scripts\python.exe`。
+
+<details>
+<summary>手动下载、离线使用和旧版本升级</summary>
+
+- 自动下载失败时，手动下载 [v6.2.2 的 B1_V6.2.zip](https://github.com/santzhm186/visualocean-community/releases/download/v6.2.2/B1_V6.2.zip)，保持压缩包原样，运行 `python -m v6.install_bundle --archive B1_V6.2.zip`。安装器在解压前检查 SHA-256，不会覆盖已有目录。[校验清单](https://github.com/santzhm186/visualocean-community/releases/download/v6.2.2/SHA256SUMS.txt)
+- 源码版默认读取 `characters_v6/`。如果用 `python -m pip install .` 安装到环境中，在源码目录外运行时默认读取 `~/.visualocean/characters_v6`。可用 `VISUALOCEAN_CHARS_V6_DIR` 指向同一个角色包父目录。
+- 模型缓存完成后，设置 `HF_HUB_OFFLINE=1` 和 `TRANSFORMERS_OFFLINE=1` 即可离线进行文本查询。用 `HF_HUB_CACHE` 指定已有缓存。截图反思和训练需要单独缓存相关模型。
+- v6.2.2 的角色包使用 `safetensors` 和压缩 JSON。v6.2.1 的同名 ZIP 不兼容。官方 B1 可以保留旧包后另选目录重装。只有对自己信任的旧自训包，才使用 `python -m v6.convert_bundle OLD_DIR --out-dir NEW_DIR --allow-legacy-pickle`。[安全说明](SECURITY.md)
+
+</details>
 
 <a id="mcp"></a>
-## MCP
+### 2. 接入编程代理
 
-Use absolute paths in Cursor's `.cursor/mcp.json` or Claude Code's `.mcp.json`.
-Replace both copies of `/path/to/visualocean-community`. On Windows, use
-`C:/path/to/visualocean-community/.venv/Scripts/python.exe` for `command`.
-
-请把示例中的目录替换为仓库绝对路径。Windows 的 `command` 应指向
-`.venv/Scripts/python.exe`，JSON 路径可使用正斜杠。
+忆海通过 MCP 给代理提供工具。把下面的配置放进客户端的 MCP 配置文件，例如 Cursor 的 `.cursor/mcp.json` 或 Claude Code 的 `.mcp.json`。替换两处绝对路径。Windows 的 `command` 可写成 `C:/src/visualocean-community/.venv/Scripts/python.exe`。
 
 ```json
 {
@@ -161,76 +183,60 @@ Replace both copies of `/path/to/visualocean-community`. On Windows, use
 }
 ```
 
-| Tool | Purpose / 用途 |
-|---|---|
-| `vo_v6_open_console` | Open the control panel / 打开控制台 |
-| `vo_v6_app_control` | App controls / 控制台内部操作 |
-| `vo_v6_list_characters` | List installed bundles and counts / 已安装角色及统计 |
-| `vo_v6_conceive` | Scene plan, palette, lighting and camera / 构思、色板、光照与镜头 |
-| `vo_v6_recall_entity` | Entity and material lookup / 实体与材质召回 |
-| `vo_v6_spatial_prior` | Relative placement estimates / 空间关系估计 |
-| `vo_v6_layer_step_recall` | Retrieve cues for the next layer / 层间增量召回 |
-| `vo_v6_assemble` | Assemble compatible JS modules / 装配多模块场景 |
-| `vo_v6_reflect` | Review a screenshot / 渲染截图反思 |
+重新加载客户端，试着把下面这段话发给代理。
 
-Set `compact=false` on `vo_v6_conceive` for the full blueprint and
-`interface_schema` needed by the assembler. Check `confident_match` before
-using a recalled entity. The camera prior is horizontal FOV. Convert to
-vertical FOV for Three.js using radians in `2 * atan(tan(fovX / 2) / aspect)`.
-
-若要装配多模块，构思时设置 `compact=false` 获取完整蓝图和接口。实体置信度低时，
-优先采用全局氛围参数。镜头先验为水平视场角，接入 Three.js 前请先换算为垂直视场角。
+> 用 Three.js 做一条雨夜街道。先用 `vo_v6_list_characters` 确认 B1 可用，再用 `vo_v6_conceive` 查询色板和光照，用 `vo_v6_recall_entity` 查询 streetlamp。生成后告诉我哪些数值写进了代码，哪些没采用，为什么。
 
 <a id="plugins"></a>
-### Plugins · 原生插件
+也可以使用原生插件 [Antigravity](plugins/antigravity-visualocean/) · [DeepSeek Harness](plugins/dsh-visual-ocean/) · [Pi](plugins/pi-visualocean/)。
 
-[Antigravity](plugins/antigravity-visualocean/) · [DeepSeek Harness](plugins/dsh-visual-ocean/) · [Pi](plugins/pi-visualocean/)
+运行 `python -m v6.companion_server --port 17890`，打开[本机控制台](http://127.0.0.1:17890)，可以切换角色、调节建议强度和 HDR。要做严格的关闭对照，请在对照组禁用忆海工具和相关指令。
+
+<details>
+<summary>按创作步骤查看全部九个工具</summary>
+
+| 创作步骤 | 工具 | 可以问什么 |
+|---|---|---|
+| 准备 | `vo_v6_list_characters` | 装了哪些角色，当前选了谁？ |
+| 控制 | `vo_v6_open_console`、`vo_v6_app_control` | 打开面板，在面板内调整设置 |
+| 构思 | `vo_v6_conceive` | 这幅画面用什么色调、光比和镜头？ |
+| 材质 | `vo_v6_recall_entity` | 这件物体可能是什么颜色，表面有多粗糙？ |
+| 空间 | `vo_v6_spatial_prior` | 相对长椅，树可能出现在哪几个位置？ |
+| 分层 | `vo_v6_layer_step_recall` | 已经画了这些内容，下一层可以补什么？ |
+| 装配 | `vo_v6_assemble` | 如何把约定好接口的 JS 模块组装成 HTML？ |
+| 检查 | `vo_v6_reflect` | 截图的构图、颜色、材质、空间和信息密度与角色预期差多远？ |
+
+使用装配器时，构思调用需设置 `compact=false` 以获取 `interface_schema`。镜头建议是水平视场角，Three.js 使用垂直视场角，换算公式见[架构说明](V6_ARCHITECTURE_BLUEPRINT.md#camera-field-of-view)。读取截图或输出 HTML 时，请使用允许的目录，详见[文件访问说明](SECURITY.md)。
+
+</details>
 
 <a id="training"></a>
-## Training · 训练和增量喂养
+### 3. 想用自己的图片培养角色？
 
-Run these commands in the activated environment. Each output name must be new.
-Use `lived_reality` for real photographs and `game_virtual` for synthetic scenes.
-Only real photographs enter the sealed cold pool. See `python -m v6.train_cli train --help`.
+可以做一个小实验。先让 B1 回答一道题，再给它的副本看一组你拍的夜市照片。用相同的问题查询新包，比较它给出的主色、光照和物体建议。这样能在代理开始写代码前，直接看到记忆发生了什么变化。
 
-以下命令在已激活的虚拟环境中运行，输出目录须为新目录。仅使用有权处理的图片。
-实拍照片用 `lived_reality`，合成场景用 `game_virtual`。只有实拍素材进入封存冷池。
-建议使用支持 CUDA 的 PyTorch。已用 12 GB 显存、单图解析批次验证短程训练。
+在已激活的虚拟环境中安装额外依赖。请使用有权处理的图片，每次选择新的输出名称。
 
 ```bash
 python -m pip install -r requirements-ingest.txt
 
-# Add images to a copy of B1 / 基于 B1 生成新包
+# 给 B1 的副本增加一组实拍照片
 python -m v6.train_cli feed --base-bundle B1_V6.2 --images-dir ./my_photos --medium lived_reality --out-name B1_custom --parse-batch-size 1 --passes 2 --steps 80
+python -m v6.quickstart_probe --character B1_custom --prompt "rainy night convenience store Three.js scene" --entity streetlamp
+```
 
-# Train from scratch / 从零训练
+如果想从自己的图库开始，安装同一份训练依赖后，直接运行下面这条命令。
+
+```bash
 python -m v6.train_cli train --images-dir ./my_corpus --out-name MyChar --cold-ratio 0.25 --parse-batch-size 1 --steps 200
 ```
 
-## Wheel · Python 安装包
+实拍照片使用 `lived_reality`，合成场景使用 `game_virtual`。只有标记为实拍的图片可以进入早期封存层。自训命令使用简化流程，和 B1 的 120 个月训练安排有所不同。[用程序生成的小样本试跑](CONTRIBUTING.md#optional-ingestion-smoke-test)
 
-Download the wheel from [Releases](https://github.com/santzhm186/visualocean-community/releases/tag/v6.2.2).
-In a clean virtual environment, run the following commands. The wheel uses
-`~/.visualocean/characters_v6` by default. A checkout uses `./characters_v6`.
-Set `VISUALOCEAN_CHARS_V6_DIR` to share a bundle directory.
+---
 
-在虚拟环境中安装下载好的 wheel。安装包默认从用户目录下的
-`.visualocean/characters_v6` 读取角色，源码运行默认从项目的 `characters_v6` 读取。
-可设置 `VISUALOCEAN_CHARS_V6_DIR` 让两者共用目录。
+欢迎在 [Discussions](https://github.com/santzhm186/visualocean-community/discussions) 分享自己的题目和前后对照图。尤其想知道，**哪一条建议你最后没有用？**
 
-```bash
-python -m pip install visualocean-6.2.2-py3-none-any.whl
-visualocean-install-bundle --archive B1_V6.2.zip
-visualocean-probe --entity streetlamp
-```
+[路线图](ROADMAP.md) · [架构](V6_ARCHITECTURE_BLUEPRINT.md) · [贡献指南](CONTRIBUTING.md) · [更新记录](CHANGELOG.md) · [第三方声明](THIRD_PARTY_NOTICES.md)
 
-## Project · 项目资料
-
-[Roadmap](ROADMAP.md) · [Architecture](V6_ARCHITECTURE_BLUEPRINT.md) · [Contributing & tests](CONTRIBUTING.md) · [Security](SECURITY.md) · [Changes](CHANGELOG.md)
-
-The project code, B1 and the comparison images are released under
-[Apache-2.0](LICENSE) except where a component specifies its own license.
-See [third-party notices](THIRD_PARTY_NOTICES.md) and [B1 provenance](docs/B1.md).
-
-除另行标注的组件外，项目代码、B1 和展示图采用 [Apache-2.0](LICENSE)。
-第三方依赖、原始训练素材及单独下载的模型各自适用其原有条款。
+除另行标明的组件外，项目代码、B1 和对比图按 [Apache-2.0](LICENSE) 分发。原始素材和另行下载的模型各有自己的使用条款。

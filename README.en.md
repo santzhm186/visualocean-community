@@ -1,0 +1,240 @@
+<div align="center">
+
+<img src="plugins/antigravity-visualocean/assets/logo.svg" width="68" alt="VisualOcean" />
+
+# VisualOcean · 忆海
+
+**Visual memory for AI coding agents.**<br>
+When your agent builds a page, draws an illustration or lays out a 3D scene, it can ask VisualOcean about colors, lighting and placement.<br>
+Build a memory from your own images or start with the [ready-made B1 bundle](https://github.com/santzhm186/visualocean-community/releases/tag/v6.2.2).
+
+[简体中文](README.md) · [See the pelican](#pelican) · [Compare results](https://hncszqt.art/#compare) · [Blind test](https://hncszqt.art/#blind) · [YouTube](https://www.youtube.com/watch?v=4DX3KUbpEUU) · [Bilibili](https://www.bilibili.com/video/BV1DZCCzeEhq/) · [Quickstart](#quickstart)
+
+</div>
+
+## Why build this?
+
+I wanted a small coding model to make better-looking web pages.
+
+The buttons worked. The animations ran. Put a few of the pages next to each other, though, and they looked like variations on one template. To get a different result I had to pick reference images, name a style, choose a palette and explain where the light should come from.
+
+I was still making all the visual decisions.
+
+**What if I chose what the program got to see, and left it to work out what it liked?** What would it choose the next time I gave it a new task?
+
+I gave the same program [sixteen different childhoods](https://hncszqt.art/#characters). One grew up looking at ridgelines, clouds and open fields. Another saw clocks and machine parts. Others saw old films and stage lighting. Then I gave them the same assignment.
+
+## How does a picture become a memory?
+
+Ask an agent to build a convenience store on a rainy night. How bright should the interior be? What should the awning look like? Where should the streetlamp go? Even if the prompt says nothing about these details, the code needs values for them.
+
+VisualOcean gives the agent somewhere to look before it picks those values.
+
+1. **Separate the scene from its parts.** A shop sign can be bright while the road below it is almost black. A single average loses that distinction. VisualOcean records the overall light and composition, the objects in the scene, their colors and materials, and their positions relative to one another.
+2. **Keep more than one common arrangement.** A tree might stand to the left of a bench in some scenes and to its right in others. Averaging those positions could put the trunk through the seat. VisualOcean keeps several likely locations.
+3. **Recall details as the agent writes.** The agent can ask for a street palette, then look up a lamp's surface roughness or possible positions for the tree. It decides which suggestions to use in SVG, Canvas or Three.js. Once the scene renders, the agent can send a screenshot back for comparison.
+
+VisualOcean runs on your computer. It reads a **character bundle**, a folder holding these observations and a small model that can query them. You can give one bundle to different coding models, or keep the model fixed and switch bundles. You can leave the original image library behind. Your coding model needs no retraining.
+
+**Ordinary queries and screenshot reviews leave the bundle unchanged.** Feed it more images explicitly to make a new bundle alongside the original.
+
+<details>
+<summary>What do “childhood”, “sleep” and “dreams” mean in the code?</summary>
+
+**Childhood.** B1, or Mountain Wind, encountered 41,830 images over 120 simulated months. The training process sealed an early set of memories after month 36. Later experiences could add new associations, while rarely recalled memories lost weight. The system tracks photographs, screen media and virtual scenes separately.
+
+**Sleep.** During training, the system hides some visual features and asks a small Transformer to predict them from the others. At query time, the model can combine a text cue with stored observations to suggest composition, color and spatial relationships.
+
+**Dreams.** The training process can write selected predictions back into a short-term memory layer. It marks them as generated and keeps them out of the sealed memories of early observations.
+
+B1 holds **2,383 object prototypes and 24,000 spatial relationships**.
+
+[Architecture](V6_ARCHITECTURE_BLUEPRINT.md) · [B1 sources and counts](docs/B1.md) · [Training code](v6/train_b1pro_family.py) · [Placement code](v6/spatial_field.py)
+
+</details>
+
+## What changed in the output?
+
+<a id="pelican"></a>
+### Same coding model, same user prompt
+
+> Make a pure SVG animation of a pelican riding a bike. Include speed, weather and pause controls.
+
+This is a translation of the original Chinese prompt. The run used a local Qwen4-35B-A3B model and the B1pro development bundle. The prompt specified no season, palette or scenery.
+
+| Without VisualOcean | With VisualOcean |
+|:---:|:---:|
+| [![A red bicycle against a blue sky and green hills](docs/assets/pelican-off.png)](https://hncszqt.art/#compare/qwen4_35b-t2_pelican_bike) | [![A pelican riding in front of overlapping olive hills](docs/assets/pelican-on.png)](https://hncszqt.art/#compare/qwen4_35b-t2_pelican_bike) |
+
+Look at the two layers of hills on the right. The distant hills use `#b4b49c` and the nearer ones use `#9c9c84`. **All five colors returned by VisualOcean appear in the SVG source on the right.** None of those exact hex values appear in the code on the left.
+
+![The five suggested colors appear on the road edge, clouds, wheel rims, far hills and near hills](docs/assets/pelican-palette.svg)
+
+[Try both animations and inspect the palette](https://hncszqt.art/#compare/qwen4_35b-t2_pelican_bike) · [Open the animation on the right](https://hncszqt.art/media/live/qwen4_35b-t2_pelican_bike-on.html)
+
+### What if the program sees 40 more images?
+
+In a separate experiment I made two copies of B1pro. One saw 40 more photographs and magazine images of convenience stores. The other saw 40 more images drawn from screen media, games and imagined scenes. Then two coding models each built a convenience store at night in the rain.
+
+Each row shows one model. The columns show the original bundle and the two updates in that order. Look at the pavement in the bottom row. The middle shop casts a broad white reflection. The pavement outside the shop on the right is almost dark.
+
+[![Two coding models, each rendering a rainy convenience store with three different memory histories](docs/assets/hero_konbini_3way.jpg)](https://hncszqt.art/#archive/0803)
+
+[See all six scenes](https://hncszqt.art/#archive/0803) · [Earlier store experiment](https://hncszqt.art/#archive/0707) · [More side-by-side renders](docs/assets/hero_ab_comparison.jpg)
+
+### What can we conclude?
+
+We can trace a color from the tool response into the generated code. **Did the result look better?** You can judge that for yourself. The agent with memory also received tools and extra instructions, and generation varies between runs. A useful next test is to give the same model a fixed style guide with an equal context budget.
+
+Recall can also be wrong. In a B1 run, `streetlamp` returned `streetlight`, but `tent` returned `bag` even with `confident_match=true`. Check the label before borrowing the material.
+
+[Take a blind test](https://hncszqt.art/#blind) · [Explore the archive](https://hncszqt.art/#archive) · [An early experiment where three runs looked identical](https://hncszqt.art/#archive/0105)
+
+<a id="quickstart"></a>
+## How do I use it?
+
+**Just curious?** [Choose a task and a model](https://hncszqt.art/#compare) in your browser. No installation required.
+
+**Want your own agent to use it?** Start with the ready-made B1 bundle. You can query it on CPU without training anything. B1 is the only bundle in v6.2.2. The [sixteen profiles](https://hncszqt.art/#characters) are from earlier experiments. [See the roadmap](ROADMAP.md).
+
+| What you want to do | What you need |
+|---|---|
+| Query colors, materials and placement from text | The **78.38 MiB** B1 archive and a separate **~1.5 GB** SigLIP2 encoder, downloaded on first use, plus PyTorch and the Python dependencies |
+| Review a rendered screenshot | DINOv2 and Depth Anything V2 in addition to the above |
+| Train or extend a bundle with your images | Extra image processing models and dependencies. A GPU is recommended |
+
+### 1. Try a query
+
+Use Python 3.12. Choose the commands for your system. This test asks for a rainy storefront palette, then the surface properties of a streetlamp. It runs without an LLM or an agent.
+
+**macOS / Linux**
+
+```bash
+git clone https://github.com/santzhm186/visualocean-community.git
+cd visualocean-community
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python -m v6.install_bundle
+python -m v6.quickstart_probe --prompt "rainy night convenience store Three.js scene" --entity streetlamp
+```
+
+**Windows PowerShell**
+
+```powershell
+git clone https://github.com/santzhm186/visualocean-community.git
+Set-Location visualocean-community
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m v6.install_bundle
+.\.venv\Scripts\python.exe -m v6.quickstart_probe --prompt "rainy night convenience store Three.js scene" --entity streetlamp
+```
+
+Look for `active=True`, a palette and a candidate for the lamp. Here is an excerpt from a real B1 run.
+
+```text
+Palette hexes : ['#242424', '#24240c', '#3c2424', '#0c0c0c', '#3c3c24']
+label=streetlight (L3) | sim=0.178 | confident=True
+palette=['#3c3c3c', '#24243c', '#243c3c']
+rough=0.519 metal=0.571 emis=0.177
+```
+
+The final line estimates roughness, metallicity and emission. An agent could use the first two values and a color from the lamp palette to set up the pole material in Three.js, then adjust it after rendering.
+
+```js
+const poleMaterial = new THREE.MeshStandardMaterial({
+  color: 0x3c3c3c,
+  roughness: 0.519,
+  metalness: 0.571
+});
+```
+
+In the examples below, `python` means the interpreter in your virtual environment. On Windows, use `.\.venv\Scripts\python.exe` if you have not activated it.
+
+<details>
+<summary>Manual download, offline use and upgrading</summary>
+
+- If the download fails, save [B1_V6.2.zip from v6.2.2](https://github.com/santzhm186/visualocean-community/releases/download/v6.2.2/B1_V6.2.zip) intact. Run `python -m v6.install_bundle --archive B1_V6.2.zip`. The installer verifies SHA-256 before extraction and will not overwrite an existing directory. [Checksums](https://github.com/santzhm186/visualocean-community/releases/download/v6.2.2/SHA256SUMS.txt)
+- A source checkout reads `characters_v6/`. After `python -m pip install .`, running outside the checkout defaults to `~/.visualocean/characters_v6`. Set `VISUALOCEAN_CHARS_V6_DIR` to share a directory containing your bundles.
+- After caching the models, set `HF_HUB_OFFLINE=1` and `TRANSFORMERS_OFFLINE=1` for offline text queries. Use `HF_HUB_CACHE` to select a cache. Screenshot review and training require their own model downloads.
+- The v6.2.2 bundle uses `safetensors` and compressed JSON. The same filename from v6.2.1 is incompatible. Keep your original and install the current B1 in a fresh directory. For your own **trusted** legacy bundles only, use `python -m v6.convert_bundle OLD_DIR --out-dir NEW_DIR --allow-legacy-pickle`. [Security notes](SECURITY.md)
+
+</details>
+
+<a id="mcp"></a>
+### 2. Connect a coding agent
+
+VisualOcean exposes tools through the Model Context Protocol (MCP). Add this to your client's MCP configuration, such as Cursor's `.cursor/mcp.json` or Claude Code's `.mcp.json`. Replace both absolute paths. On Windows the `command` can be `C:/src/visualocean-community/.venv/Scripts/python.exe`.
+
+```json
+{
+  "mcpServers": {
+    "visualocean": {
+      "command": "/path/to/visualocean-community/.venv/bin/python",
+      "args": ["-u", "-m", "v6.visualocean_v6_mcp"],
+      "env": {
+        "PYTHONPATH": "/path/to/visualocean-community",
+        "PYTHONIOENCODING": "utf-8"
+      }
+    }
+  }
+}
+```
+
+Reload the client and give the agent a task.
+
+> Build a rainy street at night in Three.js. Use `vo_v6_list_characters` to find B1, `vo_v6_conceive` for the palette and lighting, then `vo_v6_recall_entity` for a streetlamp. Tell me which values made it into the code, which you left out and why.
+
+<a id="plugins"></a>
+Native plugins are available for [Antigravity](plugins/antigravity-visualocean/), [DeepSeek Harness](plugins/dsh-visual-ocean/) and [Pi](plugins/pi-visualocean/).
+
+Run `python -m v6.companion_server --port 17890` and open the [local console](http://127.0.0.1:17890) to switch profiles, adjust strength and select an HDR mode. For a clean baseline, disable the VisualOcean tools and their instructions for the control run.
+
+<details>
+<summary>All nine tools, in the order you might use them</summary>
+
+| Step | Tool | What it tells you |
+|---|---|---|
+| Discover | `vo_v6_list_characters` | Which bundles are installed and which one is active |
+| Configure | `vo_v6_open_console`, `vo_v6_app_control` | Open the panel and adjust settings from the app |
+| Plan | `vo_v6_conceive` | Palette, lighting ratios and camera suggestions |
+| Materials | `vo_v6_recall_entity` | Candidate objects, colors and surface properties |
+| Placement | `vo_v6_spatial_prior` | Several possible positions for a tree relative to a bench |
+| Layers | `vo_v6_layer_step_recall` | What to add next, given the code for the previous layer |
+| Assembly | `vo_v6_assemble` | Combine compatible JavaScript modules into an HTML scene |
+| Review | `vo_v6_reflect` | Differences in composition, color, materials, space and visual complexity |
+
+For assembly, call `vo_v6_conceive` with `compact=false` to obtain the `interface_schema`. Camera suggestions use horizontal field of view. [Convert to vertical FOV](V6_ARCHITECTURE_BLUEPRINT.md#camera-field-of-view) before using Three.js. Use [allowed directories](SECURITY.md) for screenshot input and HTML output.
+
+</details>
+
+<a id="training"></a>
+### 3. Optional · Train or extend a profile
+
+Try one small experiment. Ask B1 about a scene, then feed a copy your own photos of a night market. Repeat the same query with the new bundle. Compare the palette, lighting and object suggestions before the coding model gets involved.
+
+Install the extra dependencies in your active environment. Use only images you have permission to process. Pick a fresh output name each time.
+
+```bash
+python -m pip install -r requirements-ingest.txt
+
+# Extend a copy of B1 with photographs
+python -m v6.train_cli feed --base-bundle B1_V6.2 --images-dir ./my_photos --medium lived_reality --out-name B1_custom --parse-batch-size 1 --passes 2 --steps 80
+python -m v6.quickstart_probe --character B1_custom --prompt "rainy night convenience store Three.js scene" --entity streetlamp
+```
+
+To start fresh from your own collection, install the same dependencies and run this command instead.
+
+```bash
+python -m v6.train_cli train --images-dir ./my_corpus --out-name MyChar --cold-ratio 0.25 --parse-batch-size 1 --steps 200
+```
+
+Use `lived_reality` for photographs and `game_virtual` for synthetic scenes. Only inputs marked as real-world photos are eligible for the sealed early layer. The training CLI uses a shorter schedule than the 120-month B1 experiment. [Try a small synthetic example](CONTRIBUTING.md#optional-ingestion-smoke-test).
+
+---
+
+[Share your prompt and both results in Discussions](https://github.com/santzhm186/visualocean-community/discussions). I am particularly interested in **one suggestion you chose to ignore and why**.
+
+[Roadmap](ROADMAP.md) · [Architecture](V6_ARCHITECTURE_BLUEPRINT.md) · [Contributing](CONTRIBUTING.md) · [Changes](CHANGELOG.md) · [Third-party notices](THIRD_PARTY_NOTICES.md)
+
+The code, B1 bundle and comparison images are distributed under [Apache-2.0](LICENSE) except where a component specifies otherwise. Source media and separately downloaded models retain their own terms.

@@ -182,6 +182,7 @@ v6/run_v6_jk_2model_lab.py
 /*.ps1
 /*.md
 !README.md
+!README.en.md
 !V6_ARCHITECTURE_BLUEPRINT.md
 !THIRD_PARTY_NOTICES.md
 !CONTRIBUTING.md
