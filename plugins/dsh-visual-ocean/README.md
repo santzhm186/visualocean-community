@@ -1,0 +1,16 @@
+# 忆海 VisualOcean 6.2.1 · DeepSeek Harness
+
+该插件连接本机 Python MCP 服务。先按[主项目说明](../../README.md)安装运行依赖和可信角色包，运行 `python -m v6.quickstart_probe` 验证召回。脚本需要 PowerShell 7、npm 和 DeepSeek Harness。安装时使用 DSH 的 `desktop` 配置。
+
+在仓库根目录运行。第一条命令仅检查 Python 和源码路径，第二条才安装插件。
+
+```powershell
+pwsh -File plugins/dsh-visual-ocean/scripts/reinstall-dsh.ps1 -CheckOnly
+pwsh -File plugins/dsh-visual-ocean/scripts/reinstall-dsh.ps1
+```
+
+脚本默认使用仓库的 `.venv/Scripts/python.exe`（Windows）或 `.venv/bin/python`（macOS、Linux）。使用其他环境时传入 `-PythonPath` 和解释器绝对路径。如果找不到宿主命令，可将 `DSH_CLI` 设为 `dsh` 可执行文件路径。
+
+安装成功后，脚本会把仓库目录和 Python 路径保存到 `~/.visualocean/dsh.json`。自定义 `VISUALOCEAN_DATA_DIR` 时，请确保安装和启动宿主使用同一目录。路径配置不会写入 npm 压缩包。宿主中的 `alpha11Root` 和 `pythonPath` 配置优先，其次为 `VISUALOCEAN_ROOT` 和 `VISUALOCEAN_PYTHON` 环境变量，再其次为保存的路径。仓库搬迁后请重新配置。
+
+重启 DeepSeek Harness，打开「忆海」侧栏，选择已安装的角色包并点击「测试脉冲」。`vo_v6_list_characters` 可列出可用角色。`vo_v6_conceive` 默认返回精简提示。需要多模块装配时传 `compact=false` 获取 `interface_schema`、`scene_params` 和 `v6_blueprint`。宿主的 `/visual-ocean/mcp` 路由会转发本地工具调用，请仅在可信本地环境中使用。

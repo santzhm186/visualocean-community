@@ -1,0 +1,7 @@
+# dsh-visual-ocean bundle patch
+# Mounted automatically when installed via:
+#   dsh plugin --profile desktop add <path-or-tgz>
+- insert:
+    - id: visual-ocean
+      name: 'dsh-visual-ocean'
+      disabled: !!js "[...ctx.loader.entries()].some((e) => e.options.name === 'dsh-visual-ocean' && e.options.id !== 'visual-ocean' && !e.disabled)"

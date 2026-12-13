@@ -1,0 +1,59 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "visualocean"
+version = "6.2.1"
+description = "VisualOcean (忆海) V6.2 — Zero-Image, Pure-CPU Living 3D/2D Visual Memory Ocean & MCP/MCP-App Server for AI Agents"
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE", "THIRD_PARTY_NOTICES.md"]
+requires-python = ">=3.10"
+dependencies = [
+    "numpy>=1.26.0",
+    "Pillow>=10.0.0",
+    "scipy>=1.11.0",
+    "torch>=2.2.0",
+    "torchvision>=0.17.0",
+    "transformers>=4.57,<6",
+    "timm>=1.0.0",
+    "sentence-transformers>=3.0.0",
+    "huggingface-hub>=0.25.0",
+    "safetensors>=0.4.0",
+]
+
+[project.optional-dependencies]
+test = ["pytest>=8"]
+ingest = [
+    "diffusers>=0.31.0",
+    "accelerate>=0.34.0",
+    "pyarrow>=15.0.0",
+    "requests>=2.31.0",
+    "tqdm>=4.66.0",
+]
+
+[project.urls]
+Source = "https://github.com/santzhm186/visualocean-community"
+Issues = "https://github.com/santzhm186/visualocean-community/issues"
+Releases = "https://github.com/santzhm186/visualocean-community/releases"
+
+[project.scripts]
+visualocean-mcp = "v6.visualocean_v6_mcp:run_stdio_server"
+visualocean-companion = "v6.companion_server:main"
+visualocean-install-bundle = "v6.install_bundle:main"
+visualocean-train = "v6.train_cli:main"
+visualocean-probe = "v6.quickstart_probe:main"
+
+[tool.setuptools]
+py-modules = ["ocean_kernel", "dual_ocean", "memory_v4"]
+packages = ["phase2", "phase4", "pelican_svg_trial", "v4_train", "v4_pipeline", "v5", "v6"]
+include-package-data = false
+
+[tool.setuptools.package-data]
+phase4 = ["corpora/frozen_*_means_p2.npz", "vendor/three.min.js", "vendor/three.LICENSE.txt"]
+v4_pipeline = ["env_probe.json"]
+v6 = ["ui/visualocean_app.html"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

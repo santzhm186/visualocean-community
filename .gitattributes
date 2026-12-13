@@ -1,0 +1,16 @@
+* text=auto
+*.py text eol=lf
+*.js text eol=lf
+*.mjs text eol=lf
+*.ts text eol=lf
+*.json text eol=lf
+*.html text eol=lf
+*.md text eol=lf
+*.yml text eol=lf
+LICENSE text eol=lf
+*.sh text eol=lf
+*.npz binary
+*.jpg binary
+*.png binary
+*.gz binary
+*.pt binary

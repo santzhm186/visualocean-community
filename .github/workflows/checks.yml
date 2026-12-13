@@ -1,0 +1,60 @@
+name: Release checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  python:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    env:
+      PYTHONUTF8: "1"
+      OMP_NUM_THREADS: "2"
+      HF_HUB_OFFLINE: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install CPU dependencies
+        run: |
+          python -m pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install -r requirements.txt pytest build
+      - name: Run model-free tests
+        run: python -m pytest -q tests/test_release.py tests/test_v62_service.py tests/test_train_cli.py
+      - name: Verify the memory engine
+        run: python -m v4_train.test_v4_smoke
+      - name: Build from the source distribution
+        run: python -m build
+      - name: Check wheel entry points outside the checkout
+        run: |
+          python -c "import pathlib, subprocess, sys; subprocess.check_call([sys.executable, '-m', 'pip', 'install', '--no-deps', str(next(pathlib.Path('dist').glob('*.whl')))])"
+          python -I tests/check_wheel.py
+
+  console:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm ci --ignore-scripts
+        working-directory: v6/ui_build
+      - run: npm test
+        working-directory: v6/ui_build
+      - run: node --test plugins/dsh-visual-ocean/test/runtime.test.mjs

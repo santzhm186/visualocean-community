@@ -1,0 +1,67 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import test from "node:test";
+import { fileURLToPath } from "node:url";
+import { resolveRuntime } from "../lib/runtime.js";
+import { VisualOceanV6McpClient } from "../lib/mcp-client.js";
+
+function withState(t) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "visualocean-dsh-"));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  return { VISUALOCEAN_DATA_DIR: dir };
+}
+
+test("source checkout uses the correct .venv for this platform", (t) => {
+  const resolved = resolveRuntime({}, withState(t));
+  const root = path.resolve(fileURLToPath(new URL("../../../", import.meta.url)));
+  assert.equal(resolved.alpha11Root, root);
+  const suffix = process.platform === "win32" ? "Scripts/python.exe" : "bin/python";
+  assert.equal(resolved.pythonPath, path.join(root, ".venv", suffix));
+});
+
+test("installed package reads the saved paths and handles overrides", (t) => {
+  const env = withState(t);
+  const dir = env.VISUALOCEAN_DATA_DIR;
+  const saved = { alpha11Root: path.join(dir, "源 码"), pythonPath: path.join(dir, "custom python") };
+  fs.writeFileSync(path.join(dir, "dsh.json"), JSON.stringify(saved));
+  assert.deepEqual(resolveRuntime({}, env), saved);
+  const other = path.join(dir, "other");
+  env.VISUALOCEAN_ROOT = other;
+  const runtime = resolveRuntime({}, env);
+  assert.equal(runtime.alpha11Root, other);
+  assert.ok(runtime.pythonPath.startsWith(path.join(other, ".venv")));
+  env.VISUALOCEAN_PYTHON = path.join(dir, "override");
+  assert.equal(resolveRuntime({}, env).pythonPath, env.VISUALOCEAN_PYTHON);
+  assert.deepEqual(resolveRuntime(saved, env), saved);
+});
+
+test("an invalid Python path fails before spawn", async (t) => {
+  const env = withState(t);
+  const mcp = new VisualOceanV6McpClient({ pythonPath: path.join(env.VISUALOCEAN_DATA_DIR, "missing") });
+  await assert.rejects(mcp.ensureStarted(), /Python/);
+  assert.equal(mcp.isReady, false);
+});
+
+test("stdio serves the public MCP contract", { skip: process.env.VISUALOCEAN_TEST_MCP !== "1" }, async (t) => {
+  const env = withState(t);
+  const old = process.env.VISUALOCEAN_DATA_DIR;
+  process.env.VISUALOCEAN_DATA_DIR = env.VISUALOCEAN_DATA_DIR;
+  const client = new VisualOceanV6McpClient(resolveRuntime());
+  try {
+    const ready = await client.ensureStarted();
+    assert.equal(ready.serverInfo.version, "6.2.1");
+    const schemas = Object.fromEntries(client.cachedTools.map((tool) => [tool.name, tool.inputSchema]));
+    assert.equal(schemas.vo_v6_conceive.properties.compact.default, true);
+    assert.equal(schemas.vo_v6_assemble.required.includes("scene_params"), false);
+    const { characters } = await client.callTool("vo_v6_list_characters");
+    assert.ok(Array.isArray(characters));
+    const state = await client.callTool("vo_v6_app_control", { action: "get_state" });
+    if (characters.length) assert.ok(characters.some((c) => c.character === state.settings.active_character));
+  } finally {
+    await client.dispose();
+    if (old === undefined) delete process.env.VISUALOCEAN_DATA_DIR;
+    else process.env.VISUALOCEAN_DATA_DIR = old;
+  }
+});
