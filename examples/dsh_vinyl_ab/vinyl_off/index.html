@@ -1,0 +1,1497 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="color-scheme" content="dark" />
+<meta name="theme-color" content="#08090c" />
+<title>Vinyl Off · 黑胶唱机</title>
+<style>
+/* ============================================================
+   Vinyl Off —— 单文件黑胶唱机
+   结构：tokens → 外壳 → 唱盘 → 面板 → 响应式
+   ============================================================ */
+:root{
+  --ink:#08090c;
+  --ink-2:#0d0f14;
+  --panel:rgba(255,255,255,.042);
+  --panel-2:rgba(255,255,255,.016);
+  --line:rgba(255,255,255,.085);
+  --line-soft:rgba(255,255,255,.05);
+  --txt:#efece6;
+  --dim:#918e97;
+  --dim-2:#6b6873;
+  --amber:#ffb266;
+  --coral:#ff6b6b;
+  --pink:#f45ba6;
+  --teal:#5fe3d0;
+  --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;
+  --serif:ui-serif,Georgia,"Times New Roman","Songti SC","Noto Serif SC",serif;
+  --ease:cubic-bezier(.22,.61,.36,1);
+}
+*,*::before,*::after{box-sizing:border-box}
+html{height:100%}
+body{
+  margin:0;
+  min-height:100dvh;
+  color:var(--txt);
+  background:
+    radial-gradient(120% 80% at 12% -10%,#1d1510 0%,rgba(8,9,12,0) 58%),
+    radial-gradient(90% 70% at 100% 0%,#131a22 0%,rgba(8,9,12,0) 55%),
+    var(--ink);
+  font-family:"Inter","SF Pro Display",system-ui,-apple-system,"Segoe UI","Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;
+  -webkit-font-smoothing:antialiased;
+  text-rendering:optimizeLegibility;
+  overflow-x:hidden;
+}
+body::before{ /* 细颗粒质感 */
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+  background-image:radial-gradient(rgba(255,255,255,.05) .5px,transparent .5px);
+  background-size:4px 4px;opacity:.35;
+  mask-image:radial-gradient(120% 100% at 50% 0%,#000 0%,transparent 85%);
+  -webkit-mask-image:radial-gradient(120% 100% at 50% 0%,#000 0%,transparent 85%);
+}
+body::after{ /* 顶部暖光 */
+  content:"";position:fixed;left:50%;top:-38vh;width:120vw;height:70vh;translate:-50% 0;
+  background:radial-gradient(closest-side,rgba(255,150,70,.13),transparent 70%);
+  pointer-events:none;z-index:0;filter:blur(20px);
+}
+.app{position:relative;z-index:1;display:flex;flex-direction:column;min-height:100dvh}
+
+/* ---------------- 顶栏 ---------------- */
+.bar{
+  display:flex;align-items:center;justify-content:space-between;gap:18px;
+  padding:20px clamp(16px,3vw,40px) 12px;
+}
+.brand{display:flex;align-items:center;gap:12px;min-width:0}
+.brand__dot{
+  width:9px;height:9px;border-radius:50%;background:var(--amber);
+  box-shadow:0 0 0 4px rgba(255,178,102,.12),0 0 18px rgba(255,178,102,.75);
+  flex:none;
+}
+.brand h1{
+  margin:0;font:600 15px/1 var(--mono);letter-spacing:.34em;color:#f6efe6;
+  text-transform:uppercase;white-space:nowrap;
+}
+.brand__sub{font-size:12px;color:var(--dim-2);letter-spacing:.14em;white-space:nowrap}
+.badges{display:flex;align-items:center;gap:8px;flex:none}
+.badge{
+  display:inline-flex;align-items:center;gap:7px;
+  height:28px;padding:0 11px;border-radius:999px;
+  border:1px solid var(--line);background:rgba(255,255,255,.03);
+  font:500 11px/1 var(--mono);letter-spacing:.12em;color:var(--dim);
+}
+.badge--live i{width:6px;height:6px;border-radius:50%;background:var(--dim-2);transition:background .3s,box-shadow .3s}
+.badge--live[data-state="playing"]{color:#ffd9b3;border-color:rgba(255,178,102,.4);background:rgba(255,178,102,.08)}
+.badge--live[data-state="playing"] i{background:var(--amber);box-shadow:0 0 10px var(--amber);animation:blink 1.6s ease-in-out infinite}
+
+/* ---------------- 舞台 ---------------- */
+.stage{
+  flex:1;min-height:0;
+  display:grid;
+  grid-template-columns:minmax(0,1.14fr) minmax(340px,.86fr);
+  gap:clamp(16px,2.4vw,36px);
+  padding:0 clamp(16px,3vw,40px) clamp(18px,2.6vw,34px);
+  align-items:center;
+}
+.deckcol{min-width:0;display:grid;place-items:center}
+
+/* ---------------- 唱盘 ---------------- */
+.deck{
+  position:relative;width:100%;aspect-ratio:5/4;
+  border-radius:26px;
+  background:
+    linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,0) 24%),
+    repeating-linear-gradient(90deg,rgba(255,255,255,.018) 0 1px,rgba(0,0,0,0) 1px 3px),
+    linear-gradient(160deg,#1a1c22 0%,#121419 46%,#0c0d11 100%);
+  border:1px solid rgba(255,255,255,.09);
+  box-shadow:
+    0 1px 0 rgba(255,255,255,.08) inset,
+    0 -30px 60px -30px rgba(0,0,0,.9) inset,
+    0 40px 90px -30px rgba(0,0,0,.95);
+  user-select:none;
+}
+.deck::before{ /* 盘槽 */
+  content:"";position:absolute;left:36%;top:52%;translate:-50% -50%;
+  height:83%;aspect-ratio:1;border-radius:50%;
+  background:radial-gradient(circle at 50% 45%,#0a0b0e 0%,#0e1015 60%,#14161c 100%);
+  box-shadow:inset 0 18px 40px rgba(0,0,0,.9),0 1px 0 rgba(255,255,255,.05);
+  border-radius:50%;
+}
+.platter{
+  position:absolute;left:36%;top:52%;translate:-50% -50%;
+  height:78%;aspect-ratio:1;border-radius:50%;
+  container-type:inline-size;
+  background:
+    radial-gradient(circle at 50% 50%,#202329 0%,#15171c 62%,#0c0d11 100%);
+  box-shadow:
+    0 0 0 1px rgba(255,255,255,.08),
+    0 22px 40px -12px rgba(0,0,0,.9),
+    inset 0 -6px 16px rgba(0,0,0,.7);
+  z-index:2;
+}
+.platter::after{ /* 盘缘高光 */
+  content:"";position:absolute;inset:-1.5%;border-radius:50%;pointer-events:none;
+  background:conic-gradient(from 210deg,rgba(255,255,255,.16),rgba(255,255,255,0) 12%,rgba(255,255,255,0) 62%,rgba(160,200,255,.1) 78%,rgba(255,255,255,0));
+  opacity:.5;
+}
+.record{
+  position:absolute;inset:3%;border-radius:50%;
+  will-change:transform;transform:rotate(0deg);
+  background:
+    repeating-radial-gradient(circle at 50% 50%,
+      rgba(255,255,255,.05) 0 .55px,
+      rgba(0,0,0,0) .55px 1.85px),
+    radial-gradient(circle at 50% 50%,#191920 0%,#0c0c10 48%,#08080b 78%,#050508 100%);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.07),0 18px 40px -10px rgba(0,0,0,.9);
+}
+.record::after{ /* 边缘细环 */
+  content:"";position:absolute;inset:0;border-radius:50%;pointer-events:none;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.05),inset 0 0 22px rgba(0,0,0,.9);
+}
+.record__label{
+  position:absolute;inset:33%;border-radius:50%;
+  display:grid;place-content:center;gap:1.2cqw;padding:3.4cqw;
+  text-align:center;color:#2b1206;
+  background:radial-gradient(circle at 32% 26%,#ffe7bd 0%,#f6a94f 36%,#c85a22 72%,#8c3512 100%);
+  box-shadow:
+    inset 0 0 0 1px rgba(90,30,0,.35),
+    inset 0 -10px 26px rgba(80,20,0,.35),
+    0 0 0 1px rgba(0,0,0,.45);
+}
+.label__artist{
+  font:700 2.5cqw/1 var(--mono);letter-spacing:.18em;opacity:.72;
+  text-transform:uppercase;
+}
+.label__title{
+  font:600 5.6cqw/1.06 var(--serif);letter-spacing:.005em;
+  max-width:100%;overflow-wrap:anywhere;text-wrap:balance;
+}
+.label__cat{
+  font:600 2.2cqw/1 var(--mono);letter-spacing:.14em;opacity:.6;
+}
+.label__hole{
+  position:absolute;left:50%;top:50%;width:3.2cqw;height:3.2cqw;translate:-50% -50%;
+  border-radius:50%;
+  background:radial-gradient(circle at 38% 32%,#2b2c33,#07070a 70%);
+  box-shadow:0 0 0 1px rgba(255,255,255,.22),inset 0 1px 2px rgba(0,0,0,.9);
+}
+.sheen{
+  position:absolute;inset:3%;border-radius:50%;pointer-events:none;z-index:3;
+  background:
+    conic-gradient(from 200deg,rgba(255,255,255,.14) 0deg,rgba(255,255,255,0) 26deg,rgba(255,255,255,0) 150deg,rgba(150,200,255,.13) 186deg,rgba(255,255,255,0) 224deg),
+    radial-gradient(circle at 50% 50%,rgba(255,255,255,0) 55%,rgba(255,255,255,.05) 88%,rgba(255,255,255,0) 96%);
+  mix-blend-mode:screen;opacity:.85;
+}
+/*
+  唱臂几何：pivot 为旋转原点，臂体沿 +x 方向伸出，
+  --arm 为运行时算出的绝对角度（约 200°~246°），--arm-len 为 pivot 到针尖的像素距离。
+*/
+.tonearm{
+  position:absolute;left:82%;top:74%;width:0;height:0;
+  transform-origin:0 0;transform:rotate(var(--arm,245deg));
+  z-index:6;touch-action:none;cursor:grab;
+  --arm-len:380px;
+}
+.tonearm.is-drag{cursor:grabbing}
+.tonearm__pivot{
+  position:absolute;left:0;top:0;width:46px;height:46px;margin:-23px 0 0 -23px;
+  border-radius:50%;
+  background:radial-gradient(circle at 34% 28%,#4a505c 0%,#22262e 52%,#0f1116 100%);
+  box-shadow:
+    0 0 0 1px rgba(255,255,255,.12),
+    0 10px 22px rgba(0,0,0,.8),
+    inset 0 1px 1px rgba(255,255,255,.25);
+}
+.tonearm__pivot::after{
+  content:"";position:absolute;left:50%;top:50%;width:12px;height:12px;translate:-50% -50%;
+  border-radius:50%;background:#0a0b0f;box-shadow:inset 0 1px 2px rgba(0,0,0,.9),0 0 0 1px rgba(255,255,255,.1);
+}
+.tonearm__counter{
+  position:absolute;left:-58px;top:0;width:52px;height:24px;margin-top:-12px;
+  border-radius:9px;
+  background:linear-gradient(180deg,#3a4049 0%,#1b1e25 55%,#0e1014 100%);
+  box-shadow:0 0 0 1px rgba(255,255,255,.08),0 8px 16px rgba(0,0,0,.7);
+}
+.tonearm__bar{
+  position:absolute;left:4px;top:0;height:7px;margin-top:-3.5px;
+  width:calc(var(--arm-len) - 26px);
+  border-radius:4px;
+  background:linear-gradient(180deg,#e6ebf3 0%,#a8b0bd 30%,#6f7783 62%,#3d434d 100%);
+  box-shadow:0 3px 7px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.7);
+}
+.tonearm__bar::after{ /* 扩大拖拽热区 */
+  content:"";position:absolute;left:-10px;right:-8px;top:-14px;bottom:-14px;
+}
+.tonearm__head{
+  position:absolute;left:calc(var(--arm-len) - 32px);top:0;
+  width:34px;height:15px;margin-top:-7.5px;
+  border-radius:4px;
+  background:linear-gradient(180deg,#f2f5fa 0%,#c3cad6 42%,#8b93a1 100%);
+  box-shadow:0 4px 9px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.85);
+  transition:transform .18s var(--ease);
+}
+.tonearm__head::after{
+  content:"";position:absolute;right:6px;top:50%;width:9px;height:3px;translate:0 -50%;
+  border-radius:2px;background:#2a2e36;
+}
+.tonearm__stylus{
+  position:absolute;left:calc(var(--arm-len) - 4px);top:0;
+  width:8px;height:8px;margin-top:-4px;border-radius:50%;
+  background:radial-gradient(circle at 35% 30%,#5b6270,#0a0b0e 70%);
+  box-shadow:0 0 0 1px rgba(255,255,255,.28),0 0 10px rgba(0,0,0,.9);
+}
+.tonearm.is-lift .tonearm__head{transform:translateY(-5px)}
+.tonearm.is-lift .tonearm__stylus{opacity:.55}
+.armrest{
+  position:absolute;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:4px;
+  background:linear-gradient(180deg,#33383f,#12141a);
+  box-shadow:0 0 0 1px rgba(255,255,255,.08),0 5px 10px rgba(0,0,0,.7);
+  z-index:5;
+}
+.deck__brand{
+  position:absolute;left:5.4%;bottom:5.5%;text-align:left;line-height:1.5;
+  color:rgba(255,255,255,.22);pointer-events:none;
+}
+.deck__brand b{display:block;font:600 10px/1 var(--mono);letter-spacing:.34em;color:rgba(255,255,255,.3)}
+.deck__brand span{font:500 9px/1 var(--mono);letter-spacing:.22em}
+.deck__ctrls{
+  position:absolute;right:5.2%;bottom:5.5%;display:flex;align-items:center;gap:8px;
+  z-index:7;
+}
+.dbtn{
+  appearance:none;border:1px solid rgba(255,255,255,.12);
+  background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.01));
+  color:var(--dim);border-radius:8px;height:30px;padding:0 11px;
+  font:600 11px/1 var(--mono);letter-spacing:.1em;cursor:pointer;
+  transition:color .2s,border-color .2s,background .2s,box-shadow .2s;
+}
+.dbtn small{font-size:8px;vertical-align:super;opacity:.7}
+.dbtn:hover{color:#fff;border-color:rgba(255,255,255,.24)}
+.dbtn[aria-pressed="true"]{
+  color:#1a1006;background:linear-gradient(180deg,#ffcf9a,#f2a45e);
+  border-color:rgba(255,200,150,.8);box-shadow:0 0 18px rgba(255,170,90,.28);
+}
+.dbtn:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+.led{
+  width:7px;height:7px;border-radius:50%;margin-left:4px;
+  background:#3a2020;box-shadow:inset 0 0 2px rgba(0,0,0,.9);
+  transition:background .3s,box-shadow .3s;
+}
+.led.is-on{background:var(--coral);box-shadow:0 0 10px var(--coral),0 0 22px rgba(255,107,107,.5)}
+.dstart{
+  appearance:none;height:30px;padding:0 14px;border-radius:8px;cursor:pointer;
+  border:1px solid rgba(255,255,255,.12);color:var(--dim);
+  background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.01));
+  font:600 10px/1 var(--mono);letter-spacing:.2em;
+  transition:color .2s,border-color .2s,background .2s;
+}
+.dstart:hover{color:#fff;border-color:rgba(255,255,255,.24)}
+.dstart:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+.dstart[aria-pressed="true"]{color:#ffd8d2;border-color:rgba(255,107,107,.45);background:rgba(255,107,107,.1)}
+.deck__hint{
+  position:absolute;left:50%;bottom:-26px;translate:-50% 0;
+  font:500 11px/1 var(--mono);letter-spacing:.16em;color:var(--dim-2);white-space:nowrap;
+}
+
+/* ---------------- 右侧面板 ---------------- */
+.panel{
+  position:relative;display:flex;flex-direction:column;gap:14px;
+  min-width:0;max-height:calc(100dvh - 120px);
+  padding:clamp(16px,1.6vw,22px);
+  border-radius:22px;border:1px solid var(--line);
+  background:linear-gradient(180deg,var(--panel),var(--panel-2));
+  box-shadow:0 30px 70px -40px #000,inset 0 1px 0 rgba(255,255,255,.05);
+  backdrop-filter:blur(14px);
+  -webkit-backdrop-filter:blur(14px);
+}
+.np__eyebrow{
+  display:flex;align-items:center;gap:8px;
+  font:600 9.5px/1 var(--mono);letter-spacing:.26em;color:var(--dim-2);
+}
+.np__eyebrow::before{content:"";width:14px;height:1px;background:var(--amber);opacity:.8}
+.np__title{
+  margin:9px 0 4px;font:600 clamp(22px,2.2vw,29px)/1.12 var(--serif);
+  letter-spacing:.01em;color:#fbf6ee;
+}
+.np__sub{display:flex;align-items:center;gap:9px;font-size:12.5px;color:var(--dim)}
+.np__sub .dot{width:3px;height:3px;border-radius:50%;background:var(--dim-2);flex:none}
+.np__bar{
+  position:relative;height:3px;margin-top:14px;border-radius:2px;
+  background:rgba(255,255,255,.08);overflow:hidden;
+}
+.np__bar-fill{
+  position:absolute;inset:0;transform-origin:0 50%;transform:scaleX(0);
+  background:linear-gradient(90deg,var(--amber),var(--coral) 60%,var(--pink));
+  border-radius:2px;
+}
+.np__time{
+  display:flex;justify-content:space-between;margin-top:7px;
+  font:500 11px/1 var(--mono);color:var(--dim-2);letter-spacing:.06em;
+}
+.spec{
+  border-radius:14px;border:1px solid var(--line-soft);
+  background:linear-gradient(180deg,rgba(0,0,0,.32),rgba(0,0,0,.14));
+  padding:9px 10px 6px;
+}
+.spec__head{
+  display:flex;justify-content:space-between;align-items:center;
+  font:600 9px/1 var(--mono);letter-spacing:.22em;color:var(--dim-2);
+  margin-bottom:6px;
+}
+.spec__head span:last-child{letter-spacing:.1em;color:#4c4a54}
+.spec__canvas{display:block;width:100%;height:clamp(112px,15vh,168px);border-radius:6px}
+
+.transport{display:flex;align-items:center;gap:8px}
+.tbtn{
+  appearance:none;display:grid;place-items:center;
+  width:42px;height:42px;border-radius:50%;cursor:pointer;
+  border:1px solid rgba(255,255,255,.1);
+  background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.015));
+  color:#d9d5cf;transition:transform .16s var(--ease),color .2s,border-color .2s,background .2s,box-shadow .2s;
+}
+.tbtn:hover{color:#fff;border-color:rgba(255,255,255,.22);transform:translateY(-1px)}
+.tbtn:active{transform:translateY(0) scale(.96)}
+.tbtn:focus-visible{outline:2px solid var(--teal);outline-offset:3px}
+.tbtn svg{width:17px;height:17px;fill:currentColor}
+.tbtn--main{
+  width:52px;height:52px;color:#1b1006;
+  background:linear-gradient(180deg,#ffd3a1,#f0a25c);
+  border-color:rgba(255,210,170,.85);
+  box-shadow:0 8px 24px -8px rgba(255,150,70,.75),inset 0 1px 0 rgba(255,255,255,.6);
+}
+.tbtn--main:hover{color:#1b1006;box-shadow:0 10px 30px -8px rgba(255,150,70,.9)}
+.tbtn--main svg{width:19px;height:19px}
+.tbtn--arm{width:auto;padding:0 13px;border-radius:999px;display:flex;gap:7px;align-items:center;
+  font:600 10.5px/1 var(--mono);letter-spacing:.14em;color:var(--dim)}
+.tbtn--arm svg{width:14px;height:14px}
+.tbtn--arm[aria-pressed="true"]{color:#ffd9b3;border-color:rgba(255,178,102,.45);background:rgba(255,178,102,.1)}
+.transport__spacer{flex:1}
+
+.volrow{display:flex;align-items:center;gap:16px;padding-top:2px}
+.knob{
+  position:relative;width:84px;height:84px;flex:none;border-radius:50%;
+  cursor:ns-resize;touch-action:none;
+  outline-offset:6px;
+}
+.knob:focus-visible{outline:2px solid var(--teal)}
+.knob__ticks{
+  position:absolute;inset:-7px;border-radius:50%;pointer-events:none;
+  background:repeating-conic-gradient(from 0deg,rgba(255,255,255,.26) 0 .7deg,transparent .7deg 12deg);
+  mask:radial-gradient(circle,transparent 0 68%,#000 69% 80%,transparent 81%);
+  -webkit-mask:radial-gradient(circle,transparent 0 68%,#000 69% 80%,transparent 81%);
+  opacity:.55;
+}
+.knob__arc{
+  position:absolute;inset:0;border-radius:50%;pointer-events:none;
+  background:conic-gradient(from 225deg,var(--amber) 0deg,var(--coral) calc(var(--vol,72) * 2.7deg),transparent calc(var(--vol,72) * 2.7deg));
+  mask:radial-gradient(circle,transparent 0 78%,#000 79% 92%,transparent 93%);
+  -webkit-mask:radial-gradient(circle,transparent 0 78%,#000 79% 92%,transparent 93%);
+  filter:drop-shadow(0 0 6px rgba(255,140,80,.5));
+}
+.knob__dial{
+  position:absolute;inset:9px;border-radius:50%;
+  background:
+    radial-gradient(circle at 34% 26%,#4b515c 0%,#252a32 46%,#0f1116 100%);
+  box-shadow:
+    0 0 0 1px rgba(255,255,255,.13),
+    0 12px 24px -8px rgba(0,0,0,.95),
+    inset 0 1px 1px rgba(255,255,255,.22);
+  display:grid;place-items:center;
+}
+.knob__mark{
+  position:absolute;left:50%;top:7px;width:2px;height:12px;translate:-50% 0;
+  border-radius:1px;background:var(--amber);
+  box-shadow:0 0 8px rgba(255,178,102,.9);
+  transform-origin:50% calc(50% + 20px);
+  transform:rotate(calc(-135deg + var(--vol,72) * 2.7deg));
+}
+.knob__read{
+  position:relative;font:600 15px/1 var(--mono);color:#f4efe8;
+  display:flex;align-items:baseline;gap:1px;
+}
+.knob__read small{font-size:8px;color:var(--dim-2)}
+.volmeta{min-width:0}
+.volmeta h3{margin:0 0 5px;font:600 9.5px/1 var(--mono);letter-spacing:.26em;color:var(--dim-2)}
+.volmeta p{margin:0;font-size:11.5px;color:var(--dim-2);line-height:1.65}
+.volmeta kbd{
+  font:600 9.5px/1 var(--mono);padding:2px 5px;border-radius:4px;
+  border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.05);color:var(--dim);
+}
+
+.tracks-head{
+  display:flex;justify-content:space-between;align-items:baseline;
+  padding-top:2px;border-top:1px solid var(--line-soft);
+  font:600 9.5px/1 var(--mono);letter-spacing:.26em;color:var(--dim-2);
+  padding-top:14px;
+}
+.tracks-head span:last-child{letter-spacing:.12em;color:#4c4a54}
+.tracks{
+  list-style:none;margin:0;padding:0 2px 0 0;
+  display:flex;flex-direction:column;gap:2px;
+  overflow-y:auto;min-height:80px;flex:1;
+  scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.14) transparent;
+}
+.tracks::-webkit-scrollbar{width:6px}
+.tracks::-webkit-scrollbar-thumb{background:rgba(255,255,255,.14);border-radius:3px}
+.track__btn{
+  appearance:none;width:100%;display:flex;align-items:center;gap:11px;
+  padding:9px 10px;border-radius:10px;cursor:pointer;text-align:left;
+  border:1px solid transparent;background:transparent;color:inherit;
+  transition:background .18s,border-color .18s,transform .18s var(--ease);
+}
+.track__btn:hover{background:rgba(255,255,255,.045);transform:translateX(2px)}
+.track__btn:focus-visible{outline:2px solid var(--teal);outline-offset:-2px}
+.track__slot{
+  position:relative;width:20px;height:20px;flex:none;
+  font:500 10.5px/20px var(--mono);color:var(--dim-2);text-align:center;
+}
+.track__eq{
+  position:absolute;inset:0;display:none;align-items:flex-end;justify-content:center;gap:2px;
+}
+.track__eq i{width:2px;border-radius:1px;background:linear-gradient(180deg,var(--amber),var(--coral));height:30%}
+.track__eq i:nth-child(2){height:80%}
+.track__eq i:nth-child(3){height:52%}
+.track__eq i:nth-child(4){height:66%}
+.track__main{min-width:0;flex:1;display:flex;flex-direction:column;gap:2px}
+.track__title{
+  font-size:13.5px;color:#ddd8d1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  transition:color .18s;
+}
+.track__artist{
+  font-size:10.5px;color:var(--dim-2);letter-spacing:.04em;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.track__dur{font:500 10.5px/1 var(--mono);color:var(--dim-2);flex:none}
+.track.is-active .track__btn{
+  background:linear-gradient(90deg,rgba(255,178,102,.13),rgba(255,107,107,.03) 70%,transparent);
+  border-color:rgba(255,178,102,.22);
+}
+.track.is-active .track__title{color:#ffe2c4}
+.track.is-active .track__idx{opacity:0}
+.track.is-active .track__eq{display:flex}
+.track.is-active .track__dur{color:var(--amber)}
+.track.is-cue .track__btn{border-color:rgba(95,227,208,.5);background:rgba(95,227,208,.08)}
+body.is-playing .track.is-active .track__eq i{animation:eq 900ms ease-in-out infinite}
+body.is-playing .track.is-active .track__eq i:nth-child(2){animation-delay:-.35s}
+body.is-playing .track.is-active .track__eq i:nth-child(3){animation-delay:-.6s}
+body.is-playing .track.is-active .track__eq i:nth-child(4){animation-delay:-.15s}
+body:not(.is-playing) .track.is-active .track__eq i{animation-play-state:paused;height:22%}
+
+@keyframes eq{0%,100%{height:24%}50%{height:100%}}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.35}}
+
+/* ---------------- 响应式 ---------------- */
+@media (max-width:1020px){
+  .stage{grid-template-columns:1fr;align-items:start}
+  .panel{max-height:none}
+  .tracks{max-height:340px}
+  .deck__hint{display:none}
+}
+@media (max-width:560px){
+  .brand__sub{display:none}
+  .brand h1{font-size:13px;letter-spacing:.24em}
+  .stage{padding:0 14px 22px;gap:14px}
+  .deck{border-radius:20px}
+  .deck__ctrls{right:4.5%;bottom:4.5%;gap:6px}
+  .deck__brand{left:4.5%;bottom:5%}
+  .panel{border-radius:18px}
+  .np__title{font-size:21px}
+}
+@media (prefers-reduced-motion:reduce){
+  *{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="bar">
+    <div class="brand">
+      <span class="brand__dot" aria-hidden="true"></span>
+      <h1>Vinyl Off</h1>
+      <span class="brand__sub">黑胶唱机 · 实时频谱</span>
+    </div>
+    <div class="badges">
+      <span class="badge" id="badgeRpm">33⅓ RPM</span>
+      <span class="badge badge--live" id="badgeState" data-state="idle"><i aria-hidden="true"></i><span>待机</span></span>
+    </div>
+  </header>
+
+  <main class="stage">
+    <!-- ============ 唱盘 ============ -->
+    <section class="deckcol" aria-label="唱盘">
+      <div class="deck" id="deck">
+        <div class="platter" aria-hidden="true">
+          <div class="record" id="record">
+            <div class="record__label">
+              <span class="label__artist" id="labelArtist">NOVA QUARTET</span>
+              <span class="label__title" id="labelTitle">Midnight Groove</span>
+              <span class="label__cat" id="labelCat">VO-001 · 33⅓</span>
+              <span class="label__hole"></span>
+            </div>
+          </div>
+          <div class="sheen" aria-hidden="true"></div>
+        </div>
+
+        <div class="armrest" id="armrest" aria-hidden="true"></div>
+
+        <div class="tonearm" id="tonearm" tabindex="0" role="slider"
+             aria-label="唱臂位置" aria-valuemin="1" aria-valuemax="6" aria-valuenow="1"
+             aria-valuetext="第 1 轨">
+          <div class="tonearm__counter" aria-hidden="true"></div>
+          <div class="tonearm__bar" aria-hidden="true"></div>
+          <div class="tonearm__head" aria-hidden="true"></div>
+          <div class="tonearm__stylus" aria-hidden="true"></div>
+          <div class="tonearm__pivot" id="pivot" aria-hidden="true"></div>
+        </div>
+
+        <div class="deck__ctrls">
+          <button class="dbtn" id="btn33" type="button" aria-pressed="true">33<small>⅓</small></button>
+          <button class="dbtn" id="btn45" type="button" aria-pressed="false">45</button>
+          <span class="led" id="led" aria-hidden="true"></span>
+          <button class="dstart" id="btnStart" type="button" aria-pressed="false">START</button>
+        </div>
+        <div class="deck__brand" aria-hidden="true">
+          <b>VINYL OFF</b>
+          <span>DD-33 · DIRECT DRIVE</span>
+        </div>
+        <div class="deck__hint">拖动唱臂选择曲目 · 点击唱臂抬针 / 落针</div>
+      </div>
+    </section>
+
+    <!-- ============ 控制面板 ============ -->
+    <aside class="panel">
+      <div class="np">
+        <div class="np__eyebrow">NOW PLAYING</div>
+        <div class="np__title" id="npTitle">Midnight Groove</div>
+        <div class="np__sub">
+          <span id="npArtist">Nova Quartet</span>
+          <span class="dot" aria-hidden="true"></span>
+          <span id="npCat">VO-001 · 33⅓ RPM</span>
+        </div>
+        <div class="np__bar"><div class="np__bar-fill" id="npFill"></div></div>
+        <div class="np__time"><span id="npElapsed">0:00</span><span id="npDur">3:24</span></div>
+      </div>
+
+      <div class="spec">
+        <div class="spec__head"><span>SPECTRUM</span><span id="specHz">40Hz — 16kHz</span></div>
+        <canvas id="scope" class="spec__canvas" role="img" aria-label="音频实时频谱"></canvas>
+      </div>
+
+      <div class="transport">
+        <button class="tbtn" id="btnPrev" type="button" aria-label="上一首">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h2v14H6zM20 5v14L9.5 12z"/></svg>
+        </button>
+        <button class="tbtn tbtn--main" id="btnPlay" type="button" aria-label="播放">
+          <svg class="ico-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.2v13.6L19 12z"/></svg>
+          <svg class="ico-pause" viewBox="0 0 24 24" aria-hidden="true" style="display:none"><path d="M7 4.5h3.4v15H7zM13.6 4.5H17v15h-3.4z"/></svg>
+        </button>
+        <button class="tbtn" id="btnNext" type="button" aria-label="下一首">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 5h2v14h-2zM4 5v14l10.5-7z"/></svg>
+        </button>
+        <span class="transport__spacer"></span>
+        <button class="tbtn tbtn--arm" id="btnArm" type="button" aria-pressed="true">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17.5 13 5l7 5-9 12.5z" opacity=".85"/></svg>
+          <span class="lbl">落针</span>
+        </button>
+      </div>
+
+      <div class="volrow">
+        <div class="knob" id="knob" role="slider" tabindex="0"
+             aria-label="音量" aria-valuemin="0" aria-valuemax="100" aria-valuenow="72" aria-valuetext="72%">
+          <div class="knob__ticks" aria-hidden="true"></div>
+          <div class="knob__arc" aria-hidden="true"></div>
+          <div class="knob__dial">
+            <span class="knob__mark" aria-hidden="true"></span>
+            <span class="knob__read"><span id="volVal">72</span><small>%</small></span>
+          </div>
+        </div>
+        <div class="volmeta">
+          <h3>VOLUME</h3>
+          <p>上下拖动或用滚轮调节<br />键盘 <kbd>↑</kbd> <kbd>↓</kbd> 微调</p>
+        </div>
+      </div>
+
+      <div class="tracks-head"><span>曲目</span><span id="trackCount">6 TRACKS</span></div>
+      <ol class="tracks" id="tracks"></ol>
+    </aside>
+  </main>
+</div>
+
+<noscript><p style="padding:24px;color:#ccc">此播放器需要启用 JavaScript。</p></noscript>
+
+<script>
+(function(){
+'use strict';
+
+/* ============================================================
+   1. 曲目数据
+   root 为 MIDI 音高，chords 为相对 root 的半音和弦音
+   ============================================================ */
+const TRACKS = [
+  { title:'Midnight Groove', artist:'Nova Quartet', cn:'夜航', cat:'VO-001',
+    bpm:96, root:57, duration:204, style:'lofi',  swing:.075, seed:11,
+    chords:[[0,3,7],[8,12,15],[5,8,12],[7,11,14]] },
+  { title:'Velvet Static',  artist:'The Amber Room', cn:'绒噪', cat:'VO-002',
+    bpm:82, root:50, duration:252, style:'deep',  swing:.05,  seed:23,
+    chords:[[0,3,7],[8,12,15],[3,7,10],[10,14,17]] },
+  { title:'Neon Rain',      artist:'Kira Lune', cn:'霓虹雨', cat:'VO-003',
+    bpm:108, root:54, duration:221, style:'disco', swing:.02, seed:37,
+    chords:[[0,3,7],[5,8,12],[10,14,17],[7,11,14]] },
+  { title:'Slow Orbit',     artist:'Satellite 7', cn:'慢轨', cat:'VO-004',
+    bpm:72, root:48, duration:303, style:'ambient', swing:0, seed:41,
+    chords:[[0,4,7],[9,12,16],[5,9,12],[7,11,14]] },
+  { title:'Copper Dusk',    artist:'Marlow', cn:'铜色黄昏', cat:'VO-005',
+    bpm:88, root:55, duration:198, style:'soul',  swing:.08, seed:53,
+    chords:[[0,3,7],[5,8,12],[10,14,17],[3,7,10]] },
+  { title:'Last Pressing',  artist:'Vinyl Off', cn:'末版压片', cat:'VO-006',
+    bpm:118, root:52, duration:176, style:'house', swing:.015, seed:67,
+    chords:[[0,3,7],[8,12,15],[5,9,12],[7,11,14]] }
+];
+
+/* 16 分音符步进的节奏型 */
+const STYLES = {
+  lofi:   { kick:[0,7,10],        snare:[4,12],       hat:[0,2,4,6,8,10,12,14], ohat:[],            bass:[0,6,8,14],          arp:[2,6,10,14],        arpGain:.5  },
+  deep:   { kick:[0,6,10],        snare:[4,12],       hat:[2,6,10,14],          ohat:[],            bass:[0,3,6,10,13],       arp:[5,11,14],          arpGain:.4  },
+  disco:  { kick:[0,4,8,12],      snare:[4,12],       hat:[0,2,4,6,8,10,12,14], ohat:[2,6,10,14],   bass:[0,2,4,6,8,10,12,14], arp:[1,5,9,13],        arpGain:.46 },
+  ambient:{ kick:[],              snare:[],           hat:[],                   ohat:[],            bass:[0,8],               arp:[2,7,12],          arpGain:.34 },
+  soul:   { kick:[0,7,10],        snare:[4,12],       hat:[0,2,3,4,6,8,9,10,12,14], ohat:[],         bass:[0,3,7,10,14],       arp:[2,6,11,14],       arpGain:.45 },
+  house:  { kick:[0,4,8,12],      snare:[4,12],       hat:[],                   ohat:[2,6,10,14],   bass:[2,6,10,14],         arp:[0,3,6,9,12,15],   arpGain:.42 }
+};
+
+/* ============================================================
+   2. 工具
+   ============================================================ */
+const clamp = (v,a,b) => v < a ? a : (v > b ? b : v);
+const mtof  = m => 440 * Math.pow(2, (m - 69) / 12);
+const fmt   = s => { s = Math.max(0, Math.floor(s)); return Math.floor(s/60) + ':' + String(s%60).padStart(2,'0'); };
+function hash32(a,b){
+  let x = (a * 73856093) ^ (b * 19349663);
+  x = (x ^ (x >>> 13)) * 1274126177;
+  return ((x ^ (x >>> 16)) >>> 0) / 4294967296;
+}
+
+/* ============================================================
+   3. 音频引擎
+   ============================================================ */
+const A = { ctx:null, master:null, an:null, freq:null, noise:null, bus:null, hissGain:null, ready:false };
+
+function volToGain(v){ return Math.pow(clamp(v,0,100)/100, 2.1); }
+
+function makeNoise(ctx, sec){
+  const len = Math.floor(ctx.sampleRate * sec);
+  const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+  const d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+  return buf;
+}
+function makeIR(ctx, sec, decay){
+  const len = Math.floor(ctx.sampleRate * sec);
+  const buf = ctx.createBuffer(2, len, ctx.sampleRate);
+  for (let c = 0; c < 2; c++){
+    const d = buf.getChannelData(c);
+    for (let i = 0; i < len; i++){
+      const t = i / len;
+      d[i] = (Math.random() * 2 - 1) * Math.pow(1 - t, decay);
+    }
+  }
+  return buf;
+}
+
+function initAudio(){
+  if (A.ctx) return A.ctx;
+  const Ctor = window.AudioContext || window.webkitAudioContext;
+  if (!Ctor) return null;
+  const ctx = new Ctor();
+  A.ctx = ctx;
+  A.noise = makeNoise(ctx, 2);
+
+  const master = ctx.createGain();
+  master.gain.value = volToGain(state.vol);
+  const comp = ctx.createDynamicsCompressor();
+  comp.threshold.value = -16; comp.knee.value = 24; comp.ratio.value = 3.2;
+  comp.attack.value = 0.004; comp.release.value = 0.22;
+  const an = ctx.createAnalyser();
+  an.fftSize = 2048;
+  an.smoothingTimeConstant = 0.76;
+  an.minDecibels = -90;
+  an.maxDecibels = -10;
+  master.connect(comp); comp.connect(an); an.connect(ctx.destination);
+
+  const dry = ctx.createGain(); dry.gain.value = 1; dry.connect(master);
+
+  const rev = ctx.createConvolver(); rev.buffer = makeIR(ctx, 2.6, 2.8);
+  const revIn = ctx.createGain(); revIn.gain.value = 0.42;
+  const revOut = ctx.createGain(); revOut.gain.value = 0.55;
+  revIn.connect(rev); rev.connect(revOut); revOut.connect(master);
+
+  const dly = ctx.createDelay(1.0); dly.delayTime.value = 0.31;
+  const fb = ctx.createGain(); fb.gain.value = 0.3;
+  const dlp = ctx.createBiquadFilter(); dlp.type = 'lowpass'; dlp.frequency.value = 2600;
+  const dIn = ctx.createGain(); dIn.gain.value = 0.4;
+  const dOut = ctx.createGain(); dOut.gain.value = 0.5;
+  dIn.connect(dly); dly.connect(dlp); dlp.connect(fb); fb.connect(dly);
+  dlp.connect(dOut); dOut.connect(master);
+
+  A.master = master; A.an = an; A.freq = new Uint8Array(an.frequencyBinCount);
+  A.bus = { dry: dry, rev: revIn, dly: dIn };
+
+  /* 底噪：黑胶嘶声 */
+  const hs = ctx.createBufferSource(); hs.buffer = makeNoise(ctx, 4); hs.loop = true;
+  const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 520;
+  const lp = ctx.createBiquadFilter(); lp.type = 'bandpass'; lp.frequency.value = 2600; lp.Q.value = 0.5;
+  const hg = ctx.createGain(); hg.gain.value = 0;
+  hs.connect(hp); hp.connect(lp); lp.connect(hg); hg.connect(dry);
+  hs.start();
+  A.hissGain = hg;
+  A.ready = true;
+  return ctx;
+}
+
+/* ---- 乐器 ---- */
+function kick(t, vel){
+  const ctx = A.ctx;
+  const o = ctx.createOscillator();
+  const g = ctx.createGain();
+  o.type = 'sine';
+  o.frequency.setValueAtTime(158, t);
+  o.frequency.exponentialRampToValueAtTime(44, t + 0.11);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(0.9 * vel, t + 0.006);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + 0.42);
+  o.connect(g); g.connect(A.bus.dry);
+  o.start(t); o.stop(t + 0.46);
+  o.onended = function(){ o.disconnect(); g.disconnect(); };
+}
+
+function snare(t, vel){
+  const ctx = A.ctx;
+  const n = ctx.createBufferSource(); n.buffer = A.noise;
+  const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 1300;
+  const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 2400; bp.Q.value = 0.7;
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(0.22 * vel, t + 0.004);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + 0.2);
+  n.connect(hp); hp.connect(bp); bp.connect(g);
+  g.connect(A.bus.dry); g.connect(A.bus.rev);
+
+  const o = ctx.createOscillator(); o.type = 'triangle';
+  o.frequency.setValueAtTime(196, t);
+  o.frequency.exponentialRampToValueAtTime(138, t + 0.09);
+  const og = ctx.createGain();
+  og.gain.setValueAtTime(0.0001, t);
+  og.gain.exponentialRampToValueAtTime(0.16 * vel, t + 0.005);
+  og.gain.exponentialRampToValueAtTime(0.0001, t + 0.13);
+  o.connect(og); og.connect(A.bus.dry);
+
+  n.start(t); n.stop(t + 0.26);
+  o.start(t); o.stop(t + 0.16);
+  n.onended = function(){ n.disconnect(); hp.disconnect(); bp.disconnect(); g.disconnect(); };
+  o.onended = function(){ o.disconnect(); og.disconnect(); };
+}
+
+function hat(t, vel, len){
+  const ctx = A.ctx;
+  const n = ctx.createBufferSource(); n.buffer = A.noise;
+  const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 7600;
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(0.055 * vel, t + 0.003);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+  n.connect(hp); hp.connect(g); g.connect(A.bus.dry);
+  n.start(t, Math.random() * 1.2, len + 0.05);
+  n.onended = function(){ n.disconnect(); hp.disconnect(); g.disconnect(); };
+}
+
+function bass(t, freq, dur, vel){
+  const ctx = A.ctx;
+  const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = freq;
+  const sub = ctx.createOscillator(); sub.type = 'sine'; sub.frequency.value = freq / 2;
+  const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 5.5;
+  lp.frequency.setValueAtTime(Math.min(freq * 9, 1800), t);
+  lp.frequency.exponentialRampToValueAtTime(Math.max(freq * 2.2, 90), t + dur * 0.85);
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(0.2 * vel, t + 0.015);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(lp); sub.connect(lp); lp.connect(g); g.connect(A.bus.dry);
+  o.start(t); sub.start(t); o.stop(t + dur + 0.05); sub.stop(t + dur + 0.05);
+  o.onended = function(){ o.disconnect(); sub.disconnect(); lp.disconnect(); g.disconnect(); };
+}
+
+function pad(t, freqs, dur){
+  const ctx = A.ctx;
+  const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1500; lp.Q.value = 0.6;
+  const g = ctx.createGain();
+  lp.connect(g); g.connect(A.bus.dry); g.connect(A.bus.rev);
+  const peak = 0.062;
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.linearRampToValueAtTime(peak, t + Math.max(0.35, dur * 0.32));
+  g.gain.linearRampToValueAtTime(0.0001, t + dur + 0.45);
+
+  freqs.forEach(function(fr, i){
+    for (let d = 0; d < 2; d++){
+      const o = ctx.createOscillator();
+      o.type = i === 0 ? 'triangle' : 'sawtooth';
+      o.frequency.value = fr;
+      o.detune.value = d === 0 ? -8 : 8;
+      o.connect(lp);
+      o.start(t); o.stop(t + dur + 0.5);
+      o.onended = function(){ o.disconnect(); };
+    }
+  });
+  window.setTimeout(function(){
+    try { lp.disconnect(); g.disconnect(); } catch(e){ /* 已断开 */ }
+  }, (dur + 0.8) * 1000);
+}
+
+function pluck(t, freq, dur, vel){
+  const ctx = A.ctx;
+  const o = ctx.createOscillator(); o.type = 'triangle'; o.frequency.value = freq;
+  const o2 = ctx.createOscillator(); o2.type = 'sine'; o2.frequency.value = freq * 2; o2.detune.value = 5;
+  const lp = ctx.createBiquadFilter(); lp.type = 'lowpass';
+  lp.frequency.setValueAtTime(Math.min(freq * 9, 9000), t);
+  lp.frequency.exponentialRampToValueAtTime(Math.max(freq * 2.4, 300), t + dur);
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(0.15 * vel, t + 0.012);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(lp); o2.connect(lp); lp.connect(g);
+  g.connect(A.bus.dry); g.connect(A.bus.rev); g.connect(A.bus.dly);
+  o.start(t); o2.start(t); o.stop(t + dur + 0.05); o2.stop(t + dur + 0.05);
+  o.onended = function(){ o.disconnect(); o2.disconnect(); lp.disconnect(); g.disconnect(); };
+}
+
+function crackle(t){
+  const ctx = A.ctx;
+  const n = ctx.createBufferSource(); n.buffer = A.noise;
+  const bp = ctx.createBiquadFilter(); bp.type = 'bandpass';
+  bp.frequency.value = 1500 + Math.random() * 3400; bp.Q.value = 1.4;
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(0.02 + Math.random() * 0.05, t + 0.002);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + 0.035);
+  n.connect(bp); bp.connect(g); g.connect(A.bus.dry);
+  n.start(t, Math.random() * 1.5, 0.04);
+  n.onended = function(){ n.disconnect(); bp.disconnect(); g.disconnect(); };
+}
+
+/* ============================================================
+   4. 状态与音序器
+   ============================================================ */
+const state = { index:0, playing:false, lift:true, parked:true, vol:72, rpm:33.3333 };
+const eng = { index:0, playing:false, step:0, next:0, elapsed0:0, startAt:0 };
+
+function rpmMul(){ return state.rpm > 40 ? 1.35 : 1; }
+function nowElapsed(){
+  if (!eng.playing || !A.ctx) return eng.elapsed0;
+  return eng.elapsed0 + (A.ctx.currentTime - eng.startAt) * rpmMul();
+}
+function rebase(){
+  eng.elapsed0 = nowElapsed();
+  if (A.ctx) eng.startAt = A.ctx.currentTime;
+}
+
+function scheduleStep(step, time, spb, tr){
+  const bar = Math.floor(step / 16);
+  const pos = step % 16;
+  const chord = tr.chords[bar % tr.chords.length];
+  const P = STYLES[tr.style] || STYLES.lofi;
+  const t = time + (pos % 4 === 2 ? tr.swing * spb : 0);
+
+  if (pos === 0) pad(t, chord.map(function(n){ return mtof(tr.root + n + 12); }), spb * 16 * 1.04);
+  if (P.kick.indexOf(pos) > -1)  kick(t, pos === 0 ? 1 : 0.85);
+  if (P.snare.indexOf(pos) > -1) snare(t, 0.9);
+  if (P.hat.indexOf(pos) > -1)   hat(t, pos % 4 === 0 ? 0.9 : 0.55, 0.05);
+  if (P.ohat.indexOf(pos) > -1)  hat(t, 0.8, 0.26);
+  if (P.bass.indexOf(pos) > -1)  bass(t, mtof(tr.root - 24 + chord[0]), spb * 1.9, 1);
+  if (P.arp.indexOf(pos) > -1){
+    const pick = [chord[0] + 12, chord[1] + 12, chord[2] + 12, chord[0] + 24, chord[2] + 24];
+    const n = pick[Math.floor(hash32(tr.seed, step) * pick.length) % pick.length];
+    pluck(t, mtof(tr.root + n), spb * 2.4, P.arpGain);
+  }
+  if (Math.random() < 0.12) crackle(time + Math.random() * spb * 0.9);
+}
+
+function tick(){
+  if (!eng.playing || !A.ctx) return;
+  const tr = TRACKS[eng.index];
+  const spb = 60 / (tr.bpm * rpmMul()) / 4;
+  const horizon = document.hidden ? 1.2 : 0.14;
+  if (eng.next < A.ctx.currentTime - 0.2) eng.next = A.ctx.currentTime + 0.05;
+  let guard = 0;
+  while (eng.next < A.ctx.currentTime + horizon && guard++ < 64){
+    scheduleStep(eng.step, eng.next, spb, tr);
+    eng.step++;
+    eng.next += spb;
+  }
+}
+
+/* ============================================================
+   5. DOM 引用
+   ============================================================ */
+const $ = function(id){ return document.getElementById(id); };
+const deck = $('deck'), recordEl = $('record'), tonearmEl = $('tonearm'), pivotEl = $('pivot');
+const armrestEl = $('armrest');
+const badgeRpm = $('badgeRpm'), badgeState = $('badgeState');
+const npTitle = $('npTitle'), npArtist = $('npArtist'), npCat = $('npCat');
+const npFill = $('npFill'), npElapsed = $('npElapsed'), npDur = $('npDur');
+const labelTitle = $('labelTitle'), labelArtist = $('labelArtist'), labelCat = $('labelCat');
+const btnPlay = $('btnPlay'), btnPrev = $('btnPrev'), btnNext = $('btnNext'), btnArm = $('btnArm');
+const btn33 = $('btn33'), btn45 = $('btn45'), btnStart = $('btnStart'), led = $('led');
+const knob = $('knob'), volVal = $('volVal'), tracksEl = $('tracks'), trackCount = $('trackCount');
+const scope = $('scope'), c2d = scope.getContext('2d');
+
+/* ============================================================
+   6. 唱臂几何
+   ============================================================ */
+const geo = { cx:0, cy:0, R:0, px:0, py:0, d:0, phi:0, L:0, ok:false };
+let armAngle = 245, armTarget = 245;
+let cueIndex = -1;
+
+function trackRadius(i){
+  const n = TRACKS.length;
+  const f = n > 1 ? i / (n - 1) : 0;
+  return geo.R * (0.955 - 0.535 * f);
+}
+function angleForRadius(r){
+  if (!geo.ok) return geo.phi;
+  const c = (geo.d * geo.d + geo.L * geo.L - r * r) / (2 * geo.d * geo.L);
+  const th = Math.acos(clamp(c, -1, 1));
+  return geo.phi + th * 180 / Math.PI;
+}
+function radiusForAngle(ang){
+  const th = (ang - geo.phi) * Math.PI / 180;
+  return Math.sqrt(geo.d * geo.d + geo.L * geo.L - 2 * geo.d * geo.L * Math.cos(th));
+}
+function parkAngle(){ return angleForRadius(geo.R * 1.17); }
+function nearestTrack(r){
+  if (r > geo.R * 1.05) return -1;
+  let best = 0, bestD = Infinity;
+  for (let i = 0; i < TRACKS.length; i++){
+    const d = Math.abs(trackRadius(i) - r);
+    if (d < bestD){ bestD = d; best = i; }
+  }
+  return best;
+}
+function pointArm(i){
+  armTarget = angleForRadius(trackRadius(i));
+  state.parked = false;
+}
+
+function measure(){
+  const dr = deck.getBoundingClientRect();
+  const rr = recordEl.getBoundingClientRect();
+  const vr = pivotEl.getBoundingClientRect();
+  /* 唱片每帧都被 rotate()，getBoundingClientRect 给的是旋转后的 AABB，
+     半径必须用不受 transform 影响的布局宽；AABB 中心与旋转中心一致，可继续用 */
+  const recW = recordEl.clientWidth;
+  if (recW < 20 || dr.width < 20) return;
+
+  geo.R = recW / 2;
+  geo.cx = rr.left + rr.width / 2 - dr.left;
+  geo.cy = rr.top + rr.height / 2 - dr.top;
+  geo.px = vr.left + vr.width / 2 - dr.left;
+  geo.py = vr.top + vr.height / 2 - dr.top;
+  geo.d  = Math.hypot(geo.cx - geo.px, geo.cy - geo.py);
+  geo.phi = Math.atan2(geo.cy - geo.py, geo.cx - geo.px) * 180 / Math.PI;
+  if (geo.phi < 0) geo.phi += 360;
+  geo.L  = Math.max(60, geo.d - 0.33 * geo.R);
+  geo.ok = geo.d > 10 && geo.L > 10;
+
+  tonearmEl.style.setProperty('--arm-len', geo.L.toFixed(1) + 'px');
+
+  /* 臂托放在停靠角度对应的针尖位置 */
+  const pa = parkAngle() * Math.PI / 180;
+  armrestEl.style.left = (geo.px + Math.cos(pa) * geo.L).toFixed(1) + 'px';
+  armrestEl.style.top  = (geo.py + Math.sin(pa) * geo.L).toFixed(1) + 'px';
+
+  if (state.parked) armAngle = armTarget = parkAngle();
+  else armAngle = armTarget = angleForRadius(trackRadius(state.index));
+}
+
+/* ============================================================
+   7. 界面同步
+   ============================================================ */
+function updateNow(){
+  const tr = TRACKS[state.index];
+  npTitle.textContent = tr.title;
+  npArtist.textContent = tr.artist + ' · ' + tr.cn;
+  npCat.textContent = tr.cat + ' · ' + (state.rpm > 40 ? '45' : '33⅓') + ' RPM';
+  npDur.textContent = fmt(tr.duration);
+  labelTitle.textContent = tr.title;
+  labelArtist.textContent = tr.artist.toUpperCase();
+  labelCat.textContent = tr.cat + ' · ' + (state.rpm > 40 ? '45' : '33⅓');
+  tonearmEl.setAttribute('aria-valuenow', String(state.index + 1));
+  tonearmEl.setAttribute('aria-valuetext', '第 ' + (state.index + 1) + ' 轨 ' + tr.title);
+  tonearmEl.setAttribute('aria-valuemax', String(TRACKS.length));
+  Array.prototype.forEach.call(tracksEl.children, function(li, i){
+    li.classList.toggle('is-active', i === state.index);
+  });
+}
+
+function syncUI(){
+  const playing = state.playing;
+  document.body.classList.toggle('is-playing', playing);
+  badgeState.dataset.state = playing ? 'playing' : 'idle';
+  badgeState.querySelector('span').textContent = playing ? '播放中' : (A.ctx ? '暂停' : '待机');
+  led.classList.toggle('is-on', playing);
+  btnPlay.setAttribute('aria-label', playing ? '暂停' : '播放');
+  btnPlay.querySelector('.ico-play').style.display = playing ? 'none' : '';
+  btnPlay.querySelector('.ico-pause').style.display = playing ? '' : 'none';
+  btnStart.textContent = playing ? 'STOP' : 'START';
+  btnStart.setAttribute('aria-pressed', String(playing));
+  updateLift();
+}
+function updateLift(){
+  tonearmEl.classList.toggle('is-lift', state.lift);
+  btnArm.setAttribute('aria-pressed', String(state.lift));
+  btnArm.querySelector('.lbl').textContent = state.lift ? '落针' : '抬臂';
+}
+
+/* ============================================================
+   8. 传输控制
+   ============================================================ */
+function load(i){
+  eng.index = i; state.index = i;
+  eng.step = 0; eng.elapsed0 = 0;
+  if (A.ctx) eng.startAt = A.ctx.currentTime;
+  pointArm(i);
+  state.lift = true;
+  updateNow();
+  updateLift();
+  refreshTime(true);
+}
+
+function startPlay(){
+  const ctx = initAudio();
+  if (!ctx) { badgeState.querySelector('span').textContent = '不支持音频'; return; }
+  if (ctx.state === 'suspended') ctx.resume();
+  if (!eng.playing){
+    eng.playing = true; state.playing = true;
+    eng.startAt = ctx.currentTime;
+    eng.next = ctx.currentTime + 0.08;
+    pointArm(eng.index);
+    if (A.hissGain) A.hissGain.gain.setTargetAtTime(0.012, ctx.currentTime, 0.5);
+    syncUI();
+  }
+}
+
+function pausePlay(){
+  if (!eng.playing) return;
+  rebase();
+  eng.playing = false; state.playing = false;
+  if (A.hissGain && A.ctx) A.hissGain.gain.setTargetAtTime(0, A.ctx.currentTime, 0.3);
+  state.lift = true; updateLift();
+  syncUI();
+}
+
+function togglePlay(){
+  if (eng.playing) pausePlay();
+  else startPlay();
+}
+
+function toggleArm(){
+  if (state.lift){
+    /* 落针：启动播放，等唱臂缓动到位后由主循环真正落针 */
+    if (!eng.playing) startPlay();
+  } else {
+    /* 抬针：立即抬臂并停播 */
+    state.lift = true; updateLift();
+    pausePlay();
+  }
+}
+
+/* 拖针 / 点曲目 = 落针播放；播放中切轨则无缝接上 */
+function selectTrack(i){
+  const was = eng.playing;
+  if (was) pausePlay();
+  load(i);
+  startPlay();
+}
+
+function stepTrack(dir){
+  const n = TRACKS.length;
+  const was = eng.playing;
+  const next = (state.index + dir + n) % n;
+  if (was) pausePlay();
+  load(next);
+  if (was) startPlay();
+  else syncUI();
+}
+
+function setRpm(r){
+  rebase();
+  state.rpm = (r > 40) ? 45 : 33.3333;
+  btn33.setAttribute('aria-pressed', String(state.rpm < 40));
+  btn45.setAttribute('aria-pressed', String(state.rpm > 40));
+  badgeRpm.textContent = state.rpm > 40 ? '45 RPM' : '33⅓ RPM';
+  updateNow();
+}
+
+/* ============================================================
+   9. 音量旋钮
+   ============================================================ */
+function applyVol(){
+  knob.style.setProperty('--vol', String(state.vol));
+  volVal.textContent = String(Math.round(state.vol));
+  knob.setAttribute('aria-valuenow', String(Math.round(state.vol)));
+  knob.setAttribute('aria-valuetext', Math.round(state.vol) + '%');
+  if (A.master && A.ctx) A.master.gain.setTargetAtTime(volToGain(state.vol), A.ctx.currentTime, 0.02);
+}
+function setVol(v){
+  state.vol = clamp(v, 0, 100);
+  applyVol();
+}
+let knobDrag = null;
+knob.addEventListener('pointerdown', function(e){
+  knobDrag = { y: e.clientY, v: state.vol };
+  try { knob.setPointerCapture(e.pointerId); } catch(err){ /* ignore */ }
+  e.preventDefault();
+});
+knob.addEventListener('pointermove', function(e){
+  if (!knobDrag) return;
+  setVol(knobDrag.v + (knobDrag.y - e.clientY) * 0.72);
+});
+knob.addEventListener('pointerup', function(){ knobDrag = null; });
+knob.addEventListener('pointercancel', function(){ knobDrag = null; });
+knob.addEventListener('wheel', function(e){
+  e.preventDefault();
+  setVol(state.vol - Math.sign(e.deltaY) * 3);
+}, { passive:false });
+knob.addEventListener('keydown', function(e){
+  let d = 0;
+  if (e.key === 'ArrowUp' || e.key === 'ArrowRight') d = 2;
+  else if (e.key === 'ArrowDown' || e.key === 'ArrowLeft') d = -2;
+  else if (e.key === 'PageUp') d = 10;
+  else if (e.key === 'PageDown') d = -10;
+  else if (e.key === 'Home'){ setVol(0); e.preventDefault(); return; }
+  else if (e.key === 'End'){ setVol(100); e.preventDefault(); return; }
+  if (d){ setVol(state.vol + d); e.preventDefault(); }
+});
+
+/* ============================================================
+   10. 实时频谱
+   ============================================================ */
+let scopeW = 0, scopeH = 0, bars = 56, peaks = [], grad = null, dpr = 1;
+
+function sizeScope(){
+  const r = scope.getBoundingClientRect();
+  if (r.width < 4 || r.height < 4) return;
+  dpr = Math.min(2, window.devicePixelRatio || 1);
+  scope.width = Math.round(r.width * dpr);
+  scope.height = Math.round(r.height * dpr);
+  scopeW = r.width;
+  scopeH = r.height;
+  bars = Math.round(clamp(r.width / 10, 26, 72));
+  peaks = new Array(bars).fill(0);
+  grad = c2d.createLinearGradient(0, scopeH, 0, 0);
+  grad.addColorStop(0, 'rgba(255,183,104,.98)');
+  grad.addColorStop(0.42, 'rgba(255,110,96,.98)');
+  grad.addColorStop(0.78, 'rgba(246,94,168,.96)');
+  grad.addColorStop(1, 'rgba(200,120,255,.92)');
+}
+
+function roundedBar(x, y, w, h, r){
+  if (h <= 0.6) return;
+  if (typeof c2d.roundRect === 'function'){
+    c2d.beginPath();
+    c2d.roundRect(x, y, w, h, Math.min(r, h / 2, w / 2));
+    c2d.fill();
+  } else {
+    c2d.fillRect(x, y, w, h);
+  }
+}
+
+function drawScope(){
+  if (!scopeW) return;
+  c2d.setTransform(dpr, 0, 0, dpr, 0, 0);
+  c2d.clearRect(0, 0, scopeW, scopeH);
+
+  /* 网格 */
+  c2d.strokeStyle = 'rgba(255,255,255,.045)';
+  c2d.lineWidth = 1;
+  for (let i = 1; i < 4; i++){
+    const y = Math.round(scopeH * i / 4) + 0.5;
+    c2d.beginPath(); c2d.moveTo(0, y); c2d.lineTo(scopeW, y); c2d.stroke();
+  }
+
+  const an = A.an;
+  if (an && A.freq) an.getByteFrequencyData(A.freq);
+
+  const binHz = (A.ctx ? A.ctx.sampleRate : 48000) / 2 / (an ? an.frequencyBinCount : 1024);
+  const f0 = 40, f1 = 16000, ratio = f1 / f0;
+  const gap = bars > 44 ? 2 : 3;
+  const bw = Math.max(2, (scopeW - gap * (bars - 1)) / bars);
+  const maxH = scopeH - 4;
+
+  for (let i = 0; i < bars; i++){
+    let v = 0;
+    if (an && A.freq){
+      const a = f0 * Math.pow(ratio, i / bars);
+      const b = f0 * Math.pow(ratio, (i + 1) / bars);
+      let lo = Math.floor(a / binHz);
+      let hi = Math.max(lo, Math.floor(b / binHz));
+      if (lo < 0) lo = 0;
+      if (hi >= A.freq.length) hi = A.freq.length - 1;
+      let sum = 0, n = 0;
+      for (let k = lo; k <= hi; k++){ sum += A.freq[k]; n++; }
+      v = n ? (sum / n) / 255 : 0;
+    }
+    v = Math.pow(v, 1.25);
+    if (v > peaks[i]) peaks[i] = v;
+    else peaks[i] = Math.max(0, peaks[i] - 0.014);
+
+    const x = i * (bw + gap);
+    const h = v * maxH;
+    if (grad) c2d.fillStyle = grad;
+    else c2d.fillStyle = 'rgba(255,170,100,.9)';
+    c2d.globalAlpha = 0.95;
+    roundedBar(x, scopeH - h, bw, h, 2.5);
+
+    if (peaks[i] > 0.02){
+      c2d.globalAlpha = 0.55;
+      c2d.fillStyle = 'rgba(255,238,220,.95)';
+      c2d.fillRect(x, scopeH - peaks[i] * maxH - 2.5, bw, 1.6);
+    }
+  }
+  c2d.globalAlpha = 1;
+
+  /* 底线 */
+  c2d.fillStyle = 'rgba(255,178,102,.22)';
+  c2d.fillRect(0, scopeH - 1, scopeW, 1);
+}
+
+/* ============================================================
+   11. 主循环
+   ============================================================ */
+let lastT = 0, recAngle = 0, recSpeed = 0, lastSec = -1;
+
+function frame(t){
+  const dt = Math.min(0.05, lastT ? (t - lastT) / 1000 : 0.016);
+  lastT = t;
+
+  /* 唱片转速：带惯性 */
+  const target = state.playing ? state.rpm * 6 : 0;
+  const k = 1 - Math.pow(0.06, dt);
+  recSpeed += (target - recSpeed) * k;
+  if (Math.abs(recSpeed) < 0.05 && target === 0) recSpeed = 0;
+  recAngle = (recAngle + recSpeed * dt) % 360;
+  recordEl.style.transform = 'rotate(' + recAngle.toFixed(2) + 'deg)';
+
+  /* 唱臂：缓动到目标角度 */
+  const ak = 1 - Math.pow(0.02, dt);
+  armAngle += (armTarget - armAngle) * ak;
+  if (Math.abs(armTarget - armAngle) < 0.05) armAngle = armTarget;
+  tonearmEl.style.setProperty('--arm', armAngle.toFixed(2) + 'deg');
+  if (state.playing && state.lift && !armDrag && Math.abs(armAngle - armTarget) < 0.9){
+    state.lift = false;
+    updateLift();
+  }
+
+  drawScope();
+  refreshTime(false);
+
+  /* 自动续曲 */
+  if (eng.playing && nowElapsed() >= TRACKS[eng.index].duration){
+    stepTrack(1);
+  }
+
+  requestAnimationFrame(frame);
+}
+
+function refreshTime(force){
+  const tr = TRACKS[state.index];
+  const e = Math.min(nowElapsed(), tr.duration);
+  const sec = Math.floor(e);
+  if (force || sec !== lastSec){
+    lastSec = sec;
+    npElapsed.textContent = fmt(e);
+  }
+  const p = clamp(e / tr.duration, 0, 1);
+  npFill.style.transform = 'scaleX(' + p.toFixed(4) + ')';
+}
+
+/* ============================================================
+   12. 曲目列表
+   ============================================================ */
+function buildTracks(){
+  TRACKS.forEach(function(tr, i){
+    const li = document.createElement('li');
+    li.className = 'track';
+    if (i === state.index) li.classList.add('is-active');
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'track__btn';
+    btn.setAttribute('aria-label', '播放第 ' + (i + 1) + ' 轨：' + tr.title + ' — ' + tr.artist);
+    btn.addEventListener('click', function(){
+      if (i === state.index && eng.playing) pausePlay();
+      else selectTrack(i);
+    });
+
+    const slot = document.createElement('span');
+    slot.className = 'track__slot';
+    const idx = document.createElement('span');
+    idx.className = 'track__idx';
+    idx.textContent = String(i + 1).padStart(2, '0');
+    const eq = document.createElement('span');
+    eq.className = 'track__eq';
+    eq.setAttribute('aria-hidden', 'true');
+    for (let k = 0; k < 4; k++) eq.appendChild(document.createElement('i'));
+    slot.appendChild(idx); slot.appendChild(eq);
+
+    const main = document.createElement('span');
+    main.className = 'track__main';
+    const ti = document.createElement('span');
+    ti.className = 'track__title';
+    ti.textContent = tr.title;
+    const ar = document.createElement('span');
+    ar.className = 'track__artist';
+    ar.textContent = tr.artist + ' · ' + tr.cn;
+    main.appendChild(ti); main.appendChild(ar);
+
+    const dur = document.createElement('span');
+    dur.className = 'track__dur';
+    dur.textContent = fmt(tr.duration);
+
+    btn.appendChild(slot); btn.appendChild(main); btn.appendChild(dur);
+    li.appendChild(btn);
+    tracksEl.appendChild(li);
+  });
+  trackCount.textContent = TRACKS.length + ' TRACKS';
+}
+
+/* ============================================================
+   13. 唱臂拖拽
+   ============================================================ */
+let armDrag = null;
+
+function localPoint(e){
+  const dr = deck.getBoundingClientRect();
+  return { x: e.clientX - dr.left, y: e.clientY - dr.top };
+}
+function pointerAngle(p){
+  let a = Math.atan2(p.y - geo.py, p.x - geo.px) * 180 / Math.PI;
+  if (a < 0) a += 360;
+  return a;
+}
+
+tonearmEl.addEventListener('pointerdown', function(e){
+  if (!geo.ok) return;
+  if (e.button !== undefined && e.button !== 0) return;
+  armDrag = { x: e.clientX, y: e.clientY, moved: false, wasLift: state.lift };
+  try { tonearmEl.setPointerCapture(e.pointerId); } catch(err){ /* ignore */ }
+  tonearmEl.classList.add('is-drag');
+  state.lift = true; updateLift();
+  e.preventDefault();
+});
+
+tonearmEl.addEventListener('pointermove', function(e){
+  if (!armDrag) return;
+  if (Math.hypot(e.clientX - armDrag.x, e.clientY - armDrag.y) > 3) armDrag.moved = true;
+  const a = pointerAngle(localPoint(e));
+  const aMin = angleForRadius(trackRadius(TRACKS.length - 1));
+  const aMax = angleForRadius(geo.R * 1.17);
+  armAngle = armTarget = clamp(a, aMin, aMax);
+  const r = radiusForAngle(armAngle);
+  const idx = nearestTrack(r);
+  if (idx !== cueIndex){
+    cueIndex = idx;
+    Array.prototype.forEach.call(tracksEl.children, function(li, i){
+      li.classList.toggle('is-cue', i === idx);
+    });
+  }
+});
+
+function endArmDrag(){
+  if (!armDrag) return;
+  const moved = armDrag.moved;
+  const wasLift = armDrag.wasLift;
+  armDrag = null;
+  tonearmEl.classList.remove('is-drag');
+  Array.prototype.forEach.call(tracksEl.children, function(li){
+    li.classList.remove('is-cue');
+  });
+  const idx = cueIndex;
+  cueIndex = -1;
+  if (!moved){
+    state.lift = wasLift;   /* 单击不算抬臂：还原后再切换 */
+    toggleArm();
+    return;
+  }
+  if (idx >= 0){
+    selectTrack(idx);
+  } else {
+    state.lift = true; updateLift();
+    state.parked = true;
+    armTarget = parkAngle();
+    pausePlay();
+  }
+}
+tonearmEl.addEventListener('pointerup', endArmDrag);
+tonearmEl.addEventListener('pointercancel', endArmDrag);
+
+tonearmEl.addEventListener('keydown', function(e){
+  if (e.key === 'ArrowLeft' || e.key === 'ArrowDown'){
+    selectTrack((state.index - 1 + TRACKS.length) % TRACKS.length);
+    e.preventDefault();
+  } else if (e.key === 'ArrowRight' || e.key === 'ArrowUp'){
+    selectTrack((state.index + 1) % TRACKS.length);
+    e.preventDefault();
+  } else if (e.key === 'Enter' || e.key === ' '){
+    toggleArm();
+    e.preventDefault();
+  }
+});
+
+/* ============================================================
+   14. 事件绑定与启动
+   ============================================================ */
+btnPlay.addEventListener('click', togglePlay);
+btnStart.addEventListener('click', togglePlay);
+btnArm.addEventListener('click', toggleArm);
+btnPrev.addEventListener('click', function(){ stepTrack(-1); });
+btnNext.addEventListener('click', function(){ stepTrack(1); });
+btn33.addEventListener('click', function(){ setRpm(33.3333); });
+btn45.addEventListener('click', function(){ setRpm(45); });
+
+document.addEventListener('keydown', function(e){
+  if (e.defaultPrevented) return;
+  const tag = (e.target && e.target.tagName) || '';
+  if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+  if (e.code === 'Space' && !(e.target instanceof HTMLElement && e.target.closest('button'))){
+    e.preventDefault();
+    togglePlay();
+  }
+});
+
+const ro = ('ResizeObserver' in window) ? new ResizeObserver(function(){
+  measure();
+  sizeScope();
+}) : null;
+if (ro) ro.observe(deck);
+window.addEventListener('resize', function(){ measure(); sizeScope(); });
+
+function boot(){
+  applyVol();
+  buildTracks();
+  updateNow();
+  syncUI();
+  refreshTime(true);
+  measure();
+  sizeScope();
+  armAngle = armTarget = parkAngle();
+  state.parked = true;
+  tonearmEl.style.setProperty('--arm', armAngle.toFixed(2) + 'deg');
+  window.setInterval(tick, 25);
+  requestAnimationFrame(frame);
+}
+
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+else boot();
+})();
+</script>
+</body>
+</html>
