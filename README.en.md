@@ -6,7 +6,7 @@
 
 **Visual memory for AI coding agents.**<br>
 When your agent builds a page, draws an illustration or lays out a 3D scene, it can ask VisualOcean about colors, lighting and placement.<br>
-Build a memory from your own images or start with the [ready-made B1 bundle](https://github.com/santzhm186/visualocean-community/releases/tag/v6.2.2).
+Build a memory from your own images or install any of the [16 official V6.2 character bundles](docs/CHARACTERS.md) ([Releases](https://github.com/santzhm186/visualocean-community/releases/tag/v6.2.3)).
 
 [简体中文](README.md) · [See the pelican](#pelican) · [DSH 0.3 vinyl A/B](examples/dsh_vinyl_ab/) · [Compare results](https://hncszqt.art/#compare) · [Blind test](https://hncszqt.art/#blind) · [YouTube](https://www.youtube.com/watch?v=4DX3KUbpEUU) · [Bilibili](https://www.bilibili.com/video/BV1DZCCzeEhq/) · [Quickstart](#quickstart)
 
@@ -95,11 +95,11 @@ Recall can also be wrong. In a B1 run, `streetlamp` returned `streetlight`, but 
 
 **Just curious?** [Choose a task and a model](https://hncszqt.art/#compare) in your browser. No installation required.
 
-**Want your own agent to use it?** Start with the ready-made B1 bundle. You can query it on CPU without training anything. B1 is the only bundle in v6.2.2. The [sixteen profiles](https://hncszqt.art/#characters) are from earlier experiments. [See the roadmap](ROADMAP.md).
+**Want your own agent to use it?** As of `v6.2.3`, all **16 initial character bundles (`B1`–`B8`, `G1`–`G8`)** are available in the pickle-free pure-data format and run on CPU without training. Start with B1 by default, or install any bundle via `--character` / `--all`. [Compare all 16 bundles & input provenance](docs/CHARACTERS.md) · [Roadmap](ROADMAP.md).
 
 | What you want to do | What you need |
 |---|---|
-| Query colors, materials and placement from text | The **78.38 MiB** B1 archive and a separate **~1.5 GB** SigLIP2 encoder, downloaded on first use, plus PyTorch and the Python dependencies |
+| Query colors, materials and placement from text | Any **~78–80 MiB** bundle archive and a separate **~1.5 GB** SigLIP2 encoder, downloaded on first use, plus PyTorch and the Python dependencies |
 | Review a rendered screenshot | DINOv2 and Depth Anything V2 in addition to the above |
 | Train or extend a bundle with your images | Extra image processing models and dependencies. A GPU is recommended |
 
@@ -154,7 +154,8 @@ In the examples below, `python` means the interpreter in your virtual environmen
 <details>
 <summary>Manual download, offline use and upgrading</summary>
 
-- If the download fails, save [B1_V6.2.zip from v6.2.2](https://github.com/santzhm186/visualocean-community/releases/download/v6.2.2/B1_V6.2.zip) intact. Run `python -m v6.install_bundle --archive B1_V6.2.zip`. The installer verifies SHA-256 before extraction and will not overwrite an existing directory. [Checksums](https://github.com/santzhm186/visualocean-community/releases/download/v6.2.2/SHA256SUMS.txt)
+- List all 16 official bundles with `python -m v6.install_bundle --list`, install any character with `python -m v6.install_bundle --character B2` (or `G6_V6.2`), or install all 16 with `python -m v6.install_bundle --all`. See [docs/CHARACTERS.md](docs/CHARACTERS.md).
+- If automatic downloads fail, save archives intact from [v6.2.2](https://github.com/santzhm186/visualocean-community/releases/tag/v6.2.2) (`B1_V6.2.zip`) or [v6.2.3](https://github.com/santzhm186/visualocean-community/releases/tag/v6.2.3) (`B2_V6.2.zip`–`G8_V6.2.zip`) and run `python -m v6.install_bundle --character B2 --archive B2_V6.2.zip` (or `--all --archive-dir <dir>`). The installer verifies source-pinned SHA-256 digests before extraction and will not overwrite an existing directory.
 - A source checkout reads `characters_v6/`. After `python -m pip install .`, running outside the checkout defaults to `~/.visualocean/characters_v6`. Set `VISUALOCEAN_CHARS_V6_DIR` to share a directory containing your bundles.
 - After caching the models, set `HF_HUB_OFFLINE=1` and `TRANSFORMERS_OFFLINE=1` for offline text queries. Use `HF_HUB_CACHE` to select a cache. Screenshot review and training require their own model downloads.
 - The v6.2.2 bundle uses `safetensors` and compressed JSON. The same filename from v6.2.1 is incompatible. Keep your original and install the current B1 in a fresh directory. For your own **trusted** legacy bundles only, use `python -m v6.convert_bundle OLD_DIR --out-dir NEW_DIR --allow-legacy-pickle`. [Security notes](SECURITY.md)
@@ -235,6 +236,6 @@ Use `lived_reality` for photographs and `game_virtual` for synthetic scenes. Onl
 
 [Share your prompt and both results in Discussions](https://github.com/santzhm186/visualocean-community/discussions). I am particularly interested in **one suggestion you chose to ignore and why**.
 
-[Roadmap](ROADMAP.md) · [Architecture](V6_ARCHITECTURE_BLUEPRINT.md) · [Contributing](CONTRIBUTING.md) · [Changes](CHANGELOG.md) · [Third-party notices](THIRD_PARTY_NOTICES.md)
+[16 Character Bundles](docs/CHARACTERS.md) · [Roadmap](ROADMAP.md) · [Architecture](V6_ARCHITECTURE_BLUEPRINT.md) · [Contributing](CONTRIBUTING.md) · [Changes](CHANGELOG.md) · [Third-party notices](THIRD_PARTY_NOTICES.md)
 
-The code, B1 bundle and comparison images are distributed under [Apache-2.0](LICENSE) except where a component specifies otherwise. Source media and separately downloaded models retain their own terms.
+The code, 16 official character bundles and comparison images are distributed under [Apache-2.0](LICENSE) except where a component specifies otherwise. Source media and separately downloaded models retain their own terms.

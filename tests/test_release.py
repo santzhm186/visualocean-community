@@ -22,6 +22,49 @@ def test_release_resources():
     assert (root / "phase4/vendor/three.min.js").stat().st_size > 100000
     assert "Permission is hereby granted" in inline_three_source()
     assert (root / "v6/ui/visualocean_app.html").stat().st_size > 10000
+    assert (root / "docs/CHARACTERS.md").stat().st_size > 3000
+    for short_id in [f"B{i}" for i in range(1, 9)] + [f"G{i}" for i in range(1, 9)]:
+        assert (root / "docs" / f"{short_id}.md").stat().st_size > 1000
+
+
+def test_16_bundle_registry_and_resolution():
+    expected_chars = [f"B{i}_V6.2" for i in range(1, 9)] + [f"G{i}_V6.2" for i in range(1, 9)]
+    assert list(installer.BUNDLES.keys()) == expected_chars
+    assert installer.BUNDLES["B1_V6.2"]["release_tag"] == "v6.2.2"
+    assert installer.BUNDLES["B1_V6.2"]["sha256"] == "094d9bcd053dbc63d61ef865d65a7df336cc6a8b462cd8917018636283415d1e"
+    seen_hashes = set()
+    for cid, spec in installer.BUNDLES.items():
+        sha = spec["sha256"]
+        assert len(sha) == 64 and all(c in "0123456789abcdef" for c in sha)
+        assert sha not in seen_hashes, f"Duplicate SHA-256 across bundles: {cid}"
+        seen_hashes.add(sha)
+        assert spec["doc_file"] in spec["files"]
+        assert f"/{spec['release_tag']}/{cid}.zip" in spec["url"]
+    assert installer.resolve_character_name(None) == "B1_V6.2"
+    assert installer.resolve_character_name("b2") == "B2_V6.2"
+    assert installer.resolve_character_name("g8_v6.2") == "G8_V6.2"
+    with pytest.raises(ValueError, match="Unknown official character"):
+        installer.resolve_character_name("Z9")
+
+
+def test_install_non_default_character_and_list(tmp_path, monkeypatch):
+    spec = dict(installer.BUNDLES["G6_V6.2"])
+    buf = io.BytesIO()
+    with ZipFile(buf, "w") as z:
+        for name in spec["files"]:
+            z.writestr(f"G6_V6.2/{name}", json.dumps({"char_id": "G6_V6.2"}))
+    data = buf.getvalue()
+    spec["sha256"] = hashlib.sha256(data).hexdigest()
+    monkeypatch.setitem(installer.BUNDLES, "G6_V6.2", spec)
+    local_zip = tmp_path / "G6_V6.2.zip"
+    local_zip.write_bytes(data)
+
+    out_root = tmp_path / "chars"
+    assert "G6_V6.2" in installer.format_bundle_table(out_root)
+    installed_path = installer.install(archive=local_zip, root=out_root, character="g6")
+    assert installed_path == out_root / "G6_V6.2"
+    assert sorted(p.name for p in installed_path.iterdir()) == sorted(spec["files"])
+    assert "[installed]" in installer.format_bundle_table(out_root)
 
 
 def test_corrupt_archive(tmp_path, monkeypatch):

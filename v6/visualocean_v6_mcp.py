@@ -80,7 +80,7 @@ from v6.security import (
     validate_write_html_path,
 )
 
-SERVER_VERSION = "6.2.2"
+SERVER_VERSION = "6.2.3"
 APP_URI = "ui://visualocean/app.html"
 _BUNDLE_FILES = SAFE_BUNDLE_FILES
 _MANIFESTS = ("v6_manifest.json", "manifest_v6.json")
@@ -948,7 +948,7 @@ TOOL_SCHEMAS: list[dict[str, Any]] = [
     {
         "name": "vo_v6_open_console",
         "title": "忆海 · VisualOcean",
-        "description": "Open the interactive VisualOcean V6.2.2 sidebar console with live thinking graph, one-click CPU service toggle, character bundle selector, and 0–100% interference rheostat.",
+        "description": "Open the interactive VisualOcean V6.2.3 sidebar console with live thinking graph, one-click CPU service toggle, character bundle selector, and 0–100% interference rheostat.",
         "inputSchema": {
             "type": "object",
             "properties": {

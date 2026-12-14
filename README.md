@@ -6,7 +6,7 @@
 
 **给写代码的 AI 一份视觉记忆。**<br>
 做网页、画插画、搭 3D 场景时，AI 可以向忆海查询配色、布光和物体摆放的建议。<br>
-你可以用自己的图片培养一份记忆，也可以直接用[现成的 B1 角色包](https://github.com/santzhm186/visualocean-community/releases/tag/v6.2.2)。
+你可以用自己的图片培养一份记忆，也可以直接安装[全部 16 个官方 V6.2 角色包](docs/CHARACTERS.md)（[Releases](https://github.com/santzhm186/visualocean-community/releases/tag/v6.2.3)）。
 
 Visual memory for AI coding agents. **[Read in English](README.en.md)**
 
@@ -97,11 +97,11 @@ Visual memory for AI coding agents. **[Read in English](README.en.md)**
 
 **想先看看差别**，打开[在线对照](https://hncszqt.art/#compare)，选一个题目，再切换模型。无需安装。
 
-**想在自己的电脑上用**，先试 B1「山野逐风」。查询记忆只用 CPU，不用自己训练。当前版本 v6.2.2 只提供这一份角色包，网站上的十六个角色来自早期实验。[其他角色的进展](ROADMAP.md)
+**想在自己的电脑上用**，v6.2.3 已提供全部 **16 个初始角色包（`B1`–`B8`、`G1`–`G8`）**，均采用零 `pickle` 纯数据格式，查询记忆只用 CPU，不用自己训练。默认先装 B1「山野逐风」，也可用 `--character` 或 `--all` 安装其他角色。[查看 16 角色对照与素材构成](docs/CHARACTERS.md) · [路线图](ROADMAP.md)
 
 | 你想做什么 | 需要准备什么 |
 |---|---|
-| 用文字查询配色、材质和位置 | B1 压缩包约 **78.38 MiB**。首次查询会按需下载约 **1.5 GB** 的 SigLIP2 编码器，另需 PyTorch 等依赖 |
+| 用文字查询配色、材质和位置 | 每个角色包约 **78–80 MiB**。首次查询会按需下载约 **1.5 GB** 的 SigLIP2 编码器，另需 PyTorch 等依赖 |
 | 检查生成的截图 | 还会用到 DINOv2 和 Depth Anything V2 |
 | 用自己的图训练或喂养 | 另装图像解析依赖和模型，建议使用 GPU |
 
@@ -156,7 +156,8 @@ const poleMaterial = new THREE.MeshStandardMaterial({
 <details>
 <summary>手动下载、离线使用和旧版本升级</summary>
 
-- 自动下载失败时，手动下载 [v6.2.2 的 B1_V6.2.zip](https://github.com/santzhm186/visualocean-community/releases/download/v6.2.2/B1_V6.2.zip)，保持压缩包原样，运行 `python -m v6.install_bundle --archive B1_V6.2.zip`。安装器在解压前检查 SHA-256，不会覆盖已有目录。[校验清单](https://github.com/santzhm186/visualocean-community/releases/download/v6.2.2/SHA256SUMS.txt)
+- 查看全部 16 个官方角色包：`python -m v6.install_bundle --list`；安装指定角色：`python -m v6.install_bundle --character B2`（或 `G6_V6.2`）；一键安装全部 16 包：`python -m v6.install_bundle --all`。详见 [16 角色包对照](docs/CHARACTERS.md)。
+- 自动下载失败时，可从 [v6.2.2](https://github.com/santzhm186/visualocean-community/releases/tag/v6.2.2)（`B1_V6.2.zip`）或 [v6.2.3](https://github.com/santzhm186/visualocean-community/releases/tag/v6.2.3)（`B2_V6.2.zip`–`G8_V6.2.zip`）手动下载压缩包并保持原样，运行 `python -m v6.install_bundle --character B2 --archive B2_V6.2.zip`（或 `--all --archive-dir <目录>`）。安装器在解压前严格核对源码锚定的 SHA-256，且不会覆盖已有目录。
 - 源码版默认读取 `characters_v6/`。如果用 `python -m pip install .` 安装到环境中，在源码目录外运行时默认读取 `~/.visualocean/characters_v6`。可用 `VISUALOCEAN_CHARS_V6_DIR` 指向同一个角色包父目录。
 - 模型缓存完成后，设置 `HF_HUB_OFFLINE=1` 和 `TRANSFORMERS_OFFLINE=1` 即可离线进行文本查询。用 `HF_HUB_CACHE` 指定已有缓存。截图反思和训练需要单独缓存相关模型。
 - v6.2.2 的角色包使用 `safetensors` 和压缩 JSON。v6.2.1 的同名 ZIP 不兼容。官方 B1 可以保留旧包后另选目录重装。只有对自己信任的旧自训包，才使用 `python -m v6.convert_bundle OLD_DIR --out-dir NEW_DIR --allow-legacy-pickle`。[安全说明](SECURITY.md)
@@ -237,6 +238,6 @@ python -m v6.train_cli train --images-dir ./my_corpus --out-name MyChar --cold-r
 
 欢迎在 [Discussions](https://github.com/santzhm186/visualocean-community/discussions) 分享自己的题目和前后对照图。尤其想知道，**哪一条建议你最后没有用？**
 
-[路线图](ROADMAP.md) · [架构](V6_ARCHITECTURE_BLUEPRINT.md) · [贡献指南](CONTRIBUTING.md) · [更新记录](CHANGELOG.md) · [第三方声明](THIRD_PARTY_NOTICES.md)
+[16 角色包对照](docs/CHARACTERS.md) · [路线图](ROADMAP.md) · [架构](V6_ARCHITECTURE_BLUEPRINT.md) · [贡献指南](CONTRIBUTING.md) · [更新记录](CHANGELOG.md) · [第三方声明](THIRD_PARTY_NOTICES.md)
 
-除另行标明的组件外，项目代码、B1 和对比图按 [Apache-2.0](LICENSE) 分发。原始素材和另行下载的模型各有自己的使用条款。
+除另行标明的组件外，项目代码、官方 16 个初始角色包和对比图按 [Apache-2.0](LICENSE) 分发。原始素材和另行下载的模型各有自己的使用条款。

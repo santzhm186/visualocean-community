@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "visualocean"
-version = "6.2.2"
+version = "6.2.3"
 description = "VisualOcean (忆海) V6.2 — Zero-Image, Pure-CPU Living 3D/2D Visual Memory Ocean & MCP/MCP-App Server for AI Agents"
 readme = "README.md"
 license = "Apache-2.0"

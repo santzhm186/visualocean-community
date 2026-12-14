@@ -1,5 +1,25 @@
 # Changelog
 
+## 6.2.3 · 2026-12-14
+
+- Upgraded all remaining 15 initial character profiles (`B2`–`B8`, `G1`–`G8`)
+  to V6 via lossless 5-level developmental tree checkpointing (`ROOT_COLD` →
+  `M_TRUNK`/`F_TRUNK` → Stage-8/9 branches → 120-month leaves) and delivered
+  all 16 initial bundles (`B1_V6.2`–`B8_V6.2`, `G1_V6.2`–`G8_V6.2`) in the
+  100% pickle-free pure-data format (`v6_safetensors_v1`, `< 100 MB` each,
+  100% L1/L2 L3 cold-pool retention, zero L2/L3 dream pollution).
+- Preserved the official `B1_V6.2` release archive and SHA-256 from `v6.2.2`
+  byte-for-byte unchanged.
+- Upgraded `python -m v6.install_bundle` (`visualocean-install-bundle`) with a
+  source-pinned 16-bundle SHA-256 registry and `--list`, `--character <ID>`,
+  `--all`, `--archive-dir`, and `--root` options while remaining 100% backward
+  compatible with default `B1_V6.2` installs.
+- Added [docs/CHARACTERS.md](docs/CHARACTERS.md) with bilingual aggregate
+  training-medium and source-group provenance comparisons across all 16
+  bundles, plus individual data cards (`docs/B2.md`–`docs/G8.md`).
+- Expanded `tests/test_release.py` to cover the 16-bundle installer registry,
+  shorthand resolution, multi-bundle installation, and documentation cards.
+
 ## 6.2.2 · 2026-12-13
 
 - Updated the DeepSeek Harness plugin (`dsh-visual-ocean@6.2.2`) for DSH `0.2.2+`

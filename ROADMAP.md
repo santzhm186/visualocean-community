@@ -2,7 +2,7 @@
 
 [English](#english) · [简体中文](#简体中文)
 
-This roadmap covers releases through `v6.2.2` and plans for `v6.2.3` and beyond. Priorities may shift based on community testing and issue reports. No fixed release dates are promised.
+This roadmap covers releases through `v6.2.3` and plans beyond. Priorities may shift based on community testing and issue reports. No fixed release dates are promised.
 
 ---
 
@@ -28,34 +28,33 @@ This roadmap covers releases through `v6.2.2` and plans for `v6.2.3` and beyond.
    - Update deprecated `dtype` loading arguments for `transformers` / `diffusers` forward compatibility and prepare compatibility fixes for ingestion/inference models.
    - Include updated DeepSeek Harness (`dsh-visual-ocean`) plugin integration and early community fixes.
 
-### Upcoming Release · `v6.2.3` (Complete 16 Initial Bundles · Upgrading & Final Testing)
+### Released · [`v6.2.3`](https://github.com/santzhm186/visualocean-community/releases/tag/v6.2.3) (Complete 16 Initial Bundles & Provenance Comparison)
 
 1. **Complete 16 initial character bundles (`B1`–`B8`, `G1`–`G8`)**
-   - Upgrade the remaining 15 initial profiles (`B2`–`B8`, `G1`–`G8`) to V6 and deliver the full set of 16 initial bundles in the pickle-free `safetensors` format, with source-pinned SHA-256 checksums.
-   - All 16 initial bundles are currently undergoing upgrade and final testing before publication.
+   - Upgraded the remaining 15 initial profiles (`B2`–`B8`, `G1`–`G8`) to V6 and delivered the full set of 16 initial bundles in the pickle-free `v6_safetensors_v1` format (`< 100 MB` each, 100% L3 retention), with all 16 SHA-256 checksums source-pinned in `v6/install_bundle.py` (`--list`, `--character`, `--all`). `B1_V6.2` remains unchanged from `v6.2.2`.
 2. **High-level training image category comparison**
-   - Publish an overview comparing the approximate training image category / medium mix across the 16 initial bundles (in the same aggregate provenance style as [docs/B1.md](docs/B1.md), without distributing raw source images).
+   - Published [docs/CHARACTERS.md](docs/CHARACTERS.md) comparing aggregate training medium mix, source groups, entity/spatial counts, and optical PBR baselines across all 16 initial bundles, alongside individual data cards ([docs/B1.md](docs/B1.md)–[docs/G8.md](docs/G8.md)) without redistributing raw source images.
 
 #### The 16 initial profiles
 
 | ID | Name | Theme | Status |
 |---|---|---|---|
-| `B1` | Mountain Wind | Clouds, ridgelines and open horizons | Released in `v6.2.1` · pickle-free re-pack in `v6.2.2` |
-| `B2` | Campfire | Camping, insects and forest life | Upgrading & final testing (`v6.2.3`) |
-| `B3` | Clockwork | Bikes, watches and mechanical models | Upgrading & final testing (`v6.2.3`) |
-| `B4` | Street Motion | Street courts, skating and underpasses | Upgrading & final testing (`v6.2.3`) |
-| `B5` | Old Courtyards | Museums, architecture and antique catalogues | Upgrading & final testing (`v6.2.3`) |
-| `B6` | Star Machines | Spaceflight documentaries and machines | Upgrading & final testing (`v6.2.3`) |
-| `B7` | Sword Tales | Myths, imaginary maps and adventure | Upgrading & final testing (`v6.2.3`) |
-| `B8` | Midnight Sky | Constellations, lunar eclipses and mysteries | Upgrading & final testing (`v6.2.3`) |
-| `G1` | Greenhouse | Greenhouses, specimens and botanical detail | Upgrading & final testing (`v6.2.3`) |
-| `G2` | Coast Road | Lighthouses, coastlines and road trips | Upgrading & final testing (`v6.2.3`) |
-| `G3` | Market Days | Kitchens, baking and handmade pottery | Upgrading & final testing (`v6.2.3`) |
-| `G4` | Modern Gallery | Origami, architecture and shop windows | Upgrading & final testing (`v6.2.3`) |
-| `G5` | Picture Books | Picture books, folk tales and collage | Upgrading & final testing (`v6.2.3`) |
-| `G6` | Rain Garden | Courtyards, roof tiles and rainy ponds | Upgrading & final testing (`v6.2.3`) |
-| `G7` | Stage Lights | Theatre, music and stage lighting | Upgrading & final testing (`v6.2.3`) |
-| `G8` | Dusk Cinema | Film, prisms and reflected neon | Upgrading & final testing (`v6.2.3`) |
+| `B1` | Mountain Wind | Clouds, ridgelines and open horizons | Released in `v6.2.1` · pickle-free re-pack in `v6.2.2` (unchanged) |
+| `B2` | Campfire | Camping, insects and forest life | Released in `v6.2.3` (`B2_V6.2`) |
+| `B3` | Clockwork | Bikes, watches and mechanical models | Released in `v6.2.3` (`B3_V6.2`) |
+| `B4` | Street Motion | Street courts, skating and underpasses | Released in `v6.2.3` (`B4_V6.2`) |
+| `B5` | Old Courtyards | Museums, architecture and antique catalogues | Released in `v6.2.3` (`B5_V6.2`) |
+| `B6` | Star Machines | Spaceflight documentaries and machines | Released in `v6.2.3` (`B6_V6.2`) |
+| `B7` | Sword Tales | Myths, imaginary maps and adventure | Released in `v6.2.3` (`B7_V6.2`) |
+| `B8` | Midnight Sky | Constellations, lunar eclipses and mysteries | Released in `v6.2.3` (`B8_V6.2`) |
+| `G1` | Greenhouse | Greenhouses, specimens and botanical detail | Released in `v6.2.3` (`G1_V6.2`) |
+| `G2` | Coast Road | Lighthouses, coastlines and road trips | Released in `v6.2.3` (`G2_V6.2`) |
+| `G3` | Market Days | Kitchens, baking and handmade pottery | Released in `v6.2.3` (`G3_V6.2`) |
+| `G4` | Modern Gallery | Origami, architecture and shop windows | Released in `v6.2.3` (`G4_V6.2`) |
+| `G5` | Picture Books | Picture books, folk tales and collage | Released in `v6.2.3` (`G5_V6.2`) |
+| `G6` | Rain Garden | Courtyards, roof tiles and rainy ponds | Released in `v6.2.3` (`G6_V6.2`) |
+| `G7` | Stage Lights | Theatre, music and stage lighting | Released in `v6.2.3` (`G7_V6.2`) |
+| `G8` | Dusk Cinema | Film, prisms and reflected neon | Released in `v6.2.3` (`G8_V6.2`) |
 
 ### Following Milestone · New Character Bundle
 
@@ -71,7 +70,7 @@ This roadmap covers releases through `v6.2.2` and plans for `v6.2.3` and beyond.
 
 ## 简体中文
 
-本路线图列出截至 `v6.2.2` 已发布的功能、`v6.2.3` 的计划和后续方向。具体优先级会随社区实测反馈调整，不预设固定发布日期。
+本路线图列出截至 `v6.2.3` 已完成交付的功能和后续方向。具体优先级会随社区实测反馈调整，不预设固定发布日期。
 
 ### 已发布 · `v6.2.1`
 
@@ -92,34 +91,33 @@ This roadmap covers releases through `v6.2.2` and plans for `v6.2.3` and beyond.
    - 适配 `transformers` / `diffusers` 的 `dtype` 传参，显式禁用 `trust_remote_code` 并支持固定 Hugging Face 模型 `revision`。
    - 同步合入 DeepSeek Harness（`dsh-visual-ocean`）插件更新与首批社区试跑修复。
 
-### 后续版本 · `v6.2.3`（完整 16 个初始角色包 · 升级与最后测试中）
+### 已发布 · [`v6.2.3`](https://github.com/santzhm186/visualocean-community/releases/tag/v6.2.3)（完整 16 个初始角色包交付与数据对照）
 
 1. **完整 16 个初始角色包交付（`B1`–`B8`、`G1`–`G8`）**
-   - 将其余 15 个初始角色包升级至 V6 并统一采用无 `pickle` 纯数据格式交付，全部 16 个角色包的 SHA-256 均锚定进源码。
-   - **当前 16 个初始角色包正处于升级与最后测试阶段**，完成验收后随 `v6.2.3` 统一发布。
+   - 已将其余 15 个初始角色包（`B2`–`B8`、`G1`–`G8`）全面升级至 V6 并统一采用无 `pickle` 纯数据格式（`v6_safetensors_v1`，单包 `< 100 MB`，L3 保留率 100%）交付，全部 16 个角色包的 SHA-256 均锚定进 `v6/install_bundle.py`（支持 `--list` / `--character` / `--all`）。`B1_V6.2` 保持 `v6.2.2` 归档与校验和不动。
 2. **大致训练图片分类对照**
-   - 配套发布 16 个初始角色包的训练图片大致分类/媒介构成对照，帮助用户了解不同成长路线的视觉输入差异（延续 [docs/B1.md](docs/B1.md) 的聚合口径，不分发原始素材）。
+   - 已发布 [docs/CHARACTERS.md](docs/CHARACTERS.md) 对比全部 16 个初始角色包的训练图片媒介构成、来源组分布、实体/空间规模与光学 PBR 基线，并配套提供各角色独立数据卡（[docs/B1.md](docs/B1.md)–[docs/G8.md](docs/G8.md)，不分发原始素材）。
 
 #### 16 个初始角色包一览
 
 | 编号 | 角色名 | 成长主题 | 当前状态 |
 |---|---|---|---|
-| `B1` | 山野逐风 | 云层、山脊与开阔的视野 | `v6.2.1` 已发布 · `v6.2.2` 纯数据重打包 |
-| `B2` | 营火探险 | 野营、昆虫与森林生态 | 升级与最后测试中（`v6.2.3`） |
-| `B3` | 拆装机械 | 拆修自行车、钟表与机械模型 | 升级与最后测试中（`v6.2.3`） |
-| `B4` | 街头穿行 | 街头球场、滑板与桥下的身影 | 升级与最后测试中（`v6.2.3`） |
-| `B5` | 古建寻幽 | 博物馆、古建与旧物图录 | 升级与最后测试中（`v6.2.3`） |
-| `B6` | 星海机甲 | 航天纪录片与未来机械 | 升级与最后测试中（`v6.2.3`） |
-| `B7` | 剑影奇谭 | 神话、幻想地图与冒险故事 | 升级与最后测试中（`v6.2.3`） |
-| `B8` | 午夜观测 | 星座、月食与推理漫画 | 升级与最后测试中（`v6.2.3`） |
-| `G1` | 晴日花房 | 花房、标本与植物的细节 | 升级与最后测试中（`v6.2.3`） |
-| `G2` | 海风旅途 | 灯塔、海岸与公路旅行 | 升级与最后测试中（`v6.2.3`） |
-| `G3` | 烟火市集 | 厨房、烘焙与手工陶艺 | 升级与最后测试中（`v6.2.3`） |
-| `G4` | 摩登画廊 | 几何折纸、建筑与橱窗 | 升级与最后测试中（`v6.2.3`） |
-| `G5` | 童话绘本 | 绘本、童话与纸上拼贴 | 升级与最后测试中（`v6.2.3`） |
-| `G6` | 青瓦园林 | 园林、青瓦与雨中的荷塘 | 升级与最后测试中（`v6.2.3`） |
-| `G7` | 星梦剧场 | 剧场、音乐与舞台灯光 | 升级与最后测试中（`v6.2.3`） |
-| `G8` | 暮夜影院 | 胶片、棱镜与霓虹倒影 | 升级与最后测试中（`v6.2.3`） |
+| `B1` | 山野逐风 | 云层、山脊与开阔的视野 | `v6.2.1` 已发布 · `v6.2.2` 纯数据重打包（保持不变） |
+| `B2` | 营火探险 | 野营、昆虫与森林生态 | `v6.2.3` 已发布（`B2_V6.2`） |
+| `B3` | 拆装机械 | 拆修自行车、钟表与机械模型 | `v6.2.3` 已发布（`B3_V6.2`） |
+| `B4` | 街头穿行 | 街头球场、滑板与桥下的身影 | `v6.2.3` 已发布（`B4_V6.2`） |
+| `B5` | 古建寻幽 | 博物馆、古建与旧物图录 | `v6.2.3` 已发布（`B5_V6.2`） |
+| `B6` | 星海机甲 | 航天纪录片与未来机械 | `v6.2.3` 已发布（`B6_V6.2`） |
+| `B7` | 剑影奇谭 | 神话、幻想地图与冒险故事 | `v6.2.3` 已发布（`B7_V6.2`） |
+| `B8` | 午夜观测 | 星座、月食与推理漫画 | `v6.2.3` 已发布（`B8_V6.2`） |
+| `G1` | 晴日花房 | 花房、标本与植物的细节 | `v6.2.3` 已发布（`G1_V6.2`） |
+| `G2` | 海风旅途 | 灯塔、海岸与公路旅行 | `v6.2.3` 已发布（`G2_V6.2`） |
+| `G3` | 烟火市集 | 厨房、烘焙与手工陶艺 | `v6.2.3` 已发布（`G3_V6.2`） |
+| `G4` | 摩登画廊 | 几何折纸、建筑与橱窗 | `v6.2.3` 已发布（`G4_V6.2`） |
+| `G5` | 童话绘本 | 绘本、童话与纸上拼贴 | `v6.2.3` 已发布（`G5_V6.2`） |
+| `G6` | 青瓦园林 | 园林、青瓦与雨中的荷塘 | `v6.2.3` 已发布（`G6_V6.2`） |
+| `G7` | 星梦剧场 | 剧场、音乐与舞台灯光 | `v6.2.3` 已发布（`G7_V6.2`） |
+| `G8` | 暮夜影院 | 胶片、棱镜与霓虹倒影 | `v6.2.3` 已发布（`G8_V6.2`） |
 
 ### 后续规划 · 新角色养成
 
