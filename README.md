@@ -10,7 +10,7 @@
 
 Visual memory for AI coding agents. **[Read in English](README.en.md)**
 
-[看一只鹈鹕的两种画法](#pelican) · [在线对照](https://hncszqt.art/#compare) · [参加盲测](https://hncszqt.art/#blind) · [B 站视频](https://www.bilibili.com/video/BV1DZCCzeEhq/) · [YouTube](https://www.youtube.com/watch?v=4DX3KUbpEUU) · [直接上手](#quickstart)
+[看一只鹈鹕的两种画法](#pelican) · [DSH 0.3 黑胶实测](examples/dsh_vinyl_ab/EXPERIMENT_REPORT.md) · [在线对照](https://hncszqt.art/#compare) · [参加盲测](https://hncszqt.art/#blind) · [B 站视频](https://www.bilibili.com/video/BV1DZCCzeEhq/) · [YouTube](https://www.youtube.com/watch?v=4DX3KUbpEUU) · [直接上手](#quickstart)
 
 </div>
 
@@ -90,7 +90,7 @@ Visual memory for AI coding agents. **[Read in English](README.en.md)**
 
 忆海也会认错东西。用发布版 B1 查询路灯（`streetlamp`），它找到了路灯。问它帐篷（`tent`），它却找来一个包（`bag`），还标成了高置信度。所以，即使看到 `confident_match=true`，也要先核对它找到了什么。
 
-[自己盲选一次](https://hncszqt.art/#blind) · [翻看完整实验目录](https://hncszqt.art/#archive) · [看一次三组画面完全相同的早期实验](https://hncszqt.art/#archive/0105)
+[自己盲选一次](https://hncszqt.art/#blind) · [翻看完整实验目录](https://hncszqt.art/#archive) · [看一次三组画面完全相同的早期实验](https://hncszqt.art/#archive/0105) · [DSH 0.3 黑胶实测与思维链报告](examples/dsh_vinyl_ab/EXPERIMENT_REPORT.md)（[YouTube](https://youtu.be/CEoGK7zgvKk)）
 
 <a id="quickstart"></a>
 ## 我怎么用？

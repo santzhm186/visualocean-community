@@ -8,7 +8,7 @@
 When your agent builds a page, draws an illustration or lays out a 3D scene, it can ask VisualOcean about colors, lighting and placement.<br>
 Build a memory from your own images or start with the [ready-made B1 bundle](https://github.com/santzhm186/visualocean-community/releases/tag/v6.2.2).
 
-[简体中文](README.md) · [See the pelican](#pelican) · [Compare results](https://hncszqt.art/#compare) · [Blind test](https://hncszqt.art/#blind) · [YouTube](https://www.youtube.com/watch?v=4DX3KUbpEUU) · [Bilibili](https://www.bilibili.com/video/BV1DZCCzeEhq/) · [Quickstart](#quickstart)
+[简体中文](README.md) · [See the pelican](#pelican) · [DSH 0.3 vinyl A/B](examples/dsh_vinyl_ab/) · [Compare results](https://hncszqt.art/#compare) · [Blind test](https://hncszqt.art/#blind) · [YouTube](https://www.youtube.com/watch?v=4DX3KUbpEUU) · [Bilibili](https://www.bilibili.com/video/BV1DZCCzeEhq/) · [Quickstart](#quickstart)
 
 </div>
 
@@ -88,7 +88,7 @@ We can trace a color from the tool response into the generated code. **Did the r
 
 Recall can also be wrong. In a B1 run, `streetlamp` returned `streetlight`, but `tent` returned `bag` even with `confident_match=true`. Check the label before borrowing the material.
 
-[Take a blind test](https://hncszqt.art/#blind) · [Explore the archive](https://hncszqt.art/#archive) · [An early experiment where three runs looked identical](https://hncszqt.art/#archive/0105)
+[Take a blind test](https://hncszqt.art/#blind) · [Explore the archive](https://hncszqt.art/#archive) · [An early experiment where three runs looked identical](https://hncszqt.art/#archive/0105) · [DSH 0.3 vinyl player A/B & trace audit](examples/dsh_vinyl_ab/) ([YouTube](https://youtu.be/CEoGK7zgvKk))
 
 <a id="quickstart"></a>
 ## How do I use it?
