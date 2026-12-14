@@ -1,10 +1,12 @@
 /**
  * Official DSH Runner for VisualOcean FT-1 (Phase 1 Pilot & Phase 2 Main).
+ * Supports strict per-run isolation (cwd, VISUALOCEAN_DATA_DIR, TEMP/TMP, external _logs)
+ * and deterministic N-way parallel worker pool execution.
  *
  * Usage:
- *   node run_ft1.mjs --pilot            # Run all 4 Phase 1 pilot runs serially
- *   node run_ft1.mjs --pilot --only p001
- *   node run_ft1.mjs --main             # Run Phase 2 schedule serially (skips already completed)
+ *   node run_ft1.mjs --pilot
+ *   node run_ft1.mjs --main --concurrency 4
+ *   node run_ft1.mjs --main --only r001
  */
 
 import { execSync, spawn } from "node:child_process";
@@ -16,14 +18,20 @@ const DSH = "C:\\Users\\Samst\\AppData\\Local\\Programs\\DeepSeek Harness\\resou
 const EXP_DIR = "E:\\忆海\\visualocean-release\\experiments\\ft1";
 const PATCH_OFF = path.join(EXP_DIR, "ft1_common_patch.yml");
 const PATCH_ON = path.join(EXP_DIR, "ft1_on_patch.yml");
-const FIX_JSON = path.join(EXP_DIR, "fixed_payload.json");
+const FIX_JSON_PATH = path.join(EXP_DIR, "fixed_payload.json");
+const FIX_JSON = JSON.parse(fs.readFileSync(FIX_JSON_PATH, "utf8"));
 const VENDOR_DIR = path.join(EXP_DIR, "vendor");
 const PROMPTS = JSON.parse(fs.readFileSync(path.join(EXP_DIR, "prompts.json"), "utf8"));
 
 const RUN_ROOT = "C:\\Users\\Samst\\ft1_runs";
 const META_ROOT = path.join(RUN_ROOT, "_meta");
 const STATE_ROOT = path.join(RUN_ROOT, "_state");
-const HARD_TIMEOUT_MS = 18 * 60 * 1000; // 18 minutes hard cap per run
+const LOGS_ROOT = path.join(RUN_ROOT, "_logs");
+const TMP_ROOT = path.join(RUN_ROOT, "_tmp");
+const FAILED_ROOT = path.join(RUN_ROOT, "_failed");
+
+const HARD_TIMEOUT_MS = 25 * 60 * 1000; // 25 minutes hard cap per run (default high effort)
+const MAX_INFRA_RETRIES = 1; // Only for infra failures (zero deliverable / crash / network error)
 
 function parseCsv(filePath) {
   const lines = fs.readFileSync(filePath, "utf8").trim().split(/\r?\n/);
@@ -45,60 +53,98 @@ function buildPrompt(taskId) {
   return t.body;
 }
 
-function readDshSessionEvents(sessionId) {
-  if (!sessionId) return [];
-  const sessRoot = path.join(process.env.USERPROFILE, ".dsh", "sessions");
-  if (!fs.existsSync(sessRoot)) return [];
-  for (const dirName of fs.readdirSync(sessRoot)) {
-    const zstdPath = path.join(sessRoot, dirName, sessionId, "session.v4.jsonl.zstd");
-    if (fs.existsSync(zstdPath)) {
-      const buf = fs.readFileSync(zstdPath);
-      const magic = Buffer.from([0x28, 0xb5, 0x2f, 0xfd]);
-      const offs = [];
-      for (let i = 0; (i = buf.indexOf(magic, i)) !== -1; i += 4) offs.push(i);
-      const out = [];
-      for (let f = 0; f < offs.length; f++) {
-        try {
-          const txt = zlib.zstdDecompressSync(buf.subarray(offs[f], offs[f + 1] || buf.length)).toString("utf8");
-          for (const ln of txt.split(/\r?\n/)) if (ln.trim()) out.push(JSON.parse(ln));
-        } catch {}
-      }
-      return out;
-    }
+function decodeZstdMultiFrame(zstdPath) {
+  const buf = fs.readFileSync(zstdPath);
+  const magic = Buffer.from([0x28, 0xb5, 0x2f, 0xfd]);
+  const offs = [];
+  for (let i = 0; (i = buf.indexOf(magic, i)) !== -1; i += 4) offs.push(i);
+  const out = [];
+  for (let f = 0; f < offs.length; f++) {
+    try {
+      const txt = zlib.zstdDecompressSync(buf.subarray(offs[f], offs[f + 1] || buf.length)).toString("utf8");
+      for (const ln of txt.split(/\r?\n/)) if (ln.trim()) out.push(JSON.parse(ln));
+    } catch {}
   }
-  return [];
+  return out;
 }
 
-function extractArtifacts(workDir, tracePath, runInfo) {
-  const traceLines = fs.readFileSync(tracePath, "utf8").split(/\r?\n/).filter(Boolean);
+function readDshSessionEvents(sessionId, runId) {
+  const sessRoot = path.join(process.env.USERPROFILE, ".dsh", "sessions");
+  if (!fs.existsSync(sessRoot)) return { sessionId, events: [] };
+  if (sessionId) {
+    for (const dirName of fs.readdirSync(sessRoot)) {
+      const zstdPath = path.join(sessRoot, dirName, sessionId, "session.v4.jsonl.zstd");
+      if (fs.existsSync(zstdPath)) return { sessionId, events: decodeZstdMultiFrame(zstdPath) };
+    }
+  }
+  // Fallback lookup by cwd folder name (e.g. ft1_runs-r001)
+  if (runId) {
+    const suffix = `ft1_runs-${runId}--`;
+    for (const dirName of fs.readdirSync(sessRoot)) {
+      if (!dirName.endsWith(suffix)) continue;
+      const sub = path.join(sessRoot, dirName);
+      const sids = fs.readdirSync(sub).map((s) => ({
+        s,
+        mtime: fs.statSync(path.join(sub, s)).mtimeMs,
+      })).sort((a, b) => b.mtime - a.mtime);
+      for (const { s } of sids) {
+        const zstdPath = path.join(sub, s, "session.v4.jsonl.zstd");
+        if (fs.existsSync(zstdPath)) return { sessionId: s, events: decodeZstdMultiFrame(zstdPath) };
+      }
+    }
+  }
+  return { sessionId, events: [] };
+}
+
+function extractArtifacts(workDir, extTracePath, extStderrPath, runInfo) {
+  // Safely archive external trace & stderr into workDir AFTER model process has exited
+  const dstTrace = path.join(workDir, "dsh_trace.jsonl");
+  const dstStderr = path.join(workDir, "dsh_stderr.log");
+  if (fs.existsSync(extTracePath)) fs.copyFileSync(extTracePath, dstTrace);
+  if (fs.existsSync(extStderrPath)) fs.copyFileSync(extStderrPath, dstStderr);
+
+  const traceLines = fs.existsSync(extTracePath)
+    ? fs.readFileSync(extTracePath, "utf8").split(/\r?\n/).filter(Boolean)
+    : [];
   const traceEvents = [];
   for (const l of traceLines) {
     try { traceEvents.push(JSON.parse(l)); } catch {}
   }
 
-  const sessionId = traceEvents.find((e) => e.type === "session")?.sessionId || null;
+  let sessionId = traceEvents.find((e) => e.type === "session")?.sessionId || null;
   const finalEv = traceEvents.find((e) => e.type === "final") || null;
-  const sessEvents = readDshSessionEvents(sessionId);
+  const sessRes = readDshSessionEvents(sessionId, runInfo.run_id);
+  sessionId = sessRes.sessionId || sessionId;
+  const sessEvents = sessRes.events;
 
-  // Extract actual model route & loaded skills from session events
   const reqHdr = sessEvents.find((e) => e.type === "request/header");
   const modelConfig = reqHdr?.data?.header?.config || null;
   const allToolNames = (reqHdr?.data?.header?.tools || []).map((t) => t.name);
   const sysAndUser = JSON.stringify(sessEvents.filter((e) => e.type === "system/message" || e.type === "user/message"));
   const availableSkills = [...new Set([...sysAndUser.matchAll(/- `([a-z0-9_-]+)`:/gi)].map((m) => m[1]))];
+  const hasVoTrace = /visualocean|vo_v6_|忆海/i.test(sysAndUser + JSON.stringify(allToolNames));
 
-  // Extract thinking dump (from traceEvents or session assistant messages)
+  // Extract thinking dump (prefer lossless session assistant messages, fallback to traceEvents)
   const thinkingParts = [];
-  let stepIdx = 0;
-  for (const e of traceEvents) {
-    if (e.type === "status" && e.phase === "step_start") stepIdx = e.step || stepIdx + 1;
-    if (e.type === "thinking" && e.text) {
-      thinkingParts.push(`=== Step ${stepIdx} ===\n${e.text}\n`);
+  for (const ev of sessEvents) {
+    if (ev.type === "assistant/message") {
+      for (const blk of ev.data?.message?.content || []) {
+        if (blk.type === "reasoning" && blk.text) {
+          thinkingParts.push(`=== Step ${ev.data.step} ===\n${blk.text}\n`);
+        }
+      }
+    }
+  }
+  if (!thinkingParts.length) {
+    let stepIdx = 0;
+    for (const e of traceEvents) {
+      if (e.type === "status" && e.phase === "step_start") stepIdx = e.step || stepIdx + 1;
+      if (e.type === "thinking" && e.text) thinkingParts.push(`=== Step ${stepIdx} ===\n${e.text}\n`);
     }
   }
   fs.writeFileSync(path.join(workDir, "thinking_dump.txt"), thinkingParts.join("\n"), "utf8");
 
-  // Extract full tool calls & results from session events (exact lossless inputs & outputs!)
+  // Extract full tool calls & results from lossless session events
   const callMap = new Map();
   const toolCounts = {};
   const voCalls = [];
@@ -135,19 +181,61 @@ function extractArtifacts(workDir, tracePath, runInfo) {
   }
   fs.writeFileSync(path.join(workDir, "vo_calls.json"), JSON.stringify(voCalls, null, 2), "utf8");
 
-  // Extract per-step usage from traceEvents
-  const steps = [];
-  const totals = { inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0, totalTokens: 0 };
-  for (const e of traceEvents) {
-    if (e.type === "status" && e.phase === "step_end" && e.usage) {
-      steps.push({ turn: e.turn, step: e.step, ...e.usage });
-      totals.inputTokens += e.usage.inputTokens || 0;
-      totals.outputTokens += e.usage.outputTokens || 0;
-      totals.cacheReadTokens += e.usage.cacheReadTokens || 0;
-      totals.cacheWriteTokens += e.usage.cacheWriteTokens || 0;
-      totals.totalTokens += e.usage.totalTokens || 0;
+  // Integrity checks per arm (non-destructive audit flags!)
+  let isolationAudit = { ok: true, notes: [] };
+  if (runInfo.arm === "OFF") {
+    if (hasVoTrace || voCalls.length > 0) {
+      isolationAudit.ok = false;
+      isolationAudit.notes.push(`OFF contamination: hasVoTrace=${hasVoTrace}, voCalls=${voCalls.length}`);
+    }
+  } else if (runInfo.arm === "FIX") {
+    for (const vc of voCalls) {
+      if (vc.name === "vo_v6_conceive" && JSON.stringify(vc.result) !== JSON.stringify(FIX_JSON.conceive_compact)) {
+        isolationAudit.ok = false;
+        isolationAudit.notes.push("FIX conceive payload mismatch");
+      }
+      if (vc.name === "vo_v6_reflect" && JSON.stringify(vc.result) !== JSON.stringify(FIX_JSON.reflect)) {
+        isolationAudit.ok = false;
+        isolationAudit.notes.push("FIX reflect payload mismatch");
+      }
+    }
+  } else {
+    const expectedChar = runInfo.arm === "G7" ? "G7_V6.2" : "B1_V6.2";
+    for (const vc of voCalls) {
+      if (vc.result && typeof vc.result === "object" && vc.result.character && vc.result.character !== expectedChar) {
+        isolationAudit.ok = false;
+        isolationAudit.notes.push(`Character mismatch on ${vc.name}: got ${vc.result.character}, expected ${expectedChar}`);
+      }
     }
   }
+
+  // Extract per-step usage (prefer lossless session events, fallback to traceEvents)
+  const steps = [];
+  const totals = { inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0, totalTokens: 0 };
+  for (const ev of sessEvents) {
+    if (ev.type === "assistant/message" && ev.data?.usage) {
+      const u = ev.data.usage;
+      steps.push({ turn: ev.data.turn, step: ev.data.step, ...u });
+      totals.inputTokens += u.inputTokens || 0;
+      totals.outputTokens += u.outputTokens || 0;
+      totals.cacheReadTokens += u.cacheReadTokens || 0;
+      totals.cacheWriteTokens += u.cacheWriteTokens || 0;
+      totals.totalTokens += u.totalTokens || 0;
+    }
+  }
+  if (!steps.length) {
+    for (const e of traceEvents) {
+      if (e.type === "status" && e.phase === "step_end" && e.usage) {
+        steps.push({ turn: e.turn, step: e.step, ...e.usage });
+        totals.inputTokens += e.usage.inputTokens || 0;
+        totals.outputTokens += e.usage.outputTokens || 0;
+        totals.cacheReadTokens += e.usage.cacheReadTokens || 0;
+        totals.cacheWriteTokens += e.usage.cacheWriteTokens || 0;
+        totals.totalTokens += e.usage.totalTokens || 0;
+      }
+    }
+  }
+
   const usageSummary = {
     steps_count: steps.length,
     totals,
@@ -162,11 +250,14 @@ function extractArtifacts(workDir, tracePath, runInfo) {
   const indexBytes = fs.existsSync(indexPath) ? fs.statSync(indexPath).size : 0;
   const htmlFiles = fs.readdirSync(workDir).filter((f) => f.toLowerCase().endsWith(".html"));
 
+  // Note: run_meta.json intentionally omits `arm` label to keep run dir blind; mapping lives in external key.csv
   const meta = {
     run_id: runInfo.run_id,
     phase: runInfo.phase,
     task_id: runInfo.task_id,
     rep: Number(runInfo.rep),
+    attempt: runInfo.attempt,
+    worker_id: runInfo.worker_id,
     session_id: sessionId,
     dsh_version: runInfo.dsh_version,
     plugin_version: runInfo.arm === "OFF" ? null : "dsh-visual-ocean@6.2.2",
@@ -175,6 +266,8 @@ function extractArtifacts(workDir, tracePath, runInfo) {
     skills_invoked: skillsInvoked,
     tool_count_available: allToolNames.length,
     vo_tools_available: allToolNames.filter((t) => t.startsWith("vo_")),
+    has_vo_trace: hasVoTrace,
+    isolation_audit: isolationAudit,
     start_iso: runInfo.start_iso,
     end_iso: runInfo.end_iso,
     elapsed_sec: runInfo.elapsed_sec,
@@ -188,6 +281,7 @@ function extractArtifacts(workDir, tracePath, runInfo) {
     vo_call_count: voCalls.length,
     steps_count: steps.length,
     total_tokens: totals.totalTokens,
+    input_tokens: totals.inputTokens,
     output_tokens: totals.outputTokens,
     cache_read_tokens: totals.cacheReadTokens,
   };
@@ -195,16 +289,21 @@ function extractArtifacts(workDir, tracePath, runInfo) {
   return meta;
 }
 
-async function executeOne(row, dshVersion) {
+async function executeAttempt(row, dshVersion, workerId, attempt) {
   const { run_id, phase, task_id, arm, rep } = row;
   const workDir = path.join(RUN_ROOT, run_id);
   const stateDir = path.join(STATE_ROOT, run_id);
+  const tmpDir = path.join(TMP_ROOT, run_id);
+  const extTracePath = path.join(LOGS_ROOT, `${run_id}_a${attempt}.trace.jsonl`);
+  const extStderrPath = path.join(LOGS_ROOT, `${run_id}_a${attempt}.stderr.log`);
 
-  // Clean workspace completely before run
+  fs.mkdirSync(LOGS_ROOT, { recursive: true });
   fs.rmSync(workDir, { recursive: true, force: true });
   fs.mkdirSync(workDir, { recursive: true });
   fs.rmSync(stateDir, { recursive: true, force: true });
   fs.mkdirSync(stateDir, { recursive: true });
+  fs.rmSync(tmpDir, { recursive: true, force: true });
+  fs.mkdirSync(tmpDir, { recursive: true });
 
   const taskSpec = PROMPTS.tasks[task_id];
   if (taskSpec.needs_three_vendor) {
@@ -217,13 +316,19 @@ async function executeOne(row, dshVersion) {
 
   const profile = arm === "OFF" ? "ft1-off" : "ft1-on";
   const patch = arm === "OFF" ? PATCH_OFF : PATCH_ON;
-  const extraEnv = {
+
+  const childEnv = {
+    ...process.env,
     PYTHONIOENCODING: "utf-8",
-    VISUALOCEAN_DATA_DIR: stateDir,
+    TEMP: tmpDir,
+    TMP: tmpDir,
     VISUALOCEAN_ROOT: "E:\\忆海\\visualocean-release",
   };
+  delete childEnv.VISUALOCEAN_FIXED_PAYLOAD;
+  delete childEnv.VISUALOCEAN_DATA_DIR;
 
   if (arm !== "OFF") {
+    childEnv.VISUALOCEAN_DATA_DIR = stateDir;
     const activeChar = arm === "G7" ? "G7_V6.2" : "B1_V6.2";
     const settings = {
       enabled: true,
@@ -235,24 +340,17 @@ async function executeOne(row, dshVersion) {
     };
     fs.writeFileSync(path.join(stateDir, "runtime_settings.json"), JSON.stringify(settings, null, 2), "utf8");
     if (arm === "FIX") {
-      extraEnv.VISUALOCEAN_FIXED_PAYLOAD = FIX_JSON;
-    } else {
-      delete extraEnv.VISUALOCEAN_FIXED_PAYLOAD;
+      childEnv.VISUALOCEAN_FIXED_PAYLOAD = FIX_JSON_PATH;
     }
   }
 
   const promptText = buildPrompt(task_id);
-  const tracePath = path.join(workDir, "dsh_trace.jsonl");
-  const stderrPath = path.join(workDir, "dsh_stderr.log");
-  const traceStream = fs.createWriteStream(tracePath, { encoding: "utf8" });
-  const errStream = fs.createWriteStream(stderrPath, { encoding: "utf8" });
+  const traceStream = fs.createWriteStream(extTracePath, { encoding: "utf8" });
+  const errStream = fs.createWriteStream(extStderrPath, { encoding: "utf8" });
 
   const startIso = new Date().toISOString();
   const t0 = Date.now();
-  console.log(`\n[${run_id}] Starting ${phase} | ${task_id} | arm=${arm} | profile=${profile} | cwd=${workDir}`);
-
-  const childEnv = { ...process.env, ...extraEnv };
-  if (arm !== "FIX") delete childEnv.VISUALOCEAN_FIXED_PAYLOAD;
+  console.log(`[W${workerId}][${run_id} a${attempt}] START ${task_id} | arm=${arm} | rep=${rep} | profile=${profile}`);
 
   const result = await new Promise((resolve) => {
     const child = spawn(
@@ -283,7 +381,7 @@ async function executeOne(row, dshVersion) {
 
     const hardTimer = setTimeout(() => {
       timedOut = true;
-      console.log(`  [${run_id}] HARD TIMEOUT (${HARD_TIMEOUT_MS / 60000}m) reached, killing process tree.`);
+      console.log(`  [W${workerId}][${run_id}] HARD TIMEOUT (${HARD_TIMEOUT_MS / 60000}m) reached, killing tree.`);
       killTree();
     }, HARD_TIMEOUT_MS);
 
@@ -298,9 +396,9 @@ async function executeOne(row, dshVersion) {
         if (!line) continue;
         try {
           const ev = JSON.parse(line);
-          if (ev.type === "status" && ev.phase === "step_end") {
+          if (ev.type === "status" && ev.phase === "step_end" && (ev.step % 10 === 0 || ev.step === 1)) {
             const sec = ((Date.now() - t0) / 1000).toFixed(0);
-            console.log(`  [${run_id} +${sec}s] step ${ev.step} done | totalTok=${ev.usage?.totalTokens ?? "?"}`);
+            console.log(`  [W${workerId}][${run_id} +${sec}s] step ${ev.step} | totalTok=${ev.usage?.totalTokens ?? "?"}`);
           } else if (ev.type === "final" && !gotFinal) {
             gotFinal = true;
             graceTimer = setTimeout(() => {
@@ -326,16 +424,16 @@ async function executeOne(row, dshVersion) {
 
   const endIso = new Date().toISOString();
   const elapsedSec = Number(((Date.now() - t0) / 1000).toFixed(1));
+  await new Promise((r) => setTimeout(r, 350));
 
-  // Wait briefly for streams to flush
-  await new Promise((r) => setTimeout(r, 300));
-
-  const meta = extractArtifacts(workDir, tracePath, {
+  const meta = extractArtifacts(workDir, extTracePath, extStderrPath, {
     run_id,
     phase,
     task_id,
     arm,
     rep,
+    attempt,
+    worker_id: workerId,
     dsh_version: dshVersion,
     start_iso: startIso,
     end_iso: endIso,
@@ -343,22 +441,83 @@ async function executeOne(row, dshVersion) {
     ...result,
   });
 
-  // Record mapping in external key.csv (outside run directory!)
+  // Clean worker temp dir after completion to keep disk tidy
+  try { fs.rmSync(tmpDir, { recursive: true, force: true }); } catch {}
+
+  console.log(
+    `[W${workerId}][${run_id} a${attempt}] DONE ${elapsedSec}s | arm=${arm} | exit=${meta.exit_code} | timeout=${meta.timed_out} | iso_ok=${meta.isolation_audit.ok} | idx=${meta.index_bytes}B | steps=${meta.steps_count} | vo=${meta.vo_call_count} | tok=${meta.total_tokens}`
+  );
+  return meta;
+}
+
+function isPureInfraFailure(meta) {
+  if (meta.index_bytes > 0) return false;
+  if (meta.final_reason?.kind === "error") return true;
+  if (!meta.got_final && !meta.timed_out) return true;
+  if (meta.steps_count === 0) return true;
+  return false;
+}
+
+function appendKeyRow(phase, row, meta) {
   fs.mkdirSync(META_ROOT, { recursive: true });
   const keyPath = path.join(META_ROOT, `${phase}_key.csv`);
   if (!fs.existsSync(keyPath)) {
-    fs.writeFileSync(keyPath, "run_id,phase,task_id,arm,rep,elapsed_sec,exit_code,index_bytes,steps,vo_calls,total_tokens\n", "utf8");
+    fs.writeFileSync(
+      keyPath,
+      "run_id,phase,task_id,arm,rep,attempt,worker_id,elapsed_sec,exit_code,timed_out,iso_ok,index_bytes,steps,vo_calls,total_tokens,output_tokens,reasoning_effort,model\n",
+      "utf8"
+    );
   }
+  const reff = meta.model_route?.reasoningEffort || "";
+  const mod = meta.model_route?.model || "";
   fs.appendFileSync(
     keyPath,
-    `${run_id},${phase},${task_id},${arm},${rep},${elapsedSec},${meta.exit_code},${meta.index_bytes},${meta.steps_count},${meta.vo_call_count},${meta.total_tokens}\n`,
+    `${row.run_id},${phase},${row.task_id},${row.arm},${row.rep},${meta.attempt},${meta.worker_id},${meta.elapsed_sec},${meta.exit_code},${meta.timed_out},${meta.isolation_audit.ok},${meta.index_bytes},${meta.steps_count},${meta.vo_call_count},${meta.total_tokens},${meta.output_tokens},${reff},${mod}\n`,
     "utf8"
   );
+}
 
-  console.log(
-    `[${run_id}] DONE in ${elapsedSec}s | arm=${arm} | exit=${meta.exit_code} | index=${meta.index_bytes}B | steps=${meta.steps_count} | vo_calls=${meta.vo_call_count} | tokens=${meta.total_tokens}`
+function recordRerun(row, meta, reason, archiveDir) {
+  fs.mkdirSync(META_ROOT, { recursive: true });
+  const rerunPath = path.join(META_ROOT, "reruns.csv");
+  if (!fs.existsSync(rerunPath)) {
+    fs.writeFileSync(rerunPath, "timestamp,run_id,task_id,arm,attempt,reason,archive_dir\n", "utf8");
+  }
+  const cleanReason = String(reason).replace(/[\r\n,]+/g, " ");
+  fs.appendFileSync(
+    rerunPath,
+    `${new Date().toISOString()},${row.run_id},${row.task_id},${row.arm},${meta.attempt},${cleanReason},${archiveDir}\n`,
+    "utf8"
   );
-  return meta;
+}
+
+function isAlreadyDone(runId) {
+  const mp = path.join(RUN_ROOT, runId, "run_meta.json");
+  if (!fs.existsSync(mp)) return false;
+  try {
+    const m = JSON.parse(fs.readFileSync(mp, "utf8"));
+    return Boolean(m.index_exists && (m.got_final || m.timed_out));
+  } catch {
+    return false;
+  }
+}
+
+async function runWithRetry(row, dshVersion, workerId) {
+  for (let attempt = 1; attempt <= 1 + MAX_INFRA_RETRIES; attempt++) {
+    const meta = await executeAttempt(row, dshVersion, workerId, attempt);
+    if (isPureInfraFailure(meta) && attempt <= MAX_INFRA_RETRIES) {
+      const archiveDir = path.join(FAILED_ROOT, `${row.run_id}_a${attempt}_${Date.now()}`);
+      fs.mkdirSync(FAILED_ROOT, { recursive: true });
+      fs.cpSync(path.join(RUN_ROOT, row.run_id), archiveDir, { recursive: true });
+      const reason = meta.final_reason?.error?.message || `exit=${meta.exit_code},index=0,steps=${meta.steps_count}`;
+      recordRerun(row, meta, reason, archiveDir);
+      console.log(`[W${workerId}][${row.run_id}] Infra failure (${reason}); preserved to ${archiveDir}, retrying after 10s...`);
+      await new Promise((r) => setTimeout(r, 10000));
+      continue;
+    }
+    appendKeyRow(row.phase, row, meta);
+    return meta;
+  }
 }
 
 async function main() {
@@ -366,28 +525,76 @@ async function main() {
   const isPilot = args.includes("--pilot");
   const isMain = args.includes("--main");
   if (!isPilot && !isMain) {
-    console.error("Usage: node run_ft1.mjs <--pilot|--main> [--only <run_id>]");
+    console.error("Usage: node run_ft1.mjs <--pilot|--main> [--concurrency N] [--only <run_id>] [--force]");
     process.exit(2);
   }
   const onlyIdx = args.indexOf("--only");
   const onlyId = onlyIdx >= 0 ? args[onlyIdx + 1] : null;
+  const concIdx = args.indexOf("--concurrency");
+  const concurrency = Math.max(1, Math.min(6, concIdx >= 0 ? Number(args[concIdx + 1]) || 1 : 1));
+  const force = args.includes("--force");
 
   const schedFile = path.join(EXP_DIR, isPilot ? "pilot_schedule.csv" : "schedule.csv");
   let rows = parseCsv(schedFile);
   if (onlyId) rows = rows.filter((r) => r.run_id === onlyId);
 
-  const dshVersion = execSync(`pwsh -NoProfile -Command "& '${DSH}' --version"`, { encoding: "utf8" }).trim();
-  console.log(`Official DSH version: ${dshVersion} | Runs queued: ${rows.length}`);
+  const pending = force ? rows : rows.filter((r) => !isAlreadyDone(r.run_id));
+  const skipped = rows.length - pending.length;
 
-  const summary = [];
-  for (const row of rows) {
-    const meta = await executeOne(row, dshVersion);
-    summary.push({ ...row, ...meta });
-  }
-  fs.mkdirSync(META_ROOT, { recursive: true });
+  const dshVersion = execSync(`pwsh -NoProfile -Command "& '${DSH}' --version"`, { encoding: "utf8" }).trim();
+  const batchStart = Date.now();
+  console.log(
+    `Official DSH: ${dshVersion} | Phase: ${isPilot ? "pilot" : "main"} | Total: ${rows.length} | Skipped(done): ${skipped} | Pending: ${pending.length} | Concurrency: ${concurrency}`
+  );
+
+  const queue = [...pending];
+  const results = [];
+  let completedCount = skipped;
+
+  const writeProgress = () => {
+    fs.mkdirSync(META_ROOT, { recursive: true });
+    const prog = {
+      updated_iso: new Date().toISOString(),
+      phase: isPilot ? "phase1_pilot" : "phase2_main",
+      dsh_version: dshVersion,
+      concurrency,
+      total: rows.length,
+      completed: completedCount,
+      remaining: rows.length - completedCount,
+      elapsed_min: Number(((Date.now() - batchStart) / 60000).toFixed(1)),
+      isolation_failures: results.filter((r) => !r.isolation_audit?.ok).map((r) => r.run_id),
+      timeouts: results.filter((r) => r.timed_out).map((r) => r.run_id),
+      missing_index: results.filter((r) => !r.index_exists).map((r) => r.run_id),
+    };
+    fs.writeFileSync(path.join(META_ROOT, `${isPilot ? "phase1_pilot" : "phase2_main"}_progress.json`), JSON.stringify(prog, null, 2), "utf8");
+  };
+  writeProgress();
+
+  const workerFn = async (workerId) => {
+    // Stagger worker startups by 5s to avoid simultaneous cold-start spikes
+    if (workerId > 1) await new Promise((r) => setTimeout(r, (workerId - 1) * 5000));
+    while (queue.length > 0) {
+      const row = queue.shift();
+      if (!row) break;
+      const meta = await runWithRetry(row, dshVersion, workerId);
+      results.push({ ...row, ...meta });
+      completedCount++;
+      writeProgress();
+      console.log(`=== PROGRESS: ${completedCount}/${rows.length} done (${((Date.now() - batchStart) / 60000).toFixed(1)} min elapsed) ===`);
+    }
+  };
+
+  await Promise.all(Array.from({ length: Math.min(concurrency, Math.max(1, pending.length)) }, (_, i) => workerFn(i + 1)));
+
+  // Build final complete summary across all scheduled runs
+  const fullSummary = rows.map((row) => {
+    const mp = path.join(RUN_ROOT, row.run_id, "run_meta.json");
+    const meta = fs.existsSync(mp) ? JSON.parse(fs.readFileSync(mp, "utf8")) : { missing: true };
+    return { ...row, ...meta };
+  });
   const sumPath = path.join(META_ROOT, `${isPilot ? "phase1_pilot" : "phase2_main"}_summary.json`);
-  fs.writeFileSync(sumPath, JSON.stringify(summary, null, 2), "utf8");
-  console.log(`\nSaved summary to ${sumPath}`);
+  fs.writeFileSync(sumPath, JSON.stringify(fullSummary, null, 2), "utf8");
+  console.log(`\nALL DONE! Completed ${completedCount}/${rows.length} in ${((Date.now() - batchStart) / 60000).toFixed(1)} min. Summary: ${sumPath}`);
 }
 
 main().catch((err) => {

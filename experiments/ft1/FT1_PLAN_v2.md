@@ -57,7 +57,15 @@
 
 ---
 
-## 5. 执行纪律与当前阶段
+## 5. 执行纪律与 Phase 1→Phase 2 修订记录
 
-- **Phase 1 试跑（不计入主实验结果）**：`T3 × {OFF, FIX, B1, G7} × 1` = **4 次**（运行目录 `C:\Users\Samst\ft1_runs\p001`–`p004`），串行执行，单次硬超时 18 分钟。
-- **Phase 1 完成后即刻暂停汇报**：呈现 4 次试跑的轨迹完整性、工具调用/FIX 字节一致性、自动功能验收、3 状态截图与外推预算，**等待用户确认后再决定是否进入 Phase 2（78 次正式运行）**。
+- **Phase 1 试跑（已完成，不计入主实验结果）**：`T3 × {G7, B1, FIX, OFF} × 1` 全部 4/4 功能通过、零报错、零外链；`OFF` 组实证零忆海痕迹，`FIX` 组 `conceive` 与 `reflect` 均逐字节命中冻结载荷；全部 4 组默认 `reasoningEffort: high`。
+- **Phase 2 正式运行（78 次，4 路并行严格隔离）**：
+  - 按预登记 `schedule.csv`（固定种子 `20261214`，`r001`–`r078`）执行，默认 `reasoningEffort: high`；
+  - **严格隔离机制**（按每个 `run_id` 独立隔离）：
+    1. 独立中性工作目录 `C:\Users\Samst\ft1_runs\rNNN`（路径不含分组/角色词，且 `run_meta.json` 不写入组别标签，分组映射仅存于目录外 `_meta/phase2_main_key.csv`）；
+    2. 独立忆海状态目录 `VISUALOCEAN_DATA_DIR=C:\Users\Samst\ft1_runs\_state\rNNN`；
+    3. 独立临时目录 `TEMP`/`TMP=C:\Users\Samst\ft1_runs\_tmp\rNNN`（防止并发 Chrome 截屏或临时测试目录互撞）；
+    4. 日志外置到 `C:\Users\Samst\ft1_runs\_logs\rNNN.*`（规避 Phase 1 发现的模型自清理 `cwd` 误删 trace 问题），模型完全退出后再归档至 `rNNN/`；
+    5. 每次完成自动执行隔离审计 `isolation_audit`（核验 OFF 零痕迹、FIX 载荷逐字节一致、B1/G7 角色 ID 精确匹配）；
+    6. 单次硬超时放宽至 **25 分钟**（应对 `high` 推理档多步精修）；仅对纯基础设施故障（零产出/崩溃/网络错误）保留失败目录至 `_failed/`、登记 `_meta/reruns.csv` 并自动重跑 1 次。
