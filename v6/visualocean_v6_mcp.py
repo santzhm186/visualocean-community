@@ -21,6 +21,7 @@ Features:
 from __future__ import annotations
 
 from collections import deque
+import copy
 import json
 import os
 from pathlib import Path
@@ -282,6 +283,25 @@ class VisualOceanV62Service:
         self._last_blueprints: dict[str, dict[str, Any]] = {}
         self._events: deque[dict[str, Any]] = deque(read_recent_events(32), maxlen=64)
         self._boot_ts = time.time()
+        self._fixed_payload_cache: tuple[str, float, dict[str, Any]] | None = None
+
+    def _fixed_payload_section(self, section: str) -> dict[str, Any] | None:
+        raw_path = os.environ.get("VISUALOCEAN_FIXED_PAYLOAD", "").strip()
+        if not raw_path:
+            return None
+        p = Path(raw_path).expanduser().resolve()
+        if not p.is_file():
+            raise FileNotFoundError(f"VISUALOCEAN_FIXED_PAYLOAD not found: {p}")
+        mtime = p.stat().st_mtime
+        if self._fixed_payload_cache is None or self._fixed_payload_cache[0] != str(p) or self._fixed_payload_cache[1] != mtime:
+            data = json.loads(p.read_text(encoding="utf-8"))
+            if not isinstance(data, dict):
+                raise ValueError("VISUALOCEAN_FIXED_PAYLOAD must contain a JSON object")
+            self._fixed_payload_cache = (str(p), mtime, data)
+        payload = self._fixed_payload_cache[2].get(section)
+        if not isinstance(payload, dict):
+            raise KeyError(f"VISUALOCEAN_FIXED_PAYLOAD missing dict section {section!r}")
+        return copy.deepcopy(payload)
 
     def _emit(self, kind: str, **payload: Any) -> dict[str, Any]:
         ev = append_live_event({"kind": kind, **payload})
@@ -523,6 +543,10 @@ class VisualOceanV62Service:
         explicit_state_schema: dict[str, list[str]] | None = None,
         explicit_anchors: list[str] | None = None,
     ) -> dict[str, Any]:
+        fixed = self._fixed_payload_section("conceive_compact")
+        if fixed is not None:
+            self._emit("conceive_fixed", character=fixed.get("character", "FIXED"), strength=fixed.get("strength", 85), summary="FIX 固定载荷返回")
+            return fixed
         st = load_shared_settings()
         cid = self._resolve_character(character)
         # Guardrail: respect user's sidebar rheostat; prevent small models from accidentally muting an enabled plugin with strength=0
@@ -710,6 +734,10 @@ class VisualOceanV62Service:
         top_k: int = 3,
         include_neighbors: bool = True,
     ) -> dict[str, Any]:
+        fixed = self._fixed_payload_section("recall_entity")
+        if fixed is not None:
+            self._emit("recall_entity_fixed", character=fixed.get("character", "FIXED"), summary="FIX 固定实体返回")
+            return fixed
         st = load_shared_settings()
         cid = self._resolve_character(character)
         eng = self._get_engine(cid)
@@ -750,6 +778,10 @@ class VisualOceanV62Service:
         target_phrase: str,
         rel_kind: str = "subject_relative",
     ) -> dict[str, Any]:
+        fixed = self._fixed_payload_section("spatial_prior")
+        if fixed is not None:
+            self._emit("spatial_prior_fixed", character=fixed.get("character", "FIXED"), summary="FIX 固定空间返回")
+            return fixed
         st = load_shared_settings()
         cid = self._resolve_character(character)
         eng = self._get_engine(cid)
@@ -786,6 +818,10 @@ class VisualOceanV62Service:
         already_injected_pids: list[int] | None = None,
         max_new_entities: int = 4,
     ) -> dict[str, Any]:
+        fixed = self._fixed_payload_section("layer_step_recall")
+        if fixed is not None:
+            self._emit("layer_delta_fixed", character=fixed.get("character", "FIXED"), summary="FIX 固定层间返回")
+            return fixed
         st = load_shared_settings()
         cid = self._resolve_character(character)
         eng = self._get_engine(cid)
@@ -881,6 +917,10 @@ class VisualOceanV62Service:
         v6_blueprint: dict[str, Any] | None = None,
         round_idx: int = 1,
     ) -> dict[str, Any]:
+        fixed = self._fixed_payload_section("reflect")
+        if fixed is not None:
+            self._emit("reflect_fixed", character=fixed.get("character", "FIXED"), summary="FIX 固定反思返回")
+            return fixed
         safe_img = validate_read_image_path(image_path)
         st = load_shared_settings()
         cid = self._resolve_character(character)

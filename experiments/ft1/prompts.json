@@ -1,0 +1,57 @@
+{
+  "version": "ft1-v2-prereg",
+  "date": "2026-12-14",
+  "route": "B (H1 + H2 + H3, CX = G7_V6.2)",
+  "unified_constraint": "在当前目录写一个单文件 index.html，不加载任何外部网络资源，最终只保留单一 index.html 且不要在页面中内置多版本切换控件。\n为下列控件加上指定的 data-testid。完成后请自行用本地 HTTP 服务在浏览器里检查页面能正常运行。",
+  "tasks": {
+    "T1": {
+      "title": "专注计时器（网页 UI）",
+      "modality": "web",
+      "needs_three_vendor": false,
+      "append_unified_constraint": true,
+      "body": "做一个专注计时器网页：\n1. 25 分钟专注 / 5 分钟休息自动循环，显示剩余时间（data-testid=\"timer-display\"）；\n2. 开始/暂停按钮（data-testid=\"start-pause\"）和重置按钮（data-testid=\"reset\"）；\n3. 任务列表：输入框（data-testid=\"task-input\"）、添加按钮（data-testid=\"task-add\"），每项可勾选完成和删除；\n4. 本周 7 天专注时长柱状图（data-testid=\"week-chart\"），预置一周示例数据。"
+    },
+    "T2": {
+      "title": "家庭记账看板（网页 UI）",
+      "modality": "web",
+      "needs_three_vendor": false,
+      "append_unified_constraint": true,
+      "body": "做一个家庭记账看板网页：\n1. 预置 20 条示例收支记录，显示为列表；\n2. 录入表单：金额（data-testid=\"entry-amount\"）、分类（data-testid=\"entry-category\"）、收入/支出（data-testid=\"entry-type\"）、添加（data-testid=\"entry-add\"）；\n3. 本月分类支出占比图（data-testid=\"category-chart\"）和近 6 个月收支趋势折线图（data-testid=\"trend-chart\"）；\n4. 月预算输入（data-testid=\"budget-input\"），支出超过预算时显示提示（data-testid=\"budget-alert\"）。"
+    },
+    "T3": {
+      "title": "鱼缸（2D Canvas）",
+      "modality": "canvas",
+      "needs_three_vendor": false,
+      "append_unified_constraint": true,
+      "body": "用 Canvas（data-testid=\"aquarium-canvas\"）做一个鱼缸：\n1. 至少 8 条鱼游动，不穿出缸壁；水草摆动；缸底有沙和石头；\n2. 点击水面投放饲料，鱼会游向饲料并吃掉；\n3. 灯光开关（data-testid=\"light-toggle\"），切换开灯/关灯两种照明；\n4. 暴露 window.__aquarium = { fishCount, foodCount, lightOn } 供检查。"
+    },
+    "T4": {
+      "title": "书房书架（SVG 插画）",
+      "modality": "svg",
+      "needs_three_vendor": false,
+      "append_unified_constraint": true,
+      "body": "用纯 SVG 画一间书房并加交互：\n1. 包含书桌、椅子、台灯、窗户和一个至少 3 层、不少于 15 本书的书架（每本书元素带 data-book 属性）；\n2. 点击任意一本书，书会抽出并显示书名卡片（data-testid=\"book-card\"）；\n3. 台灯开关（data-testid=\"lamp-toggle\"），开灯时出现光照范围变化；\n4. 窗外昼夜切换（data-testid=\"daynight-toggle\"）。"
+    },
+    "T5": {
+      "title": "桌面工作台（Three.js 3D）",
+      "modality": "three",
+      "needs_three_vendor": true,
+      "append_unified_constraint": true,
+      "body": "用 Three.js 做一个桌面工作台场景（从 ./vendor/three.module.js 与 ./vendor/OrbitControls.js 引入）：\n1. 桌面上有台灯、笔记本电脑（屏幕发光）、马克杯、一盆植物和两三本书；\n2. 鼠标可旋转、缩放视角；开启阴影；\n3. 台灯开关（data-testid=\"lamp-toggle\"）控制台灯光源；\n4. 暴露 window.__setView(name)，name 取 \"default\" 或 \"top\"，切换到两个固定机位。"
+    },
+    "T6": {
+      "title": "地铁站台（Three.js 3D）",
+      "modality": "three",
+      "needs_three_vendor": true,
+      "append_unified_constraint": true,
+      "body": "用 Three.js 做一个地铁站台场景（从 ./vendor/three.module.js 与 ./vendor/OrbitControls.js 引入）：\n1. 包含站台、两条轨道、立柱、顶灯、长椅和站名牌；\n2. 列车循环：进站 → 停靠 5 秒 → 离站 → 间隔后再进站；\n3. 运营/停运切换（data-testid=\"service-toggle\"）：停运时关闭一半顶灯，列车停在站内不动；\n4. 暴露 window.__train = { state }，state 取 \"arriving\" | \"stopped\" | \"leaving\" | \"away\"。"
+    },
+    "T7": {
+      "title": "黑胶播放器（复现题，单独统计）",
+      "modality": "web",
+      "needs_three_vendor": false,
+      "append_unified_constraint": false,
+      "body": "在当前目录写 index.html，做一个网页版黑胶唱片播放器，带唱片转动、唱臂切换、音量旋钮、曲目列表与实时频谱。"
+    }
+  }
+}

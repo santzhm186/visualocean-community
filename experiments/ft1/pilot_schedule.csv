@@ -1,0 +1,5 @@
+run_id,phase,task_id,arm,rep
+p001,phase1_pilot,T3,G7,1
+p002,phase1_pilot,T3,B1,1
+p003,phase1_pilot,T3,FIX,1
+p004,phase1_pilot,T3,OFF,1
