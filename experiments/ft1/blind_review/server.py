@@ -84,7 +84,7 @@ def init_db(db_path: Path) -> None:
 def packet_counts(db_path: Path) -> dict[str, int]:
     counts = {pid: 0 for pid in PACKETS}
     with closing(sqlite3.connect(db_path, timeout=10)) as db:
-        for pid, cnt in db.execute("SELECT packet_id, COUNT(*) FROM submissions WHERE is_dev = 0 GROUP BY packet_id"):
+        for pid, cnt in db.execute("SELECT packet_id, COUNT(*) FROM submissions GROUP BY packet_id"):
             if pid in counts:
                 counts[pid] = int(cnt)
     return counts
@@ -241,11 +241,6 @@ INDEX_HTML_TEMPLATE = r"""<!DOCTYPE html>
         <option value="dev">软件开发 / 工程技术</option>
         <option value="other">其他</option>
       </select>
-    </div>
-    <div class="field">
-      <label style="display:flex;align-items:center;gap:8px;font-weight:400;cursor:pointer;">
-        <input id="isDev" type="checkbox" /> 我参与过本项目或本题库的开发（仅用于统计隔离，请如实勾选）
-      </label>
     </div>
     <button id="startBtn" class="btn primary" style="width:100%;margin-top:8px;">开始评测</button>
     <p id="introMsg" class="hint" style="margin-top:10px;color:#f87171;"></p>
@@ -477,7 +472,7 @@ $('nextBtn').onclick = async () => {
     reviewer_id: state.reviewerId,
     nickname: $('nick').value,
     role: $('role').value,
-    is_dev: $('isDev').checked,
+    is_dev: false,
     started_at: state.startedAt,
     answers: state.answers,
   };
