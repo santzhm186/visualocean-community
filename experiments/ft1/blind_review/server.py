@@ -1,19 +1,24 @@
 """FT-1 Phase 4 Standalone Blind-Review Web Server (Zero External Deps, SQLite WAL).
 
-Serves opaque hashed screenshots (/img/<hash>.png), auto-balances 6 short packets
-(25-26 items each: pairwise + odd-one-out + 2 attention checks), and exposes zero
-arm/character/hypothesis information to reviewers.
+Works both locally (root `/`, reading image_map from trials_key.json) and in production
+behind Cloudflare Tunnel / reverse proxy (e.g. `URL_PREFIX=/ft1`, serving opaque static
+images directly from `IMAGES_DIR` with ZERO reveal keys on the public server).
 
-Usage:
-  python server.py --host 0.0.0.0 --port 8765
+Environment / CLI options:
+  LISTEN_HOST / --host   (default 127.0.0.1)
+  PORT / --port          (default 8765)
+  DB_PATH / --db         (default ./blind_review.sqlite3)
+  URL_PREFIX / --prefix  (default "", e.g. "/ft1")
+  IMAGES_DIR / --images-dir (optional folder of <opaque_id> files; if set, trials_key.json is not needed)
+  PUBLIC_ORIGIN          (optional, e.g. "https://hncszqt.art")
 """
 
 from __future__ import annotations
 
 import argparse
-import html
 import json
 import os
+import re
 import sqlite3
 import time
 import uuid
@@ -24,17 +29,20 @@ from typing import Any
 from urllib.parse import parse_qs, urlsplit
 
 HERE = Path(__file__).resolve().parent
-DATA_DIR = HERE / "data"
+DATA_DIR = Path(os.environ.get("DATA_DIR") or (HERE / "data"))
 PUBLIC_PATH = DATA_DIR / "trials_public.json"
 KEY_PATH = DATA_DIR / "trials_key.json"
 DEFAULT_DB = HERE / "blind_review.sqlite3"
+SAFE_IMG_RE = re.compile(r"^[0-9a-f]{16}\.(?:png|webp|jpg)$")
 
 PUBLIC_DATA = json.loads(PUBLIC_PATH.read_text(encoding="utf-8"))
-KEY_DATA = json.loads(KEY_PATH.read_text(encoding="utf-8"))
-IMAGE_MAP: dict[str, str] = KEY_DATA["image_map"]
 PACKETS: dict[str, list[str]] = PUBLIC_DATA["packets"]
 TRIALS: dict[str, dict[str, Any]] = PUBLIC_DATA["trials"]
-ADMIN_TOKEN = os.environ.get("FT1_ADMIN_TOKEN", "ft1-staff-20261214")
+ADMIN_TOKEN = os.environ.get("FT1_ADMIN_TOKEN", "")
+if not ADMIN_TOKEN and os.environ.get("FT1_ADMIN_TOKEN_FILE"):
+    ADMIN_TOKEN = Path(os.environ["FT1_ADMIN_TOKEN_FILE"]).read_text(encoding="utf-8").strip()
+if not ADMIN_TOKEN:
+    ADMIN_TOKEN = "ft1-staff-20261214"
 
 
 def init_db(db_path: Path) -> None:
@@ -74,6 +82,15 @@ def init_db(db_path: Path) -> None:
 
 
 def packet_counts(db_path: Path) -> dict[str, int]:
+    counts = {pid: 0 for pid in PACKETS}
+    with closing(sqlite3.connect(db_path, timeout=10)) as db:
+        for pid, cnt in db.execute("SELECT packet_id, COUNT(*) FROM submissions WHERE is_dev = 0 GROUP BY packet_id"):
+            if pid in counts:
+                counts[pid] = int(cnt)
+    return counts
+
+
+def packet_counts_all(db_path: Path) -> dict[str, int]:
     counts = {pid: 0 for pid in PACKETS}
     with closing(sqlite3.connect(db_path, timeout=10)) as db:
         for pid, cnt in db.execute("SELECT packet_id, COUNT(*) FROM submissions GROUP BY packet_id"):
@@ -144,7 +161,7 @@ def validate_and_save(db_path: Path, payload: dict[str, Any], ua: str) -> dict[s
     return {"ok": True, "submission_id": submission_id, "packet_id": packet_id, "count": len(rows)}
 
 
-INDEX_HTML = r"""<!DOCTYPE html>
+INDEX_HTML_TEMPLATE = r"""<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8" />
@@ -261,9 +278,10 @@ INDEX_HTML = r"""<!DOCTYPE html>
   </section>
 </div>
 
-<div id="lightbox" onclick="this.style.display='none'"><img id="lbImg" src="" alt="zoom" /></div>
+<div id="lightbox"><img id="lbImg" src="" alt="zoom" /></div>
 
 <script>
+const BASE = __BASE_JSON__;
 const state = {
   reviewerId: localStorage.getItem('ft1_reviewer_id') || (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2)),
   donePackets: JSON.parse(localStorage.getItem('ft1_done_packets') || '[]'),
@@ -278,12 +296,14 @@ const state = {
 localStorage.setItem('ft1_reviewer_id', state.reviewerId);
 
 const $ = (id) => document.getElementById(id);
+const urlOf = (p) => BASE + p;
 function openZoom(src) { $('lbImg').src = src; $('lightbox').style.display = 'flex'; }
+$('lightbox').onclick = () => { $('lightbox').style.display = 'none'; };
 
 async function loadPacket() {
   $('introMsg').textContent = '';
   const q = encodeURIComponent(state.donePackets.join(','));
-  const resp = await fetch('/api/assign?exclude=' + q);
+  const resp = await fetch(urlOf('/api/assign?exclude=' + q));
   const data = await resp.json();
   if (!resp.ok || !data.packet_id) {
     $('introMsg').textContent = data.message || '您已完成全部 6 组问卷，非常感谢！';
@@ -314,6 +334,14 @@ function isTrialComplete(t) {
   return Boolean(a.choice);
 }
 
+function preloadTrial(t) {
+  if (!t) return;
+  const imgs = t.kind === 'pairwise'
+    ? [...t.left_images, ...t.right_images]
+    : t.options.flatMap((o) => o.images);
+  imgs.forEach((im) => { const i = new Image(); i.src = urlOf(im.url); });
+}
+
 function renderTrial() {
   const t = state.trials[state.idx];
   state.imgStateIdx = 0;
@@ -325,7 +353,6 @@ function renderTrial() {
   $('trialHeading').textContent = `${kindLabel} — ${t.task_title}`;
   $('trialSub').textContent = `题号 ${state.idx + 1}/${total}`;
 
-  // Build synced state switcher
   const sampleImgs = t.kind === 'pairwise' ? t.left_images : t.options[0].images;
   const tabs = $('stateTabs');
   tabs.innerHTML = '';
@@ -341,6 +368,7 @@ function renderTrial() {
 
   renderGallery(t);
   renderQuestions(t);
+  preloadTrial(state.trials[state.idx + 1]);
   $('prevBtn').disabled = state.idx === 0;
   const nextBtn = $('nextBtn');
   nextBtn.textContent = state.idx === total - 1 ? '提交本组问卷' : '下一题';
@@ -355,20 +383,22 @@ function renderGallery(t) {
     g.className = 'grid-2';
     [['左侧作品', t.left_images], ['右侧作品', t.right_images]].forEach(([title, imgs]) => {
       const img = imgs[Math.min(si, imgs.length - 1)];
+      const fullUrl = urlOf(img.url);
       const div = document.createElement('div');
       div.className = 'panel';
-      div.innerHTML = `<div class="panel-head"><span>${title}</span><span>${img.label}</span></div><img src="${img.url}" alt="${title}" />`;
-      div.querySelector('img').onclick = () => openZoom(img.url);
+      div.innerHTML = `<div class="panel-head"><span>${title}</span><span>${img.label}</span></div><img src="${fullUrl}" alt="${title}" />`;
+      div.querySelector('img').onclick = () => openZoom(fullUrl);
       g.appendChild(div);
     });
   } else {
     g.className = 'grid-3';
     t.options.forEach((opt) => {
       const img = opt.images[Math.min(si, opt.images.length - 1)];
+      const fullUrl = urlOf(img.url);
       const div = document.createElement('div');
       div.className = 'panel';
-      div.innerHTML = `<div class="panel-head"><span>作品 ${opt.slot}</span><span>${img.label}</span></div><img src="${img.url}" alt="作品 ${opt.slot}" />`;
-      div.querySelector('img').onclick = () => openZoom(img.url);
+      div.innerHTML = `<div class="panel-head"><span>作品 ${opt.slot}</span><span>${img.label}</span></div><img src="${fullUrl}" alt="作品 ${opt.slot}" />`;
+      div.querySelector('img').onclick = () => openZoom(fullUrl);
       g.appendChild(div);
     });
   }
@@ -451,7 +481,7 @@ $('nextBtn').onclick = async () => {
     started_at: state.startedAt,
     answers: state.answers,
   };
-  const resp = await fetch('/api/submit', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+  const resp = await fetch(urlOf('/api/submit'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
   const data = await resp.json();
   if (!resp.ok || !data.ok) {
     alert('提交失败：' + (data.error || resp.statusText));
@@ -473,44 +503,101 @@ $('moreBtn').onclick = () => loadPacket();
 """
 
 
-def make_handler(db_path: Path):
+def make_handler(db_path: Path, prefix: str, images_dir: Path | None, image_map: dict[str, str], public_origin: str):
+    norm_prefix = "/" + prefix.strip("/") if prefix.strip("/") else ""
+    index_bytes = INDEX_HTML_TEMPLATE.replace("__BASE_JSON__", json.dumps(norm_prefix)).encode("utf-8")
+
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, fmt: str, *args: Any) -> None:
             pass
 
+        def _security_headers(self, *, is_html: bool = False) -> None:
+            self.send_header("Referrer-Policy", "no-referrer")
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.send_header("X-Frame-Options", "SAMEORIGIN")
+            self.send_header("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=(), usb=()")
+            if is_html:
+                self.send_header(
+                    "Content-Security-Policy",
+                    "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; form-action 'none'; object-src 'none'; base-uri 'none'; frame-ancestors 'self'",
+                )
+
         def _send_json(self, status: int, obj: dict[str, Any]) -> None:
             raw = json.dumps(obj, ensure_ascii=False).encode("utf-8")
             self.send_response(status)
+            self._security_headers()
             self.send_header("Content-Type", "application/json; charset=utf-8")
             self.send_header("Cache-Control", "no-store")
             self.send_header("Content-Length", str(len(raw)))
             self.end_headers()
-            self.wfile.write(raw)
+            if self.command != "HEAD":
+                self.wfile.write(raw)
 
-        def _send_bytes(self, status: int, ctype: str, data: bytes, cache: str = "no-store") -> None:
+        def _send_bytes(self, status: int, ctype: str, data: bytes, *, cache: str = "no-store", is_html: bool = False) -> None:
             self.send_response(status)
+            self._security_headers(is_html=is_html)
             self.send_header("Content-Type", ctype)
             self.send_header("Cache-Control", cache)
             self.send_header("Content-Length", str(len(data)))
             self.end_headers()
-            self.wfile.write(data)
+            if self.command != "HEAD":
+                self.wfile.write(data)
+
+        def _strip_prefix(self, raw_path: str) -> str | None:
+            if not norm_prefix:
+                return raw_path
+            if raw_path == norm_prefix:
+                return "__REDIRECT_SLASH__"
+            if raw_path.startswith(norm_prefix + "/"):
+                return raw_path[len(norm_prefix):]
+            return None
 
         def do_GET(self) -> None:
-            u = urlsplit(self.path)
-            if u.path in ("/", "/index.html"):
-                self._send_bytes(200, "text/html; charset=utf-8", INDEX_HTML.encode("utf-8"))
+            if public_origin and (self.headers.get("X-Forwarded-Proto") or "").lower() == "http":
+                self.send_response(308)
+                self.send_header("Location", public_origin + self.path)
+                self.send_header("Content-Length", "0")
+                self.end_headers()
                 return
 
-            if u.path.startswith("/img/"):
-                oid = u.path[len("/img/"):]
-                real = IMAGE_MAP.get(oid)
-                if not real or not Path(real).is_file():
+            u = urlsplit(self.path)
+            sub = self._strip_prefix(u.path)
+            if sub == "__REDIRECT_SLASH__":
+                self.send_response(308)
+                self.send_header("Location", (public_origin + norm_prefix + "/") if public_origin else (norm_prefix + "/"))
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+                return
+            if sub is None:
+                self._send_json(404, {"error": "not found"})
+                return
+
+            if sub in ("/", "/index.html"):
+                self._send_bytes(200, "text/html; charset=utf-8", index_bytes, cache="no-cache", is_html=True)
+                return
+
+            if sub.startswith("/img/"):
+                oid = sub[len("/img/"):]
+                if not SAFE_IMG_RE.match(oid):
                     self._send_json(404, {"error": "not found"})
                     return
-                self._send_bytes(200, "image/png", Path(real).read_bytes(), cache="public, max-age=3600")
+                fpath: Path | None = None
+                if images_dir is not None:
+                    cand = images_dir / oid
+                    if cand.is_file():
+                        fpath = cand
+                elif oid in image_map:
+                    cand = Path(image_map[oid])
+                    if cand.is_file():
+                        fpath = cand
+                if not fpath:
+                    self._send_json(404, {"error": "not found"})
+                    return
+                ctype = "image/webp" if fpath.suffix == ".webp" else ("image/jpeg" if fpath.suffix == ".jpg" else "image/png")
+                self._send_bytes(200, ctype, fpath.read_bytes(), cache="public, max-age=604800, immutable")
                 return
 
-            if u.path == "/api/assign":
+            if sub == "/api/assign":
                 qs = parse_qs(u.query)
                 excl = {x.strip() for x in (qs.get("exclude", [""])[0]).split(",") if x.strip()}
                 pid = choose_packet(db_path, excl)
@@ -521,18 +608,20 @@ def make_handler(db_path: Path):
                 self._send_json(200, {"packet_id": pid, "trials": trials})
                 return
 
-            if u.path == "/api/status":
-                counts = packet_counts(db_path)
-                total = sum(counts.values())
+            if sub == "/api/status":
+                non_dev = packet_counts(db_path)
+                all_c = packet_counts_all(db_path)
                 self._send_json(200, {
-                    "packets": counts,
-                    "total_submissions": total,
+                    "packets_non_dev": non_dev,
+                    "packets_all": all_c,
+                    "total_non_dev": sum(non_dev.values()),
+                    "total_submissions": sum(all_c.values()),
                     "target_per_packet": 5,
-                    "ready_for_analysis": all(c >= 5 for c in counts.values()),
+                    "ready_for_analysis": all(c >= 5 for c in non_dev.values()),
                 })
                 return
 
-            if u.path == "/admin/export":
+            if sub == "/admin/export":
                 qs = parse_qs(u.query)
                 if qs.get("token", [""])[0] != ADMIN_TOKEN:
                     self._send_json(403, {"error": "forbidden"})
@@ -546,9 +635,12 @@ def make_handler(db_path: Path):
 
             self._send_json(404, {"error": "not found"})
 
+        do_HEAD = do_GET
+
         def do_POST(self) -> None:
             u = urlsplit(self.path)
-            if u.path != "/api/submit":
+            sub = self._strip_prefix(u.path)
+            if sub != "/api/submit":
                 self._send_json(404, {"error": "not found"})
                 return
             length = int(self.headers.get("Content-Length") or 0)
@@ -567,16 +659,33 @@ def make_handler(db_path: Path):
     return Handler
 
 
+class BlindServer(ThreadingHTTPServer):
+    request_queue_size = 64
+
+    def handle_error(self, request, client_address):
+        pass
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--host", default="0.0.0.0")
-    ap.add_argument("--port", type=int, default=8765)
-    ap.add_argument("--db", default=str(DEFAULT_DB))
+    ap.add_argument("--host", default=os.environ.get("LISTEN_HOST", "127.0.0.1"))
+    ap.add_argument("--port", type=int, default=int(os.environ.get("PORT", "8765")))
+    ap.add_argument("--db", default=os.environ.get("DB_PATH", str(DEFAULT_DB)))
+    ap.add_argument("--prefix", default=os.environ.get("URL_PREFIX", ""))
+    ap.add_argument("--images-dir", default=os.environ.get("IMAGES_DIR", ""))
+    ap.add_argument("--public-origin", default=os.environ.get("PUBLIC_ORIGIN", ""))
     args = ap.parse_args()
+
+    os.umask(0o077)
     db_path = Path(args.db)
     init_db(db_path)
-    srv = ThreadingHTTPServer((args.host, args.port), make_handler(db_path))
-    print(f"FT-1 Blind Review Server listening on http://127.0.0.1:{args.port}/ (DB: {db_path})", flush=True)
+    images_dir = Path(args.images_dir) if args.images_dir else None
+    image_map: dict[str, str] = {}
+    if images_dir is None and KEY_PATH.is_file():
+        image_map = json.loads(KEY_PATH.read_text(encoding="utf-8")).get("image_map", {})
+
+    srv = BlindServer((args.host, args.port), make_handler(db_path, args.prefix, images_dir, image_map, args.public_origin.rstrip("/")))
+    print(f"FT-1 Blind Review Server listening on http://{args.host}:{args.port}{args.prefix or '/'} (DB: {db_path})", flush=True)
     srv.serve_forever()
 
 
