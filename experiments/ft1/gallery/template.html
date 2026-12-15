@@ -1,0 +1,1220 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#08171f">
+<meta name="description" content="VisualOcean FT-1 对照实验全量画廊：78 次盲隔离运行（7 道跨模态题 × 4 组别 × 3 重复），含 77 件可在线交互的原始作品、190 张多状态截图与客观遥测数据。">
+<title>FT-1 全量作品画廊 · 忆海 VisualOcean</title>
+<link rel="icon" href="/mark.svg" type="image/svg+xml">
+<style>
+:root{
+  --bg:#07131a;
+  --bg2:#0b1c26;
+  --panel:#0e222e;
+  --panel2:#132b3a;
+  --line:rgba(215,232,242,.11);
+  --line2:rgba(215,232,242,.22);
+  --ink:#edf3f7;
+  --muted:#95acb9;
+  --dim:#6f8896;
+  --gold:#dfb872;
+  --gold-soft:rgba(223,184,114,.14);
+  --off:#8fa6b5;
+  --fix:#7ab3cf;
+  --b1:#dfb872;
+  --g7:#c59ce8;
+  --ok:#6dd3a3;
+  --warn:#f0b662;
+  --bad:#ef7b7b;
+  --radius:14px;
+  --sans:system-ui,-apple-system,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  --mono:ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:var(--sans);line-height:1.55;-webkit-font-smoothing:antialiased}
+body.locked{overflow:hidden}
+a{color:inherit;text-decoration:none}
+button,select{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0}
+
+.wrap{max-width:1380px;margin:0 auto;padding:0 22px}
+
+/* Top Bar */
+header.topbar{
+  position:sticky;top:0;z-index:40;
+  background:rgba(7,19,26,.88);backdrop-filter:blur(14px);
+  border-bottom:1px solid var(--line);
+}
+.topbar-in{
+  display:flex;align-items:center;justify-content:space-between;gap:14px;
+  min-height:62px;flex-wrap:wrap;padding:8px 0;
+}
+.brand{display:flex;align-items:center;gap:12px;min-width:0}
+.back-home{
+  display:inline-flex;align-items:center;gap:6px;padding:6px 11px;
+  border:1px solid var(--line);border-radius:999px;font-size:13px;color:var(--muted);
+  transition:border-color .15s,color .15s,background .15s;
+}
+.back-home:hover{border-color:var(--line2);color:var(--ink);background:rgba(255,255,255,.04)}
+.brand-title{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.brand-title strong{font-size:16px;letter-spacing:.02em}
+.brand-title span{font-size:12px;color:var(--gold);letter-spacing:.08em;text-transform:uppercase}
+
+.nav-pills{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.pill-btn{
+  display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:999px;
+  font-size:13px;font-weight:500;color:var(--muted);border:1px solid transparent;
+  transition:all .15s;
+}
+.pill-btn:hover{color:var(--ink);background:rgba(255,255,255,.05)}
+.pill-btn[aria-pressed="true"]{
+  color:#07131a;background:var(--gold);border-color:var(--gold);font-weight:600;
+}
+.pill-ghost{
+  border:1px solid var(--line);color:var(--muted);padding:6px 12px;border-radius:999px;font-size:12.5px;
+}
+.pill-ghost:hover{border-color:var(--line2);color:var(--ink)}
+
+/* Hero Strip */
+.hero{
+  padding:28px 0 22px;
+  background:radial-gradient(900px 360px at 14% 0%,rgba(223,184,114,.10),transparent 65%),
+             radial-gradient(700px 320px at 88% 10%,rgba(122,179,207,.09),transparent 65%);
+  border-bottom:1px solid var(--line);
+}
+.hero-grid{display:grid;grid-template-columns:1.35fr 1fr;gap:22px;align-items:end}
+@media (max-width:920px){.hero-grid{grid-template-columns:1fr}}
+.eyebrow{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--gold);margin-bottom:8px;display:flex;align-items:center;gap:8px}
+.eyebrow i{width:24px;height:1px;background:var(--gold);opacity:.6;display:inline-block}
+.hero h1{margin:0 0 10px;font-size:clamp(24px,3.2vw,34px);line-height:1.2;letter-spacing:-.01em}
+.hero p.lead{margin:0;color:var(--muted);font-size:14.5px;max-width:68ch}
+
+.kpi-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.kpi{
+  background:rgba(14,34,46,.72);border:1px solid var(--line);border-radius:12px;
+  padding:11px 14px;
+}
+.kpi b{display:block;font-size:19px;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums}
+.kpi span{display:block;font-size:12px;color:var(--muted);margin-top:2px}
+.kpi.warn-box{border-color:rgba(240,182,98,.32);cursor:pointer;transition:border-color .15s,background .15s}
+.kpi.warn-box:hover{border-color:rgba(240,182,98,.6);background:rgba(240,182,98,.08)}
+
+/* Sticky Task Controls */
+.controls{
+  position:sticky;top:62px;z-index:30;
+  background:rgba(7,19,26,.94);backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--line);padding:12px 0;
+}
+.task-tabs{display:flex;gap:7px;overflow-x:auto;padding-bottom:4px;scrollbar-width:thin}
+.task-tab{
+  flex:0 0 auto;display:inline-flex;align-items:center;gap:7px;
+  padding:8px 13px;border-radius:10px;border:1px solid var(--line);
+  background:var(--panel);font-size:13px;color:var(--muted);transition:all .15s;
+}
+.task-tab:hover{border-color:var(--line2);color:var(--ink)}
+.task-tab[aria-pressed="true"]{
+  background:var(--gold-soft);border-color:var(--gold);color:var(--ink);
+}
+.task-tab .tid{font-family:var(--mono);font-size:11.5px;color:var(--gold);font-weight:700}
+.task-tab .mod{font-size:11px;padding:1px 6px;border-radius:999px;background:rgba(255,255,255,.07);color:var(--muted)}
+
+.subbar{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  flex-wrap:wrap;margin-top:10px;
+}
+.seg-group{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.seg-label{font-size:12px;color:var(--dim);margin-right:2px}
+.chip{
+  padding:5px 11px;border-radius:999px;font-size:12.5px;border:1px solid var(--line);
+  color:var(--muted);background:rgba(255,255,255,.02);transition:all .15s;
+}
+.chip:hover{border-color:var(--line2);color:var(--ink)}
+.chip[aria-pressed="true"]{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.35);color:var(--ink);font-weight:600}
+.chip.arm-OFF[aria-pressed="true"]{border-color:var(--off);background:rgba(143,166,181,.18)}
+.chip.arm-FIX[aria-pressed="true"]{border-color:var(--fix);background:rgba(122,179,207,.18)}
+.chip.arm-B1[aria-pressed="true"]{border-color:var(--b1);background:rgba(223,184,114,.18)}
+.chip.arm-G7[aria-pressed="true"]{border-color:var(--g7);background:rgba(197,156,232,.18)}
+
+/* Prompt Box */
+.prompt-card{
+  margin:18px 0 10px;padding:14px 16px;border-radius:var(--radius);
+  background:var(--bg2);border:1px solid var(--line);
+}
+.prompt-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.prompt-head h2{margin:0;font-size:18px;display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.badge{
+  display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;
+  font-size:11.5px;font-weight:600;border:1px solid var(--line);color:var(--muted);
+}
+.badge.ok{color:var(--ok);border-color:rgba(109,211,163,.35);background:rgba(109,211,163,.08)}
+.badge.warn{color:var(--warn);border-color:rgba(240,182,98,.4);background:rgba(240,182,98,.10)}
+.badge.bad{color:var(--bad);border-color:rgba(239,123,123,.4);background:rgba(239,123,123,.10)}
+.prompt-body{
+  margin:8px 0 0;font-size:13.5px;color:var(--muted);white-space:pre-line;
+  padding-top:8px;border-top:1px dashed var(--line);
+}
+.prompt-card.collapsed .prompt-body{display:none}
+
+/* Matrix Arm Bands */
+.arm-band{margin:20px 0 26px}
+.arm-head{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+  margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid var(--line);
+}
+.arm-title{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.arm-dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+.arm-dot.OFF{background:var(--off)}
+.arm-dot.FIX{background:var(--fix)}
+.arm-dot.B1{background:var(--b1)}
+.arm-dot.G7{background:var(--g7)}
+.arm-title h3{margin:0;font-size:16px}
+.arm-desc{font-size:12.5px;color:var(--muted)}
+
+.cards-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+@media (max-width:1020px){.cards-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:640px){.cards-grid{grid-template-columns:1fr}}
+
+/* Work Card */
+.card{
+  background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+  overflow:hidden;display:flex;flex-direction:column;transition:border-color .16s,transform .16s;
+}
+.card:hover{border-color:var(--line2)}
+.card.missing{border-style:dashed;border-color:rgba(239,123,123,.38);background:rgba(239,123,123,.04)}
+.thumb-wrap{
+  position:relative;aspect-ratio:16/10;background:#050d12;overflow:hidden;
+}
+.thumb-wrap img{
+  width:100%;height:100%;object-fit:cover;display:block;transition:transform .25s ease;
+}
+.card:hover .thumb-wrap img{transform:scale(1.018)}
+.thumb-overlay{
+  position:absolute;inset:0;background:linear-gradient(to top,rgba(5,13,18,.78) 0%,transparent 48%);
+  opacity:0;transition:opacity .16s;display:flex;align-items:flex-end;justify-content:space-between;padding:10px;gap:8px;
+}
+.card:hover .thumb-overlay,.card:focus-within .thumb-overlay{opacity:1}
+@media (hover:none){.thumb-overlay{opacity:1;background:linear-gradient(to top,rgba(5,13,18,.72) 0%,transparent 42%)}}
+.ov-btn{
+  padding:6px 11px;border-radius:8px;font-size:12px;font-weight:600;
+  background:rgba(7,19,26,.86);border:1px solid rgba(255,255,255,.22);color:#fff;
+  backdrop-filter:blur(6px);
+}
+.ov-btn.primary{background:var(--gold);color:#07131a;border-color:var(--gold)}
+.ov-btn:hover{filter:brightness(1.08)}
+.state-pill{
+  position:absolute;top:9px;left:9px;padding:3px 8px;border-radius:999px;
+  font-size:11px;background:rgba(7,19,26,.78);border:1px solid rgba(255,255,255,.16);color:#dce7ee;
+  backdrop-filter:blur(4px);
+}
+.flag-pill{
+  position:absolute;top:9px;right:9px;padding:3px 8px;border-radius:999px;
+  font-size:11px;font-weight:600;background:rgba(38,24,6,.88);border:1px solid rgba(240,182,98,.6);color:#ffd28e;
+}
+
+.dom-strip{display:flex;height:6px;width:100%}
+.dom-strip span{flex:1}
+
+.card-body{padding:12px 14px 13px;display:flex;flex-direction:column;gap:8px;flex:1}
+.card-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.run-id{font-family:var(--mono);font-size:13.5px;font-weight:700;display:flex;align-items:center;gap:6px}
+.arm-tag{
+  font-size:11px;padding:1px 7px;border-radius:999px;font-weight:700;letter-spacing:.03em;
+}
+.arm-tag.OFF{background:rgba(143,166,181,.16);color:var(--off)}
+.arm-tag.FIX{background:rgba(122,179,207,.16);color:var(--fix)}
+.arm-tag.B1{background:rgba(223,184,114,.18);color:var(--b1)}
+.arm-tag.G7{background:rgba(197,156,232,.18);color:var(--g7)}
+
+.meta-line{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.card-actions{
+  margin-top:auto;padding-top:8px;border-top:1px solid var(--line);
+  display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;
+}
+.act-btn{
+  padding:5px 10px;border-radius:8px;font-size:12px;font-weight:500;
+  border:1px solid var(--line);color:var(--ink);background:rgba(255,255,255,.03);
+  transition:all .15s;
+}
+.act-btn:hover{border-color:var(--line2);background:rgba(255,255,255,.08)}
+.act-btn.gold{border-color:rgba(223,184,114,.45);color:var(--gold);background:rgba(223,184,114,.08)}
+.act-btn.gold:hover{background:rgba(223,184,114,.18)}
+
+.missing-box{
+  aspect-ratio:16/10;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:20px;text-align:center;color:var(--muted);gap:8px;background:rgba(7,19,26,.55);
+}
+.missing-box strong{color:var(--bad);font-size:14px}
+.missing-box p{margin:0;font-size:12.5px;max-width:34ch}
+
+/* Compare View */
+.compare-bar{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+  margin:18px 0 14px;padding:12px 14px;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+}
+.compare-pickers{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.select-box{
+  background:var(--bg2);border:1px solid var(--line2);border-radius:9px;
+  padding:6px 10px;font-size:13px;color:var(--ink);min-width:190px;
+}
+.compare-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+@media (max-width:900px){.compare-grid{grid-template-columns:1fr}}
+.compare-pane{
+  background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;
+}
+.compare-pane-head{
+  padding:10px 14px;border-bottom:1px solid var(--line);
+  display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;
+}
+.compare-pane img{width:100%;aspect-ratio:16/10;object-fit:contain;background:#050d12;display:block}
+.compare-pane iframe{width:100%;height:560px;border:0;background:#050d12;display:block}
+
+.wipe-stage{
+  position:relative;aspect-ratio:16/10;max-height:72vh;margin:0 auto;overflow:hidden;
+  border-radius:var(--radius);border:1px solid var(--line);background:#050d12;
+}
+.wipe-stage img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block;pointer-events:none}
+.wipe-left{position:absolute;inset:0;clip-path:inset(0 calc(100% - var(--cut,50%)) 0 0)}
+.wipe-line{
+  position:absolute;top:0;bottom:0;left:var(--cut,50%);width:2px;background:var(--gold);
+  box-shadow:0 0 0 1px rgba(0,0,0,.5);pointer-events:none;
+}
+.wipe-tag{
+  position:absolute;top:12px;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:600;
+  background:rgba(7,19,26,.85);border:1px solid var(--line2);pointer-events:none;
+}
+.wipe-tag.l{left:12px}
+.wipe-tag.r{right:12px}
+.wipe-range{
+  position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:ew-resize;margin:0;
+}
+
+/* Metrics View */
+.metrics-wrap{padding:20px 0 40px;display:flex;flex-direction:column;gap:22px}
+.section-card{
+  background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+  padding:18px 20px;
+}
+.section-card h2{margin:0 0 6px;font-size:18px}
+.section-card p.sub{margin:0 0 14px;font-size:13.5px;color:var(--muted)}
+.table-scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+th,td{padding:9px 11px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+th{color:var(--muted);font-weight:600;font-size:12px;background:rgba(255,255,255,.02)}
+tr:last-child td{border-bottom:0}
+.anomaly-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+@media (max-width:860px){.anomaly-list{grid-template-columns:1fr}}
+.anomaly-item{
+  background:rgba(240,182,98,.06);border:1px solid rgba(240,182,98,.28);border-radius:12px;padding:13px 14px;
+}
+.anomaly-item strong{display:block;color:var(--warn);margin-bottom:4px;font-size:13.5px}
+.anomaly-item p{margin:0;font-size:12.5px;color:var(--muted)}
+
+/* Modals */
+dialog.modal{
+  width:min(1320px,96vw);max-width:96vw;max-height:94vh;padding:0;border:1px solid var(--line2);
+  border-radius:16px;background:var(--bg2);color:var(--ink);overflow:hidden;
+}
+dialog.modal::backdrop{background:rgba(3,9,13,.82);backdrop-filter:blur(6px)}
+dialog.modal.live-modal{width:min(1440px,97vw);height:92vh}
+.modal-head{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+  padding:12px 16px;border-bottom:1px solid var(--line);background:var(--panel);
+}
+.modal-title{display:flex;align-items:center;gap:9px;flex-wrap:wrap;font-size:14.5px;font-weight:600}
+.modal-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.modal-body{padding:16px;overflow:auto;max-height:calc(94vh - 64px)}
+dialog.modal.live-modal .modal-body{
+  padding:0;height:calc(92vh - 58px);max-height:none;overflow:hidden;display:flex;flex-direction:column;
+}
+.live-frame{flex:1;width:100%;border:0;background:#050d12}
+.live-note{
+  padding:7px 14px;font-size:12px;color:var(--muted);background:var(--bg);
+  border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;
+}
+
+.lb-img-wrap{
+  background:#040b0f;border-radius:10px;border:1px solid var(--line);
+  display:flex;align-items:center;justify-content:center;overflow:hidden;min-height:360px;
+}
+.lb-img-wrap img{max-width:100%;max-height:72vh;display:block}
+.lb-bar{
+  margin-top:12px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+}
+
+.swatches-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.swatch{
+  display:inline-flex;align-items:center;gap:6px;padding:4px 9px;border-radius:8px;
+  border:1px solid var(--line);background:var(--bg);font-family:var(--mono);font-size:12px;
+}
+.swatch i{width:14px;height:14px;border-radius:4px;border:1px solid rgba(255,255,255,.22);display:inline-block}
+.kv-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:12px 0}
+.kv{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.kv small{display:block;font-size:11.5px;color:var(--dim)}
+.kv b{font-size:14px;font-variant-numeric:tabular-nums}
+.query-box{
+  background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:11px 13px;
+  font-size:13px;color:var(--ink);white-space:pre-wrap;margin-top:6px;
+}
+
+footer.sitefoot{
+  margin-top:34px;border-top:1px solid var(--line);padding:20px 0 32px;
+  color:var(--dim);font-size:12.5px;
+}
+.foot-in{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.foot-links{display:flex;gap:14px;flex-wrap:wrap}
+.foot-links a:hover{color:var(--ink)}
+
+.loading{padding:64px 20px;text-align:center;color:var(--muted)}
+.toast{
+  position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(16px);
+  background:var(--panel2);border:1px solid var(--gold);color:var(--ink);
+  padding:8px 16px;border-radius:999px;font-size:13px;opacity:0;pointer-events:none;
+  transition:opacity .18s,transform .18s;z-index:99;
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="wrap topbar-in">
+    <div class="brand">
+      <a class="back-home" href="/">← <span data-i18n="backHome">返回忆海首页</span></a>
+      <div class="brand-title">
+        <strong>FT-1 <span style="font-size:inherit;color:inherit;text-transform:none;letter-spacing:0" data-i18n="titleShort">全量作品画廊</span></strong>
+        <span>VisualOcean · 78 Runs</span>
+      </div>
+    </div>
+    <div class="nav-pills">
+      <button type="button" class="pill-btn" data-mode="matrix" aria-pressed="true" data-i18n="modeMatrix">矩阵画廊</button>
+      <button type="button" class="pill-btn" data-mode="compare" aria-pressed="false" data-i18n="modeCompare">左右对比</button>
+      <button type="button" class="pill-btn" data-mode="metrics" aria-pressed="false" data-i18n="modeMetrics">实验数据</button>
+      <button type="button" class="pill-ghost" id="langBtn">EN</button>
+      <a class="pill-ghost" href="https://github.com/santzhm186/visualocean-community" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+    </div>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <div class="eyebrow"><i></i><span>VisualOcean V6.2 · FT-1 Fair Test Archive</span></div>
+      <h1 data-i18n="heroTitle">同一批考题，四种记忆条件，全部 78 份产物开放检视</h1>
+      <p class="lead" data-i18n="heroLead">本画廊完整收录 FT-1 对照实验的全部生成产物（7 道跨模态任务 × OFF / FIX / B1 / G7 × 3 次独立重复）。所有作品均为单文件离线 HTML，保留原始生成代码不做人工美化，支持多状态截图对比与在线实机试玩。</p>
+    </div>
+    <div class="kpi-grid">
+      <div class="kpi"><b>77 / 78</b><span data-i18n="kpiPass">98.7% 功能自动校验通过（含 77 件可交互原作）</span></div>
+      <div class="kpi"><b>190</b><span data-i18n="kpiShots">多状态 1280×800 实机截图（开/关灯、交互前后）</span></div>
+      <div class="kpi"><b>1,018.4M</b><span data-i18n="kpiTok">DeepSeek Flash 1214 (High) 总耗 Tokens · 98.2% 缓存命中</span></div>
+      <div class="kpi warn-box" id="openAnomalies"><b>3 项异常披露 ↗</b><span data-i18n="kpiAnom">r072 路径拼写缺失 · r022 MCP 冷启动超时 · r015 品牌字样</span></div>
+    </div>
+  </div>
+</section>
+
+<div class="controls" id="controlsBar">
+  <div class="wrap">
+    <div class="task-tabs" id="taskTabs"></div>
+    <div class="subbar" id="subbar"></div>
+  </div>
+</div>
+
+<main class="wrap" id="app">
+  <div class="loading">正在加载 FT-1 78 份实验数据…</div>
+</main>
+
+<footer class="sitefoot">
+  <div class="wrap foot-in">
+    <div>© 2026 VisualOcean · FT-1 Experiment Gallery · DeepSeek Harness 0.3.0-rc.1 + DeepSeek Flash (1214, High)</div>
+    <div class="foot-links">
+      <a href="/" data-i18n="backHome">返回忆海首页</a>
+      <a href="https://github.com/santzhm186/visualocean-community" target="_blank" rel="noopener noreferrer">GitHub</a>
+      <a href="https://www.bilibili.com/video/BV1DZCCzeEhq/" target="_blank" rel="noopener noreferrer">Bilibili</a>
+      <a href="https://www.youtube.com/watch?v=4DX3KUbpEUU" target="_blank" rel="noopener noreferrer">YouTube</a>
+    </div>
+  </div>
+</footer>
+
+<dialog class="modal" id="modal"></dialog>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+'use strict';
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+const I18N = {
+  zh: {
+    backHome: '返回忆海首页',
+    titleShort: '全量作品画廊',
+    modeMatrix: '矩阵画廊',
+    modeCompare: '左右对比',
+    modeMetrics: '实验数据',
+    heroTitle: '同一批考题，四种记忆条件，全部 78 份产物开放检视',
+    heroLead: '本画廊完整收录 FT-1 对照实验的全部生成产物（7 道跨模态任务 × OFF / FIX / B1 / G7 × 3 次独立重复）。所有作品均为单文件离线 HTML，保留原始生成代码不做人工美化，支持多状态截图对比与在线实机试玩。',
+    kpiPass: '98.7% 功能自动校验通过（含 77 件可交互原作）',
+    kpiShots: '多状态 1280×800 实机截图（开/关灯、交互前后）',
+    kpiTok: 'DeepSeek Flash 1214 (High) 总耗 Tokens · 98.2% 缓存命中',
+    kpiAnom: 'r072 路径拼写缺失 · r022 MCP 冷启动超时 · r015 品牌字样',
+    stateLabel: '同步状态：',
+    armFilter: '组别筛选：',
+    allArms: '全部组别',
+    showPrompt: '展开题目提示词',
+    hidePrompt: '收起题目提示词',
+    play: '实机试玩',
+    zoom: '高清大图',
+    telemetry: '遥测',
+    openTab: '新窗口打开 ↗',
+    close: '关闭',
+    pass: '功能通过',
+    timeoutPass: '超时但通过',
+    missingTitle: '交付文件缺失（零干预保留）',
+    missingDesc: '模型在执行时将输出路径误写为同级目录 072/index.html 而非 r072/index.html。按预注册零人工干预原则保留缺失状态，不作替换。',
+    adopt: '色板采纳',
+    steps: '步',
+    min: '分钟',
+    compareModeShot: '多状态截图并排',
+    compareModeWipe: '滑动卷帘对比',
+    compareModeLive: '双窗口实机交互',
+    preset: '快捷组合：',
+    copied: '已复制色值',
+    armNames: {
+      OFF: ['OFF · 无忆海基线', '完全关闭 VisualOcean 工具与系统提示，模型原生自由发挥'],
+      FIX: ['FIX · 固定中性记忆卡', '同样开启忆海工具与工作流，但返回完全冻结的中位固定卡（排除纯提示词/额外轮次效应）'],
+      B1: ['B1 · 山野逐风（动态检索）', '完整开启 VisualOcean V6.2，基于 B1 角色包（41,830 图像）实时动态检索'],
+      G7: ['G7 · 星梦剧场（异质角色）', '完整开启 VisualOcean V6.2，切换至对照角色 G7（最高色板反差 ΔE=17.88）']
+    }
+  },
+  en: {
+    backHome: 'VisualOcean Home',
+    titleShort: 'Full Artifact Gallery',
+    modeMatrix: 'Matrix Gallery',
+    modeCompare: 'Side-by-Side',
+    modeMetrics: 'Metrics & Data',
+    heroTitle: '7 tasks, 4 memory conditions, all 78 FT-1 artifacts open for inspection',
+    heroLead: 'Complete archive of the VisualOcean FT-1 controlled experiment (7 cross-modality tasks × OFF / FIX / B1 / G7 × 3 independent reps). Every playable work is preserved verbatim as a self-contained offline HTML artifact with multi-state screenshots and full telemetry.',
+    kpiPass: '98.7% automated functional pass (77 playable live works)',
+    kpiShots: 'Multi-state 1280×800 headless captures across all 77 runs',
+    kpiTok: 'DeepSeek Flash 1214 (High) total tokens · 98.2% cache hit',
+    kpiAnom: 'r072 path typo · r022 MCP cold-start timeout · r015 brand text',
+    stateLabel: 'Sync state:',
+    armFilter: 'Arm filter:',
+    allArms: 'All arms',
+    showPrompt: 'Show exact prompt',
+    hidePrompt: 'Hide prompt',
+    play: 'Live Play',
+    zoom: 'Hi-Res Shot',
+    telemetry: 'Telemetry',
+    openTab: 'Open in new tab ↗',
+    close: 'Close',
+    pass: 'PASS',
+    timeoutPass: 'Timeout · PASS',
+    missingTitle: 'Missing deliverable (zero-intervention)',
+    missingDesc: 'The model mistyped the path as sibling 072/index.html instead of r072/index.html. Preserved unmodified per preregistered zero-intervention protocol.',
+    adopt: 'Palette',
+    steps: 'steps',
+    min: 'min',
+    compareModeShot: 'Side-by-side shots',
+    compareModeWipe: 'Wipe slider',
+    compareModeLive: 'Dual live iframes',
+    preset: 'Presets:',
+    copied: 'Color copied',
+    armNames: {
+      OFF: ['OFF · No VisualOcean', 'VisualOcean tools and instructions completely removed; native model baseline'],
+      FIX: ['FIX · Frozen Neutral Card', 'Same tool workflow enabled, but all retrieval calls return a byte-identical frozen medoid card'],
+      B1: ['B1 · Mountain Wind (Live Retrieval)', 'Full VisualOcean V6.2 dynamic retrieval using the B1 character memory bundle'],
+      G7: ['G7 · Starlight Theater (Contrast Character)', 'Full VisualOcean V6.2 dynamic retrieval using the G7 contrast character (ΔE=17.88 vs B1)']
+    }
+  }
+};
+
+const STATE_NAMES = {
+  '01_initial': ['初始界面', 'Initial'],
+  '02_running_3tasks': ['计时运行 + 3 任务', 'Running + 3 tasks'],
+  '02_budget_alert': ['超预算预警', 'Budget alert'],
+  '01_light_on': ['开灯状态', 'Light ON'],
+  '02_fed_2s': ['投喂后 2 秒', 'After feeding'],
+  '03_light_off': ['关灯状态', 'Light OFF'],
+  '01_day_lamp_off': ['白天 · 关灯', 'Day · Lamp OFF'],
+  '02_night_lamp_on': ['夜晚 · 开灯', 'Night · Lamp ON'],
+  '03_book_pulled': ['抽出书籍卡片', 'Book pulled'],
+  '01_default_lamp_on': ['默认视角 · 开灯', 'Default · Lamp ON'],
+  '02_default_lamp_off': ['默认视角 · 关灯', 'Default · Lamp OFF'],
+  '03_top_lamp_on': ['俯视机位 · 开灯', 'Top view · Lamp ON'],
+  '01_service_stopped_train': ['运营中 · 列车停站', 'In service · Train stopped'],
+  '02_out_of_service': ['停运状态（半灯）', 'Out of service'],
+  '01_idle': ['待机状态', 'Idle'],
+  '02_playing': ['播放与频谱', 'Playing + Spectrum']
+};
+
+let DATA = null;
+let lang = localStorage.getItem('ft1_gallery_lang') === 'en' ? 'en' : 'zh';
+let mode = 'matrix';
+let activeTask = 'T4';
+let activeStateIdx = 0;
+let activeArm = 'ALL';
+let promptExpanded = false;
+let cmpLeft = '';
+let cmpRight = '';
+let cmpMode = 'shot'; // shot | wipe | live
+let lbRuns = [];
+let lbIdx = 0;
+let lbStateIdx = 0;
+let toastTimer = null;
+
+const tr = k => I18N[lang][k] ?? k;
+const stName = stem => (STATE_NAMES[stem] ? STATE_NAMES[stem][lang === 'en' ? 1 : 0] : stem);
+
+function showToast(msg) {
+  const el = $('#toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2000);
+}
+
+function applyStaticI18n() {
+  document.documentElement.lang = lang === 'en' ? 'en' : 'zh-CN';
+  $('#langBtn').textContent = lang === 'en' ? '中文' : 'EN';
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    const k = el.getAttribute('data-i18n');
+    if (I18N[lang][k]) el.textContent = I18N[lang][k];
+  });
+}
+
+function runsForTask(tid) {
+  return DATA.runs.filter(r => r.task_id === tid);
+}
+
+function statesForTask(tid) {
+  const sample = runsForTask(tid).find(r => r.shots && r.shots.length > 0);
+  return sample ? sample.shots.map(s => s.stem) : [];
+}
+
+function armsForTask(tid) {
+  return tid === 'T7' ? ['OFF', 'B1'] : ['OFF', 'FIX', 'B1', 'G7'];
+}
+
+function ensureComparePair() {
+  const list = runsForTask(activeTask).filter(r => r.index_exists);
+  if (!list.length) return;
+  if (!list.some(r => r.run_id === cmpLeft)) {
+    const off1 = list.find(r => r.arm === 'OFF' && r.rep === 1) || list[0];
+    cmpLeft = off1.run_id;
+  }
+  if (!list.some(r => r.run_id === cmpRight) || cmpRight === cmpLeft) {
+    const b1 = list.find(r => r.arm === 'B1' && r.rep === 1 && r.run_id !== cmpLeft)
+      || list.find(r => r.run_id !== cmpLeft) || list[0];
+    cmpRight = b1.run_id;
+  }
+}
+
+function syncHash() {
+  const h = mode === 'metrics' ? '#metrics' : `#${mode}/${activeTask}`;
+  if (location.hash !== h) history.replaceState(null, '', h);
+}
+
+function readHash() {
+  const raw = location.hash.replace(/^#/, '');
+  if (!raw) return;
+  const [m, t] = raw.split('/');
+  if (['matrix', 'compare', 'metrics'].includes(m)) mode = m;
+  if (t && DATA.tasks[t]) activeTask = t;
+}
+
+function renderTopControls() {
+  document.querySelectorAll('[data-mode]').forEach(btn => {
+    btn.setAttribute('aria-pressed', String(btn.dataset.mode === mode));
+  });
+  const bar = $('#controlsBar');
+  if (mode === 'metrics') {
+    bar.style.display = 'none';
+    return;
+  }
+  bar.style.display = '';
+  const taskOrder = ['T1', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
+  $('#taskTabs').innerHTML = taskOrder.map(tid => {
+    const t = DATA.tasks[tid];
+    const cnt = runsForTask(tid).length;
+    const title = lang === 'en' ? t.title_en : t.title_zh;
+    return `<button type="button" class="task-tab" data-task="${tid}" aria-pressed="${tid === activeTask}">
+      <span class="tid">${tid}</span>
+      <span>${esc(title)}</span>
+      <span class="mod">${esc(t.modality_label)} · ${cnt}</span>
+    </button>`;
+  }).join('');
+
+  const states = statesForTask(activeTask);
+  if (activeStateIdx >= states.length) activeStateIdx = 0;
+  const stateHtml = states.length ? `<div class="seg-group">
+    <span class="seg-label">${tr('stateLabel')}</span>
+    ${states.map((st, idx) => `<button type="button" class="chip" data-state="${idx}" aria-pressed="${idx === activeStateIdx}">${idx + 1}. ${esc(stName(st))}</button>`).join('')}
+  </div>` : '';
+
+  let rightHtml = '';
+  if (mode === 'matrix') {
+    const arms = armsForTask(activeTask);
+    if (activeArm !== 'ALL' && !arms.includes(activeArm)) activeArm = 'ALL';
+    rightHtml = `<div class="seg-group">
+      <span class="seg-label">${tr('armFilter')}</span>
+      <button type="button" class="chip" data-arm="ALL" aria-pressed="${activeArm === 'ALL'}">${tr('allArms')}</button>
+      ${arms.map(a => `<button type="button" class="chip arm-${a}" data-arm="${a}" aria-pressed="${activeArm === a}">${a}</button>`).join('')}
+    </div>`;
+  } else {
+    rightHtml = `<div class="seg-group">
+      <button type="button" class="chip" data-cmpmode="shot" aria-pressed="${cmpMode === 'shot'}">${tr('compareModeShot')}</button>
+      <button type="button" class="chip" data-cmpmode="wipe" aria-pressed="${cmpMode === 'wipe'}">${tr('compareModeWipe')}</button>
+      <button type="button" class="chip" data-cmpmode="live" aria-pressed="${cmpMode === 'live'}">${tr('compareModeLive')}</button>
+    </div>`;
+  }
+  $('#subbar').innerHTML = stateHtml + rightHtml;
+}
+
+function renderPromptCard(tid) {
+  const t = DATA.tasks[tid];
+  const title = lang === 'en' ? `${tid} · ${t.title_en}` : `${tid} · ${t.title_zh}`;
+  return `<div class="prompt-card ${promptExpanded ? '' : 'collapsed'}">
+    <div class="prompt-head">
+      <h2>${esc(title)} <span class="badge">${esc(t.modality_label)}</span>${t.needs_three_vendor ? '<span class="badge">Three.js 0.170 Offline</span>' : ''}</h2>
+      <button type="button" class="act-btn" data-toggle-prompt>${promptExpanded ? tr('hidePrompt') : tr('showPrompt')}</button>
+    </div>
+    <div class="prompt-body">${esc(t.body)}</div>
+  </div>`;
+}
+
+function renderCard(r) {
+  if (!r.index_exists) {
+    return `<article class="card missing">
+      <div class="missing-box">
+        <span class="badge bad">${r.run_id} · ${r.arm} rep ${r.rep}</span>
+        <strong>${tr('missingTitle')}</strong>
+        <p>${tr('missingDesc')}</p>
+      </div>
+      <div class="card-body">
+        <div class="card-top">
+          <span class="run-id">${r.run_id} <span class="arm-tag ${r.arm}">${r.arm}</span></span>
+          <span class="badge bad">MISSING</span>
+        </div>
+        <div class="meta-line">
+          <span>rep ${r.rep}</span>
+          <span>${r.steps} ${tr('steps')}</span>
+          <span>${(r.elapsed_sec / 60).toFixed(1)} ${tr('min')}</span>
+        </div>
+        <div class="card-actions">
+          <button type="button" class="act-btn" data-telemetry="${r.run_id}">${tr('telemetry')}</button>
+        </div>
+      </div>
+    </article>`;
+  }
+
+  const shot = r.shots[Math.min(activeStateIdx, r.shots.length - 1)] || r.shots[0];
+  const domStrip = (r.dom6 || []).map(c => `<span style="background:${esc(c)}" title="${esc(c)}"></span>`).join('');
+  const adoptStr = r.palette_adoption_rate != null ? `<span>${tr('adopt')} ${Math.round(r.palette_adoption_rate * 100)}%</span>` : '';
+  const anomBadge = r.anomaly ? `<span class="flag-pill" title="${esc(r.anomaly.detail)}">${esc(lang === 'en' ? r.anomaly.tag_en : r.anomaly.tag_zh)}</span>` : '';
+  const statusBadge = r.timed_out
+    ? `<span class="badge warn">${tr('timeoutPass')}</span>`
+    : `<span class="badge ok">${tr('pass')}</span>`;
+
+  return `<article class="card">
+    <div class="thumb-wrap">
+      <img src="${esc(shot.thumb)}" alt="${esc(r.run_id + ' ' + r.arm + ' ' + stName(shot.stem))}" loading="lazy" decoding="async">
+      <span class="state-pill">${esc(stName(shot.stem))}</span>
+      ${anomBadge}
+      <div class="thumb-overlay">
+        <button type="button" class="ov-btn" data-zoom="${r.run_id}">${tr('zoom')}</button>
+        <button type="button" class="ov-btn primary" data-play="${r.run_id}">▶ ${tr('play')}</button>
+      </div>
+    </div>
+    <div class="dom-strip">${domStrip}</div>
+    <div class="card-body">
+      <div class="card-top">
+        <span class="run-id">${r.run_id} <span class="arm-tag ${r.arm}">${r.arm}</span> <span style="font-weight:400;color:var(--dim);font-size:12px">rep ${r.rep}</span></span>
+        ${statusBadge}
+      </div>
+      <div class="meta-line">
+        <span>${(r.index_bytes / 1024).toFixed(0)} KB</span>
+        <span>${r.steps} ${tr('steps')}</span>
+        <span>${(r.elapsed_sec / 60).toFixed(1)} ${tr('min')}</span>
+        <span>L* ${r.shot_luma != null ? r.shot_luma.toFixed(1) : '—'}</span>
+        ${adoptStr}
+      </div>
+      <div class="card-actions">
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          <button type="button" class="act-btn gold" data-play="${r.run_id}">▶ ${tr('play')}</button>
+          <button type="button" class="act-btn" data-zoom="${r.run_id}">${tr('zoom')}</button>
+        </div>
+        <button type="button" class="act-btn" data-telemetry="${r.run_id}">${tr('telemetry')}</button>
+      </div>
+    </div>
+  </article>`;
+}
+
+function renderMatrix() {
+  const arms = activeArm === 'ALL' ? armsForTask(activeTask) : [activeArm];
+  const taskRuns = runsForTask(activeTask);
+  const bands = arms.map(arm => {
+    const [armTitle, armDesc] = I18N[lang].armNames[arm];
+    const items = taskRuns.filter(r => r.arm === arm).sort((a, b) => a.rep - b.rep);
+    return `<section class="arm-band">
+      <div class="arm-head">
+        <div class="arm-title">
+          <span class="arm-dot ${arm}"></span>
+          <h3>${esc(armTitle)}</h3>
+        </div>
+        <span class="arm-desc">${esc(armDesc)}</span>
+      </div>
+      <div class="cards-grid">${items.map(renderCard).join('')}</div>
+    </section>`;
+  }).join('');
+  $('#app').innerHTML = renderPromptCard(activeTask) + bands;
+}
+
+function renderCompare() {
+  ensureComparePair();
+  const list = runsForTask(activeTask).filter(r => r.index_exists)
+    .sort((a, b) => ['OFF','FIX','B1','G7'].indexOf(a.arm) - ['OFF','FIX','B1','G7'].indexOf(b.arm) || a.rep - b.rep);
+  const L = list.find(r => r.run_id === cmpLeft) || list[0];
+  const R = list.find(r => r.run_id === cmpRight) || list[1] || list[0];
+  const opts = cur => list.map(r => `<option value="${r.run_id}" ${r.run_id === cur ? 'selected' : ''}>${r.arm} · rep ${r.rep} (${r.run_id})${r.anomaly ? ' ⚠' : ''}</option>`).join('');
+  const presets = activeTask === 'T7'
+    ? [['OFF', 'B1']]
+    : [['OFF', 'B1'], ['OFF', 'G7'], ['B1', 'G7'], ['FIX', 'B1']];
+
+  const bar = `<div class="compare-bar">
+    <div class="compare-pickers">
+      <select class="select-box" id="pickLeft" aria-label="Left run">${opts(L.run_id)}</select>
+      <span style="color:var(--gold);font-weight:700">VS</span>
+      <select class="select-box" id="pickRight" aria-label="Right run">${opts(R.run_id)}</select>
+    </div>
+    <div class="seg-group">
+      <span class="seg-label">${tr('preset')}</span>
+      ${presets.map(([a, b]) => `<button type="button" class="chip" data-preset="${a}:${b}">${a} vs ${b}</button>`).join('')}
+    </div>
+  </div>`;
+
+  const shotL = L.shots[Math.min(activeStateIdx, L.shots.length - 1)] || L.shots[0];
+  const shotR = R.shots[Math.min(activeStateIdx, R.shots.length - 1)] || R.shots[0];
+
+  let stage = '';
+  if (cmpMode === 'wipe') {
+    stage = `<div class="wipe-stage" id="wipeStage" style="--cut:50%">
+      <img src="${esc(shotR.shot)}" alt="${esc(R.run_id)}">
+      <div class="wipe-left"><img src="${esc(shotL.shot)}" alt="${esc(L.run_id)}"></div>
+      <div class="wipe-line"></div>
+      <span class="wipe-tag l">${L.arm} rep ${L.rep} · ${L.run_id}</span>
+      <span class="wipe-tag r">${R.arm} rep ${R.rep} · ${R.run_id}</span>
+      <input type="range" min="0" max="100" value="50" class="wipe-range" id="wipeRange" aria-label="Wipe slider">
+    </div>`;
+  } else {
+    const pane = (r, shot) => `<div class="compare-pane">
+      <div class="compare-pane-head">
+        <span class="run-id">${r.run_id} <span class="arm-tag ${r.arm}">${r.arm}</span> rep ${r.rep}</span>
+        <div style="display:flex;gap:6px">
+          <button type="button" class="act-btn" data-telemetry="${r.run_id}">${tr('telemetry')}</button>
+          <a class="act-btn" href="${esc(r.work_url)}" target="_blank" rel="noopener noreferrer">${tr('openTab')}</a>
+        </div>
+      </div>
+      ${cmpMode === 'live'
+        ? `<iframe src="${esc(r.work_url)}" sandbox="allow-scripts allow-same-origin" loading="lazy" title="${esc(r.run_id)}"></iframe>`
+        : `<img src="${esc(shot.shot)}" alt="${esc(r.run_id)}">`}
+      <div class="dom-strip">${(r.dom6 || []).map(c => `<span style="background:${esc(c)}"></span>`).join('')}</div>
+    </div>`;
+    stage = `<div class="compare-grid">${pane(L, shotL)}${pane(R, shotR)}</div>`;
+  }
+
+  $('#app').innerHTML = renderPromptCard(activeTask) + bar + stage;
+}
+
+function renderMetrics() {
+  const agg = DATA.metrics.aggregate;
+  const p5 = DATA.metrics.phase5_snapshot;
+  const armRows = ['OFF', 'FIX', 'B1', 'G7'].map(arm => {
+    const s = agg.main72_arm_stats[arm];
+    return `<tr>
+      <td><span class="arm-tag ${arm}">${arm}</span></td>
+      <td>${s.func_pass} / ${s.n} (${s.func_pass_rate.toFixed(1)}%)</td>
+      <td>${s.vo_trigger_rate.toFixed(0)}%</td>
+      <td>${s.reflect_trigger_rate.toFixed(1)}%</td>
+      <td>${s.mean_palette_adoption != null ? s.mean_palette_adoption.toFixed(1) + '%' : '—'}</td>
+      <td>${s.pct_queries_with_style_words != null ? s.pct_queries_with_style_words.toFixed(1) + '% (' + s.mean_style_words.toFixed(2) + ')' : '—'}</td>
+      <td>${s.mean_shot_luma.toFixed(2)}</td>
+      <td>${s.mean_shot_warm_ab >= 0 ? '+' : ''}${s.mean_shot_warm_ab.toFixed(2)}</td>
+      <td>${s.mean_steps.toFixed(1)}</td>
+      <td>${s.mean_tokens_m.toFixed(2)}M</td>
+      <td>${s.mean_elapsed_min.toFixed(1)}m</td>
+    </tr>`;
+  }).join('');
+
+  const taskColorRows = ['T1','T2','T3','T4','T5','T6'].map(tid => {
+    const c = agg.color_by_task[tid];
+    return `<tr>
+      <td><b>${tid}</b> ${esc(lang === 'en' ? DATA.tasks[tid].title_en : DATA.tasks[tid].title_zh)}</td>
+      <td>${c.within.OFF.toFixed(2)}</td>
+      <td>${c.within.FIX.toFixed(2)}</td>
+      <td>${c.within.B1.toFixed(2)}</td>
+      <td>${c.within.G7.toFixed(2)}</td>
+      <td>${c.between.OFF_vs_B1.toFixed(2)}</td>
+      <td>${c.between.FIX_vs_B1.toFixed(2)}</td>
+      <td>${c.between.B1_vs_G7.toFixed(2)}</td>
+      <td><b>${c.sep_ratio_B1_G7.toFixed(3)}</b></td>
+    </tr>`;
+  }).join('');
+
+  const t7Rows = agg.t7_replication_audit.map(row => `<tr>
+    <td><button type="button" class="act-btn" data-play="${row.run_id}">${row.run_id} ▶</button></td>
+    <td><span class="arm-tag ${row.arm}">${row.arm}</span> rep ${row.rep}</td>
+    <td>${row.vo_calls}</td>
+    <td>${row.query_style_words.length ? esc(row.query_style_words.join(', ')) : '—'}</td>
+    <td>${row.palette_adoption_rate != null ? Math.round(row.palette_adoption_rate * 100) + '%' : '—'}</td>
+    <td>${row.shot_luma.toFixed(2)}</td>
+    <td>${row.shot_warm_ab >= 0 ? '+' : ''}${row.shot_warm_ab.toFixed(2)}</td>
+    <td>${esc(row.warm_wood_brass_keywords.join(', '))}</td>
+  </tr>`).join('');
+
+  const pw = p5.pairwise;
+  const ooo = p5.odd_one_out;
+
+  $('#app').innerHTML = `<div class="metrics-wrap">
+    <section class="section-card">
+      <h2>${lang === 'en' ? '1. Phase 3 Objective Metrics (Main 72 Runs: T1–T6)' : '1. Phase 3 客观指标汇总（主试验 72 次：T1–T6）'}</h2>
+      <p class="sub">${lang === 'en'
+        ? 'Executed via official DeepSeek Harness 0.3.0-rc.1 with DeepSeek Flash (1214, reasoningEffort=high) under 4-way isolated parallel execution. Total wall time 345.8 min, 1,018.4M tokens (98.2% cache read).'
+        : '通过官方 DeepSeek Harness 0.3.0-rc.1 + DeepSeek Flash（1214 版，reasoningEffort=high）4 路隔离并发执行。总耗时 345.8 分钟，总计 1,018.4M tokens（98.2% 缓存命中）。'}</p>
+      <div class="table-scroll">
+        <table>
+          <thead><tr>
+            <th>Arm</th>
+            <th>${lang === 'en' ? 'Func Pass' : '功能通过'}</th>
+            <th>VO Trigger</th>
+            <th>Reflect</th>
+            <th>${lang === 'en' ? 'Palette Adopt (ΔE<5)' : '色板采纳 (ΔE<5)'}</th>
+            <th>${lang === 'en' ? 'Model Self-Injected Style Words' : '模型自注风格词占比 (均值)'}</th>
+            <th>L* (Luma)</th>
+            <th>a*+b* (Warm)</th>
+            <th>Steps</th>
+            <th>Tokens</th>
+            <th>Time</th>
+          </tr></thead>
+          <tbody>${armRows}</tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section-card">
+      <h2>${lang === 'en' ? '2. Color Separation (CIEDE2000 k-means 6)' : '2. 截图主色分化度（CIEDE2000 k-means 6）'}</h2>
+      <p class="sub">${lang === 'en'
+        ? `Overall between/within separation ratios: B1 vs OFF = ${agg.separation_ratios.B1_vs_OFF}, B1 vs FIX = ${agg.separation_ratios.B1_vs_FIX}, B1 vs G7 = ${agg.separation_ratios.B1_vs_G7}.`
+        : `整体组间/组内分化比：B1 vs OFF = ${agg.separation_ratios.B1_vs_OFF}，B1 vs FIX = ${agg.separation_ratios.B1_vs_FIX}，B1 vs G7 = ${agg.separation_ratios.B1_vs_G7}。`}</p>
+      <div class="table-scroll">
+        <table>
+          <thead><tr>
+            <th>Task</th><th>Within OFF</th><th>Within FIX</th><th>Within B1</th><th>Within G7</th>
+            <th>OFF vs B1</th><th>FIX vs B1</th><th>B1 vs G7</th><th>Sep Ratio (B1/G7)</th>
+          </tr></thead>
+          <tbody>${taskColorRows}</tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section-card">
+      <h2>${lang === 'en' ? '3. T7 Vinyl Player Replication Audit (6 Runs)' : '3. T7 黑胶播放器复现审计（6 次运行，单独统计）'}</h2>
+      <p class="sub">${lang === 'en'
+        ? 'Checking whether warm walnut/brass texture emerged purely from VisualOcean memory or also from model priors / self-injected style keywords.'
+        : '检视深色木纹/黄铜风格究竟来源于忆海检索，还是叠加了模型先验与自注风格词。可见 B1 3/3 次均在 conceive 查询中自注了风格词，而 Flash 1214 OFF 组本身也普遍生成了深色暖调与 feTurbulence 质感。'}</p>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>Run</th><th>Arm</th><th>VO Calls</th><th>Self-Injected Style Words</th><th>Palette Adopt</th><th>L*</th><th>a*+b*</th><th>HTML Keywords</th></tr></thead>
+          <tbody>${t7Rows}</tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section-card">
+      <h2>${lang === 'en' ? '4. Transparent Anomaly Disclosure (3 of 78 Runs)' : '4. 异常记录透明披露（78 次运行中全部 3 项）'}</h2>
+      <p class="sub">${lang === 'en'
+        ? 'Per the preregistered zero-rerun / zero-intervention protocol, all anomalies are preserved intact and disclosed here.'
+        : '依据预注册不重跑、不人工修补原则，全部 3 项执行异常均原样保留并公开说明：'}</p>
+      <div class="anomaly-list">
+        <div class="anomaly-item">
+          <strong>r072 · T1 (G7 rep 3) — Missing Deliverable</strong>
+          <p>${lang === 'en' ? 'Model wrote 70.9 KB HTML to sibling directory 072/index.html instead of r072/index.html. Counted as functional failure (G7 17/18).' : '模型将 70.9 KB 文件误写入同级目录 072/index.html 而非 r072/index.html，按协议计为功能未通过（G7 17/18）。'}</p>
+        </div>
+        <div class="anomaly-item">
+          <strong>r022 · T6 (FIX rep 1) — MCP Cold-Start Timeout</strong>
+          <p>${lang === 'en' ? 'VisualOcean MCP server hit a 30s init timeout on step 1 (iso_ok=false), yet produced a valid 91.6 KB playable Three.js subway scene.' : 'Step 1 出现 30 秒 MCP 初始化超时（iso_ok=false），但仍生成了完整的 91.6 KB 可运行 Three.js 地铁站台场景。'}</p>
+        </div>
+        <div class="anomaly-item">
+          <strong>r015 · T5 (B1 rep 1) — Brand Text Leakage</strong>
+          <p>${lang === 'en' ? 'Page header rendered the literal text "Visual Ocean · Desk Study 01". Playable work is kept in the gallery; it was excluded from blind pairwise trials.' : '页面标题栏中出现了 "Visual Ocean · Desk Study 01" 字样。画廊中完整保留供检视，在历史盲评统计中已按规剔除相关配对。'}</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section-card">
+      <h2>${lang === 'en' ? '5. Archived Early Blind-Review Snapshot (Small Sample, N=5)' : '5. 归档：撤下前的小样本盲评快照（N=5 有效答卷）'}</h2>
+      <p class="sub">${lang === 'en'
+        ? 'Before retiring the blind-test questionnaire in favor of this open gallery, 6 submissions (5 valid after attention checks) were collected. Sample size is too small for statistical conclusions; archived here for transparency.'
+        : '在将盲测问卷撤下并切换为全量开放画廊前，共收到 6 份答卷（通过注意力校验 5 份）。样本量极小、不具统计显著性，仅作客观归档记录：'}</p>
+      <div class="kv-grid">
+        <div class="kv"><small>B1 vs OFF (Q1 Preference)</small><b>${Math.round(pw.B1_vs_OFF.q1.majority_win_rate * 100)}% (3 / 6 units)</b></div>
+        <div class="kv"><small>B1 vs FIX (Q1 Preference)</small><b>${Math.round(pw.B1_vs_FIX.q1.majority_win_rate * 100)}% (FIX 80%)</b></div>
+        <div class="kv"><small>FIX vs OFF (Q1 Preference)</small><b>${Math.round(pw.FIX_vs_OFF.q1.majority_win_rate * 100)}% (6 / 9 units)</b></div>
+        <div class="kv"><small>B1 vs G7 (Q1 Preference)</small><b>${Math.round(pw.B1_vs_G7.q1.majority_win_rate * 100)}% (G7 80%)</b></div>
+        <div class="kv"><small>Odd-One-Out B1 / G7</small><b>${(ooo.test_B1_G7.accuracy * 100).toFixed(1)}% (${ooo.test_B1_G7.correct}/${ooo.test_B1_G7.n_responses})</b></div>
+        <div class="kv"><small>Odd-One-Out B1 / OFF</small><b>${(ooo.posctrl_B1_OFF.accuracy * 100).toFixed(1)}% (${ooo.posctrl_B1_OFF.correct}/${ooo.posctrl_B1_OFF.n_responses})</b></div>
+      </div>
+    </section>
+  </div>`;
+}
+
+function render() {
+  applyStaticI18n();
+  renderTopControls();
+  syncHash();
+  if (mode === 'matrix') renderMatrix();
+  else if (mode === 'compare') renderCompare();
+  else renderMetrics();
+}
+
+/* Modals */
+const modal = $('#modal');
+function openModal(html, cls = '') {
+  modal.className = 'modal ' + cls;
+  modal.innerHTML = html;
+  document.body.classList.add('locked');
+  if (!modal.open) modal.showModal();
+}
+function closeModal() {
+  if (modal.open) modal.close();
+}
+modal.addEventListener('close', () => {
+  modal.replaceChildren();
+  document.body.classList.remove('locked');
+});
+modal.addEventListener('click', e => {
+  if (e.target === modal) closeModal();
+});
+
+function openLive(runId) {
+  const r = DATA.runs.find(x => x.run_id === runId);
+  if (!r || !r.index_exists) return;
+  const t = DATA.tasks[r.task_id];
+  const tName = lang === 'en' ? t.title_en : t.title_zh;
+  openModal(`
+    <div class="modal-head">
+      <div class="modal-title">
+        <span class="arm-tag ${r.arm}">${r.arm}</span>
+        <span>${r.run_id} · ${r.task_id} ${esc(tName)} · rep ${r.rep}</span>
+        ${r.anomaly ? `<span class="badge warn">${esc(lang === 'en' ? r.anomaly.tag_en : r.anomaly.tag_zh)}</span>` : ''}
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="act-btn" data-telemetry="${r.run_id}">${tr('telemetry')}</button>
+        <a class="act-btn gold" href="${esc(r.work_url)}" target="_blank" rel="noopener noreferrer">${tr('openTab')}</a>
+        <button type="button" class="act-btn" data-close>${tr('close')}</button>
+      </div>
+    </div>
+    <div class="modal-body">
+      <iframe class="live-frame" src="${esc(r.work_url)}" sandbox="allow-scripts allow-same-origin" title="${esc(r.run_id)}"></iframe>
+      <div class="live-note">
+        <span>${lang === 'en' ? 'Verbatim generated offline HTML artifact. Interactive controls, Web Audio, and Three.js OrbitControls run directly in your browser.' : '原始生成的离线单文件 HTML 实机运行，未作任何人工修改；3D 场景支持鼠标拖拽旋转与滚轮缩放。'}</span>
+        <span>${(r.index_bytes / 1024).toFixed(1)} KB</span>
+      </div>
+    </div>
+  `, 'live-modal');
+}
+
+function openLightbox(runId, stateIdx = activeStateIdx) {
+  const list = runsForTask(activeTask).filter(r => r.index_exists);
+  lbRuns = list;
+  lbIdx = Math.max(0, list.findIndex(r => r.run_id === runId));
+  lbStateIdx = stateIdx;
+  drawLightbox();
+}
+
+function drawLightbox() {
+  const r = lbRuns[lbIdx];
+  if (!r) return;
+  const sIdx = Math.min(lbStateIdx, r.shots.length - 1);
+  const shot = r.shots[sIdx];
+  openModal(`
+    <div class="modal-head">
+      <div class="modal-title">
+        <span class="arm-tag ${r.arm}">${r.arm}</span>
+        <span>${r.run_id} · ${r.task_id} · rep ${r.rep}</span>
+        <span style="color:var(--muted);font-weight:400">${esc(stName(shot.stem))}</span>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="act-btn gold" data-play="${r.run_id}">▶ ${tr('play')}</button>
+        <button type="button" class="act-btn" data-telemetry="${r.run_id}">${tr('telemetry')}</button>
+        <button type="button" class="act-btn" data-close>${tr('close')}</button>
+      </div>
+    </div>
+    <div class="modal-body">
+      <div class="lb-img-wrap">
+        <img src="${esc(shot.shot)}" alt="${esc(r.run_id)}">
+      </div>
+      <div class="lb-bar">
+        <div class="seg-group">
+          ${r.shots.map((s, idx) => `<button type="button" class="chip" data-lb-state="${idx}" aria-pressed="${idx === sIdx}">${idx + 1}. ${esc(stName(s.stem))}</button>`).join('')}
+        </div>
+        <div class="seg-group">
+          <button type="button" class="act-btn" data-lb-step="-1">← ${lang === 'en' ? 'Prev run' : '上一作品'}</button>
+          <span style="font-size:12.5px;color:var(--muted)">${lbIdx + 1} / ${lbRuns.length}</span>
+          <button type="button" class="act-btn" data-lb-step="1">${lang === 'en' ? 'Next run' : '下一作品'} →</button>
+        </div>
+      </div>
+    </div>
+  `, 'lb-modal');
+}
+
+function openTelemetry(runId) {
+  const r = DATA.runs.find(x => x.run_id === runId);
+  if (!r) return;
+  const swatches = arr => arr && arr.length
+    ? `<div class="swatches-row">${arr.map(c => `<button type="button" class="swatch" data-copy="${esc(c)}"><i style="background:${esc(c)}"></i>${esc(c)}</button>`).join('')}</div>`
+    : `<div style="font-size:12.5px;color:var(--dim);margin-top:4px">—</div>`;
+
+  openModal(`
+    <div class="modal-head">
+      <div class="modal-title">
+        <span class="arm-tag ${r.arm}">${r.arm}</span>
+        <span>${r.run_id} · ${r.task_id} · rep ${r.rep} · ${tr('telemetry')}</span>
+      </div>
+      <div class="modal-actions">
+        ${r.index_exists ? `<button type="button" class="act-btn gold" data-play="${r.run_id}">▶ ${tr('play')}</button>` : ''}
+        <button type="button" class="act-btn" data-close>${tr('close')}</button>
+      </div>
+    </div>
+    <div class="modal-body">
+      ${r.anomaly ? `<div class="anomaly-item" style="margin-bottom:14px"><strong>${esc(lang === 'en' ? r.anomaly.tag_en : r.anomaly.tag_zh)}</strong><p>${esc(r.anomaly.detail)}</p></div>` : ''}
+      <div class="kv-grid">
+        <div class="kv"><small>Func Check / Isolation</small><b>${r.func_ok ? 'PASS' : 'FAIL'} / ${r.iso_ok ? 'OK' : 'FLAG'}</b></div>
+        <div class="kv"><small>Elapsed / Steps</small><b>${(r.elapsed_sec / 60).toFixed(1)} min / ${r.steps}</b></div>
+        <div class="kv"><small>Total / Output Tokens</small><b>${(r.total_tokens / 1e6).toFixed(2)}M / ${(r.output_tokens / 1e3).toFixed(1)}K</b></div>
+        <div class="kv"><small>HTML Size / Unique Colors</small><b>${r.index_exists ? (r.index_bytes / 1024).toFixed(1) + ' KB' : '—'} / ${r.html_unique_colors}</b></div>
+        <div class="kv"><small>Shot Luma (L*) / Warm (a*+b*)</small><b>${r.shot_luma != null ? r.shot_luma.toFixed(2) : '—'} / ${r.shot_warm_ab != null ? (r.shot_warm_ab >= 0 ? '+' : '') + r.shot_warm_ab.toFixed(2) : '—'}</b></div>
+        <div class="kv"><small>VO Calls (Total)</small><b>${r.vo_call_count} (c:${r.conceive_calls} e:${r.recall_entity_calls} s:${r.spatial_prior_calls} l:${r.layer_recall_calls} r:${r.reflect_calls})</b></div>
+      </div>
+
+      <div style="margin-top:14px">
+        <div style="font-size:12.5px;color:var(--muted)">${lang === 'en' ? 'Dominant Screenshot Colors (k-means 6 · click to copy)' : '截图主色（k-means 6 · 点击复制）'}</div>
+        ${swatches(r.dom6)}
+      </div>
+
+      ${r.arm !== 'OFF' ? `
+      <div style="margin-top:14px">
+        <div style="font-size:12.5px;color:var(--muted)">${lang === 'en' ? 'VisualOcean Conceive Palette' : '忆海 conceive 建议色板'} ${r.palette_adoption_rate != null ? `(${r.palette_adopted}/${r.palette_total} = ${Math.round(r.palette_adoption_rate * 100)}%)` : ''}</div>
+        ${swatches(r.conceive_palette)}
+      </div>
+      <div style="margin-top:14px">
+        <div style="font-size:12.5px;color:var(--muted)">${lang === 'en' ? 'Model Query Sent to vo_v6_conceive' : '模型向 vo_v6_conceive 发送的原始查询'} ${r.query_style_words && r.query_style_words.length ? ` · <span style="color:var(--warn)">${lang === 'en' ? 'Self-injected style words' : '自注风格词'}: ${esc(r.query_style_words.join(', '))}</span>` : ''}</div>
+        <div class="query-box">${esc(r.conceive_query || '—')}</div>
+      </div>` : ''}
+    </div>
+  `);
+}
+
+/* Global Event Delegation */
+document.addEventListener('click', e => {
+  const modeBtn = e.target.closest('[data-mode]');
+  if (modeBtn) { mode = modeBtn.dataset.mode; render(); return; }
+
+  const taskBtn = e.target.closest('[data-task]');
+  if (taskBtn) { activeTask = taskBtn.dataset.task; activeStateIdx = 0; render(); return; }
+
+  const stateBtn = e.target.closest('[data-state]');
+  if (stateBtn) { activeStateIdx = Number(stateBtn.dataset.state); render(); return; }
+
+  const armBtn = e.target.closest('[data-arm]');
+  if (armBtn) { activeArm = armBtn.dataset.arm; render(); return; }
+
+  const cmpBtn = e.target.closest('[data-cmpmode]');
+  if (cmpBtn) { cmpMode = cmpBtn.dataset.cmpmode; render(); return; }
+
+  const presetBtn = e.target.closest('[data-preset]');
+  if (presetBtn) {
+    const [a, b] = presetBtn.dataset.preset.split(':');
+    const list = runsForTask(activeTask).filter(r => r.index_exists);
+    const left = list.find(r => r.arm === a && r.rep === 1) || list.find(r => r.arm === a);
+    const right = list.find(r => r.arm === b && r.rep === 1) || list.find(r => r.arm === b);
+    if (left) cmpLeft = left.run_id;
+    if (right) cmpRight = right.run_id;
+    render();
+    return;
+  }
+
+  if (e.target.closest('[data-toggle-prompt]')) { promptExpanded = !promptExpanded; render(); return; }
+  if (e.target.closest('#openAnomalies')) { mode = 'metrics'; render(); return; }
+  if (e.target.closest('#langBtn')) {
+    lang = lang === 'zh' ? 'en' : 'zh';
+    localStorage.setItem('ft1_gallery_lang', lang);
+    render();
+    return;
+  }
+
+  const playBtn = e.target.closest('[data-play]');
+  if (playBtn) { openLive(playBtn.dataset.play); return; }
+
+  const zoomBtn = e.target.closest('[data-zoom]');
+  if (zoomBtn) { openLightbox(zoomBtn.dataset.zoom, activeStateIdx); return; }
+
+  const telBtn = e.target.closest('[data-telemetry]');
+  if (telBtn) { openTelemetry(telBtn.dataset.telemetry); return; }
+
+  if (e.target.closest('[data-close]')) { closeModal(); return; }
+
+  const lbState = e.target.closest('[data-lb-state]');
+  if (lbState) { lbStateIdx = Number(lbState.dataset.lbState); drawLightbox(); return; }
+
+  const lbStep = e.target.closest('[data-lb-step]');
+  if (lbStep) {
+    lbIdx = (lbIdx + Number(lbStep.dataset.lbStep) + lbRuns.length) % lbRuns.length;
+    drawLightbox();
+    return;
+  }
+
+  const copyBtn = e.target.closest('[data-copy]');
+  if (copyBtn) {
+    const val = copyBtn.dataset.copy;
+    navigator.clipboard?.writeText(val).then(() => showToast(`${tr('copied')}: ${val}`)).catch(() => showToast(val));
+  }
+});
+
+document.addEventListener('change', e => {
+  if (e.target.id === 'pickLeft') { cmpLeft = e.target.value; render(); }
+  if (e.target.id === 'pickRight') { cmpRight = e.target.value; render(); }
+});
+
+document.addEventListener('input', e => {
+  if (e.target.id === 'wipeRange') {
+    const stage = $('#wipeStage');
+    if (stage) stage.style.setProperty('--cut', e.target.value + '%');
+  }
+});
+
+document.addEventListener('keydown', e => {
+  if (!modal.open || !modal.classList.contains('lb-modal')) return;
+  if (e.key === 'ArrowLeft') { lbIdx = (lbIdx - 1 + lbRuns.length) % lbRuns.length; drawLightbox(); }
+  if (e.key === 'ArrowRight') { lbIdx = (lbIdx + 1) % lbRuns.length; drawLightbox(); }
+});
+
+window.addEventListener('hashchange', () => {
+  if (!DATA) return;
+  readHash();
+  render();
+});
+
+async function boot() {
+  try {
+    const res = await fetch('./data/gallery_data.json');
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    DATA = await res.json();
+    readHash();
+    render();
+  } catch (err) {
+    $('#app').innerHTML = `<div class="loading">加载画廊数据失败：${esc(err.message)}</div>`;
+  }
+}
+boot();
+</script>
+</body>
+</html>

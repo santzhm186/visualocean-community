@@ -201,3 +201,5 @@ v6/run_v6_jk_2model_lab.py
 !ocean_kernel.py
 !dual_ocean.py
 !memory_v4.py
+*.sqlite3
+experiments/ft1/gallery/dist/
