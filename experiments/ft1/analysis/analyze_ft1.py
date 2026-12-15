@@ -158,6 +158,8 @@ def analyze(db_path: Path, *, exclude_devs: bool = True, require_att_pass: bool 
                 target_arm = info["comparison"].split("_vs_")[0]
                 for qk in ("q1", "q2"):
                     choice = a[qk]
+                    if not choice:
+                        continue
                     if choice == "tie":
                         score = 0.5
                     elif (choice == "left" and info["left_arm"] == target_arm) or (choice == "right" and info["right_arm"] == target_arm):

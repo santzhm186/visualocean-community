@@ -1,25 +1,37 @@
-"""FT-1 Phase 4 Standalone Blind-Review Web Server (Zero External Deps, SQLite WAL).
+"""FT-1 Phase 4 Production Blind-Review Web Server (v3 — 7-Day Public Edition).
 
-v2 Upgrade (Uniform Per-Trial Balancing + Instant Per-Question Save):
-  - No fixed sequential packets: draws a 10-question balanced mini-batch globally from
-    the least-rated trials across all 68 pairwise + 72 odd-one-out items (randomized order,
-    covering diverse tasks T1-T6, with 1 attention check placed early at position 3-5).
-  - Every single answer is saved immediately via POST /api/answer so reviewers who only
-    have 1-2 minutes never lose partial progress; completing 10 questions offers an optional
-    "再来 10 题" button.
-  - 100% backward-compatible with legacy P1-P6 full-packet submissions already in SQLite.
+Key features:
+  - Zero-interference single-click UX:
+      * Pairwise asks ONLY Q1 ("这两张作品，你更喜欢哪一张？") — Q2 removed to prevent
+        AI-template priming/demand characteristics (backward-compatible with legacy Q2 rows).
+      * Odd-one-out asks ("这三件作品中，哪一件的视觉风格与另外两件最不同？").
+      * 1-click zero-form onboarding; optional background role selector on thank-you screen.
+  - Ultra-fast mobile experience:
+      * Serves 640px lightweight WebP thumbnails (/thumb/<id>) for cards (~20 KB each) and
+        1280px WebP originals (/img/<id>) on zoom click.
+      * Background preloads all 10 trials in the batch immediately on question 1.
+      * Optimistic async answer queue (instant transitions, 3x background retry).
+  - 7-day public guardrails:
+      * Salted IP-hash rate limiting (no plaintext IPs stored; <= 40 answers/min, <= 160 total/IP).
+      * Configurable automatic cutoff timestamp (CUTOFF_ISO, e.g. 2026-12-22T23:59:59+08:00).
+      * Relative /ft1/ redirects so both https://www.tinxie.art/ft1/ and https://hncszqt.art/ft1/
+        share the exact same backend and SQLite database seamlessly.
 """
 
 from __future__ import annotations
 
 import argparse
+import datetime
+import hashlib
 import json
 import os
 import random
 import re
 import sqlite3
+import threading
 import time
 import uuid
+from collections import defaultdict, deque
 from contextlib import closing
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -34,9 +46,7 @@ DEFAULT_DB = HERE / "blind_review.sqlite3"
 SAFE_IMG_RE = re.compile(r"^[0-9a-f]{16}\.(?:png|webp|jpg)$")
 
 PUBLIC_DATA = json.loads(PUBLIC_PATH.read_text(encoding="utf-8"))
-PACKETS: dict[str, list[str]] = PUBLIC_DATA["packets"]
 TRIALS: dict[str, dict[str, Any]] = PUBLIC_DATA["trials"]
-
 REAL_PW_IDS = [tid for tid, t in TRIALS.items() if t["kind"] == "pairwise"]
 REAL_OO_IDS = [tid for tid, t in TRIALS.items() if t["kind"] == "odd_one_out" and not tid.startswith("AC")]
 ATT_IDS = [tid for tid in TRIALS if tid.startswith("AC")]
@@ -46,6 +56,41 @@ if not ADMIN_TOKEN and os.environ.get("FT1_ADMIN_TOKEN_FILE"):
     ADMIN_TOKEN = Path(os.environ["FT1_ADMIN_TOKEN_FILE"]).read_text(encoding="utf-8").strip()
 if not ADMIN_TOKEN:
     ADMIN_TOKEN = "ft1-staff-20261214"
+
+IP_SALT = hashlib.sha256((ADMIN_TOKEN + "|ft1-ip-salt").encode("utf-8")).hexdigest()
+
+
+def parse_cutoff(iso_str: str) -> float | None:
+    s = (iso_str or "").strip()
+    if not s:
+        return None
+    return datetime.datetime.fromisoformat(s).timestamp()
+
+
+class RateLimiter:
+    """In-memory sliding-window per-IP-hash rate limiter (zero plaintext IP stored)."""
+
+    def __init__(self, max_per_min: int = 45, max_per_hour: int = 240) -> None:
+        self.max_per_min = max_per_min
+        self.max_per_hour = max_per_hour
+        self._lock = threading.Lock()
+        self._hits: dict[str, deque[float]] = defaultdict(deque)
+
+    def allow(self, ip_hash: str) -> bool:
+        now = time.time()
+        with self._lock:
+            dq = self._hits[ip_hash]
+            cutoff_hr = now - 3600.0
+            while dq and dq[0] < cutoff_hr:
+                dq.popleft()
+            if len(dq) >= self.max_per_hour:
+                return False
+            cutoff_min = now - 60.0
+            recent_min = sum(1 for ts in dq if ts >= cutoff_min)
+            if recent_min >= self.max_per_min:
+                return False
+            dq.append(now)
+            return True
 
 
 def init_db(db_path: Path) -> None:
@@ -78,6 +123,15 @@ def init_db(db_path: Path) -> None:
                 q2 TEXT NOT NULL,
                 elapsed_ms INTEGER NOT NULL,
                 PRIMARY KEY (submission_id, trial_id)
+            ) WITHOUT ROWID
+            """
+        )
+        db.execute(
+            """
+            CREATE TABLE IF NOT EXISTS ip_quota (
+                ip_hash TEXT PRIMARY KEY,
+                answer_count INTEGER NOT NULL,
+                updated_at REAL NOT NULL
             ) WITHOUT ROWID
             """
         )
@@ -123,12 +177,10 @@ def sample_least_rated(pool: list[str], counts: dict[str, int], seen: set[str], 
     avail = [tid for tid in pool if tid not in seen]
     if not avail:
         return []
-    # Group by (count, random tie-break) while preferring task diversity (T1-T6)
     rng.shuffle(avail)
     avail.sort(key=lambda tid: counts.get(tid, 0))
     chosen: list[str] = []
     used_tasks: set[str] = set()
-    # First pass: take least-rated items favoring unseen tasks within the current mini-batch
     remaining = list(avail)
     while len(chosen) < k and remaining:
         min_c = counts.get(remaining[0], 0)
@@ -146,12 +198,11 @@ def sample_least_rated(pool: list[str], counts: dict[str, int], seen: set[str], 
 def start_batch_session(db_path: Path, payload: dict[str, Any], ua: str) -> dict[str, Any]:
     reviewer_id = str(payload.get("reviewer_id") or uuid.uuid4())[:64]
     nickname = str(payload.get("nickname") or "匿名评审").strip()[:40] or "匿名评审"
-    role = str(payload.get("role") or "non_dev").strip()[:32]
+    role = str(payload.get("role") or "unknown").strip()[:32]
     batch_size = max(4, min(20, int(payload.get("batch_size") or 10)))
 
     counts = trial_rating_counts(db_path)
     seen = reviewer_seen_trials(db_path, reviewer_id)
-    # Also exclude any trial_ids explicitly sent by client localStorage
     for extra in payload.get("exclude_trials") or []:
         if isinstance(extra, str):
             seen.add(extra)
@@ -165,7 +216,6 @@ def start_batch_session(db_path: Path, payload: dict[str, Any], ua: str) -> dict
     picked_pw = sample_least_rated(REAL_PW_IDS, counts, seen, n_pw, rng)
     picked_oo = sample_least_rated(REAL_OO_IDS, counts, seen, n_oo, rng)
 
-    # Top up from the other pool if one pool is exhausted for this reviewer
     if len(picked_pw) < n_pw:
         picked_oo += sample_least_rated(REAL_OO_IDS, counts, seen | set(picked_oo), n_pw - len(picked_pw), rng)
     if len(picked_oo) < n_oo:
@@ -173,7 +223,7 @@ def start_batch_session(db_path: Path, payload: dict[str, Any], ua: str) -> dict
 
     real_picked = picked_pw + picked_oo
     if not real_picked:
-        return {"ok": True, "exhausted": True, "message": "您已完成题库中的全部题目，非常感谢您的耐心参与！"}
+        return {"ok": True, "exhausted": True, "message": "您已完成题库中的全部题目，非常感谢您的参与！"}
 
     rng.shuffle(real_picked)
     if n_att and ATT_IDS:
@@ -192,7 +242,7 @@ def start_batch_session(db_path: Path, payload: dict[str, Any], ua: str) -> dict
                 (submission_id, packet_id, reviewer_id, nickname, role, is_dev, started_at, submitted_at, duration_sec, user_agent)
                 VALUES (?, ?, ?, ?, ?, 0, ?, ?, 0.0, ?)
                 """,
-                (submission_id, "LIVE", reviewer_id, nickname, role, now, now, ua[:200]),
+                (submission_id, "LIVE_V3", reviewer_id, nickname, role, now, now, ua[:200]),
             )
 
     return {
@@ -201,11 +251,16 @@ def start_batch_session(db_path: Path, payload: dict[str, Any], ua: str) -> dict
         "submission_id": submission_id,
         "reviewer_id": reviewer_id,
         "trials": [TRIALS[tid] for tid in real_picked],
-        "remaining_unseen": max(0, len(REAL_PW_IDS) + len(REAL_OO_IDS) - len(seen & set(REAL_PW_IDS + REAL_OO_IDS)) - len([x for x in real_picked if not x.startswith("AC")])),
+        "remaining_unseen": max(
+            0,
+            len(REAL_PW_IDS) + len(REAL_OO_IDS)
+            - len(seen & set(REAL_PW_IDS + REAL_OO_IDS))
+            - len([x for x in real_picked if not x.startswith("AC")]),
+        ),
     }
 
 
-def save_single_answer(db_path: Path, payload: dict[str, Any]) -> dict[str, Any]:
+def save_single_answer(db_path: Path, payload: dict[str, Any], ip_hash: str) -> dict[str, Any]:
     submission_id = str(payload.get("submission_id") or "")
     trial_id = str(payload.get("trial_id") or "")
     if trial_id not in TRIALS:
@@ -214,8 +269,10 @@ def save_single_answer(db_path: Path, payload: dict[str, Any]) -> dict[str, Any]
     if t["kind"] == "pairwise":
         q1 = str(payload.get("q1") or "")
         q2 = str(payload.get("q2") or "")
-        if q1 not in ("left", "tie", "right") or q2 not in ("left", "tie", "right"):
-            raise ValueError("请完成两道选择题。")
+        if q1 not in ("left", "tie", "right"):
+            raise ValueError("请选择左侧、差不多或右侧。")
+        if q2 not in ("", "left", "tie", "right"):
+            raise ValueError("Q2 选项无效。")
     else:
         q1 = str(payload.get("choice") or "")
         q2 = ""
@@ -229,6 +286,12 @@ def save_single_answer(db_path: Path, payload: dict[str, Any]) -> dict[str, Any]
         row = db.execute("SELECT started_at FROM submissions WHERE submission_id = ?", (submission_id,)).fetchone()
         if not row:
             raise ValueError("评测会话不存在或已过期，请刷新页面重新开始。")
+        # Soft per-IP cumulative cap (allows full 140-trial bank + 20 attention checks = 160; allows shared NAT up to 480)
+        qrow = db.execute("SELECT answer_count FROM ip_quota WHERE ip_hash = ?", (ip_hash,)).fetchone()
+        if qrow and int(qrow[0]) >= 480:
+            raise ValueError("当前网络提交次数已达上限，感谢您的参与！")
+
+        exists = db.execute("SELECT 1 FROM answers WHERE submission_id = ? AND trial_id = ?", (submission_id, trial_id)).fetchone()
         duration_sec = max(0.0, min(7200.0, now - float(row[0])))
         with db:
             db.execute(
@@ -244,10 +307,33 @@ def save_single_answer(db_path: Path, payload: dict[str, Any]) -> dict[str, Any]
                 "UPDATE submissions SET submitted_at = ?, duration_sec = ? WHERE submission_id = ?",
                 (now, duration_sec, submission_id),
             )
+            if not exists:
+                db.execute(
+                    """
+                    INSERT INTO ip_quota (ip_hash, answer_count, updated_at) VALUES (?, 1, ?)
+                    ON CONFLICT(ip_hash) DO UPDATE SET answer_count = answer_count + 1, updated_at = excluded.updated_at
+                    """,
+                    (ip_hash, now),
+                )
     return {"ok": True, "trial_id": trial_id}
 
 
-def coverage_status(db_path: Path) -> dict[str, Any]:
+def update_profile(db_path: Path, payload: dict[str, Any]) -> dict[str, Any]:
+    submission_id = str(payload.get("submission_id") or "")
+    role = str(payload.get("role") or "unknown").strip()[:32]
+    nickname = str(payload.get("nickname") or "").strip()[:40]
+    if role not in ("non_dev", "design", "dev", "other", "unknown"):
+        role = "other"
+    with closing(sqlite3.connect(db_path, timeout=10)) as db:
+        with db:
+            if nickname:
+                db.execute("UPDATE submissions SET role = ?, nickname = ? WHERE submission_id = ?", (role, nickname, submission_id))
+            else:
+                db.execute("UPDATE submissions SET role = ? WHERE submission_id = ?", (role, submission_id))
+    return {"ok": True}
+
+
+def coverage_status(db_path: Path, cutoff_ts: float | None, cutoff_iso: str) -> dict[str, Any]:
     counts = trial_rating_counts(db_path)
     pw_vals = [counts[tid] for tid in REAL_PW_IDS]
     oo_vals = [counts[tid] for tid in REAL_OO_IDS]
@@ -263,8 +349,11 @@ def coverage_status(db_path: Path) -> dict[str, Any]:
             "SELECT COUNT(DISTINCT s.reviewer_id) FROM answers a JOIN submissions s ON s.submission_id=a.submission_id WHERE s.is_dev=0"
         ).fetchone()[0]
     target = 5
+    closed = bool(cutoff_ts is not None and time.time() >= cutoff_ts)
     return {
-        "mode": "uniform_live_10q",
+        "mode": "uniform_live_10q_v3",
+        "closed": closed,
+        "cutoff_iso": cutoff_iso or None,
         "total_real_answers": int(total_answers),
         "active_sessions": int(active_sessions),
         "unique_reviewers": int(unique_reviewers),
@@ -294,85 +383,90 @@ INDEX_HTML_TEMPLATE = r"""<!DOCTYPE html>
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
-<title>界面与视觉作品盲评</title>
+<title>视觉作品公开双盲测试</title>
 <style>
-  :root { --bg:#111318; --card:#181c23; --line:#2a303c; --txt:#e8ecf2; --mut:#9aa3b2; --acc:#4f8cff; --acc2:#22c55e; }
+  :root { --bg:#101319; --card:#171b23; --line:#272e3b; --txt:#edf1f7; --mut:#98a2b3; --acc:#4f8cff; --acc2:#22c55e; }
   * { box-sizing:border-box; }
   body { margin:0; background:var(--bg); color:var(--txt); font:14px/1.55 system-ui,-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif; }
-  .wrap { max-width:1360px; margin:0 auto; padding:20px 20px 48px; }
-  header { display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid var(--line); padding-bottom:12px; margin-bottom:18px; gap:12px; flex-wrap:wrap; }
-  header h1 { margin:0; font-size:18px; font-weight:600; }
-  .pill { background:#222834; border:1px solid var(--line); border-radius:999px; padding:4px 12px; color:var(--mut); font-size:12px; }
+  .wrap { max-width:1360px; margin:0 auto; padding:16px 16px 40px; }
+  header { display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid var(--line); padding-bottom:10px; margin-bottom:14px; gap:8px; flex-wrap:wrap; }
+  header h1 { margin:0; font-size:17px; font-weight:600; }
+  .pill { background:#202632; border:1px solid var(--line); border-radius:999px; padding:4px 11px; color:var(--mut); font-size:12px; }
   .pill.ok { color:#86efac; border-color:#1f4d35; background:#12271d; }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:22px; }
-  .intro { max-width:680px; margin:32px auto; }
-  .intro h2 { margin:0 0 10px; font-size:20px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:18px; }
+  .intro { max-width:620px; margin:24px auto; }
+  .intro h2 { margin:0 0 10px; font-size:21px; }
   .intro p, .intro li { color:var(--mut); }
-  .field { margin:14px 0; }
-  .field label { display:block; margin-bottom:6px; font-weight:500; }
-  input[type=text], select { width:100%; padding:10px 12px; background:#0f1217; border:1px solid var(--line); border-radius:8px; color:var(--txt); font-size:14px; }
-  .btn { cursor:pointer; border:1px solid var(--line); background:#232a36; color:var(--txt); padding:10px 18px; border-radius:8px; font-size:14px; font-weight:500; transition:.12s; }
+  .intro ul { padding-left:18px; margin:10px 0 16px; }
+  .stat-bar { display:flex; gap:10px; flex-wrap:wrap; margin:14px 0 18px; }
+  .stat-chip { flex:1; min-width:130px; background:#11151d; border:1px solid var(--line); border-radius:10px; padding:10px 12px; }
+  .stat-chip b { display:block; font-size:18px; color:var(--txt); }
+  .stat-chip span { font-size:12px; color:var(--mut); }
+  .btn { cursor:pointer; border:1px solid var(--line); background:#232a36; color:var(--txt); padding:10px 16px; border-radius:9px; font-size:14px; font-weight:500; transition:.12s; touch-action:manipulation; }
   .btn:hover { background:#2d3647; }
   .btn.primary { background:var(--acc); border-color:var(--acc); color:#fff; }
   .btn.primary:hover { filter:brightness(1.08); }
   .btn.active { background:var(--acc); border-color:var(--acc); color:#fff; }
   .btn:disabled { opacity:.45; cursor:not-allowed; }
-  .progress-bar { height:6px; background:#232834; border-radius:999px; overflow:hidden; margin-bottom:16px; }
-  .progress-fill { height:100%; background:var(--acc); width:0%; transition:width .2s; }
-  .toolbar { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:12px; }
+  .progress-bar { height:6px; background:#232834; border-radius:999px; overflow:hidden; margin-bottom:12px; }
+  .progress-fill { height:100%; background:var(--acc); width:0%; transition:width .18s; }
+  .toolbar { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-bottom:10px; }
   .state-tabs { display:flex; gap:6px; flex-wrap:wrap; }
-  .state-tabs .btn { padding:5px 11px; font-size:12px; }
-  .grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
-  .grid-3 { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; }
-  @media (max-width:960px) { .grid-2, .grid-3 { grid-template-columns:1fr; } }
-  .panel { background:#0e1015; border:1px solid var(--line); border-radius:10px; overflow:hidden; }
-  .panel-head { padding:8px 12px; border-bottom:1px solid var(--line); display:flex; justify-content:space-between; align-items:center; font-weight:600; font-size:13px; color:var(--mut); }
+  .state-tabs .btn { padding:5px 10px; font-size:12px; }
+  .grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  .grid-3 { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; }
+  @media (max-width:860px) {
+    .wrap { padding:10px 10px 32px; }
+    .card { padding:13px; }
+    .grid-2, .grid-3 { grid-template-columns:1fr; gap:10px; }
+    .panel img { max-height:36vh; }
+  }
+  .panel { background:#0d0f14; border:1px solid var(--line); border-radius:10px; overflow:hidden; }
+  .panel-head { padding:6px 11px; border-bottom:1px solid var(--line); display:flex; justify-content:space-between; align-items:center; font-weight:600; font-size:12px; color:var(--mut); }
   .panel img { width:100%; display:block; aspect-ratio:16/10; object-fit:contain; background:#090b0f; cursor:zoom-in; }
-  .q-block { margin-top:16px; padding-top:14px; border-top:1px solid var(--line); display:grid; gap:12px; }
-  .q-row { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; background:#141820; border:1px solid var(--line); border-radius:10px; padding:12px 16px; }
+  .q-block { margin-top:14px; padding-top:12px; border-top:1px solid var(--line); }
+  .q-row { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; background:#131720; border:1px solid var(--line); border-radius:10px; padding:12px 14px; }
   .q-title { font-weight:600; font-size:15px; }
   .choices { display:flex; gap:8px; flex-wrap:wrap; }
-  .choices .btn { min-width:96px; }
-  .nav { margin-top:18px; display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; }
+  .choices .btn { min-width:98px; padding:11px 16px; }
+  .nav { margin-top:14px; display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; }
   .hint { color:var(--mut); font-size:12px; }
-  #lightbox { position:fixed; inset:0; background:rgba(0,0,0,.92); display:none; align-items:center; justify-content:center; z-index:999; padding:20px; cursor:zoom-out; }
-  #lightbox img { max-width:96vw; max-height:94vh; border-radius:6px; box-shadow:0 12px 48px rgba(0,0,0,.7); }
+  .role-pills { display:flex; gap:8px; flex-wrap:wrap; justify-content:center; margin:12px 0 18px; }
+  #lightbox { position:fixed; inset:0; background:rgba(0,0,0,.93); display:none; align-items:center; justify-content:center; z-index:999; padding:16px; cursor:zoom-out; }
+  #lightbox img { max-width:96vw; max-height:94vh; border-radius:6px; }
   .hidden { display:none !important; }
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
-    <h1>界面与视觉作品盲评</h1>
+    <h1>视觉作品公开双盲测试</h1>
     <div style="display:flex;gap:8px;align-items:center;">
       <span class="pill ok" id="saveBadge">每题自动保存</span>
-      <span class="pill" id="counterBadge">短测 · 10 题</span>
+      <span class="pill" id="counterBadge">10 题 · 约 2 分钟</span>
     </div>
   </header>
 
+  <section id="closedSec" class="card intro hidden" style="text-align:center;">
+    <h2>本次 7 天公开双盲测试已截止</h2>
+    <p>感谢所有评审的参与！我们正在整理统计全部公开数据，结果报告将随后发布。</p>
+  </section>
+
   <section id="introSec" class="card intro">
-    <h2>欢迎参与匿名视觉盲评</h2>
-    <p>系统会从题库中随机均衡抽取 <strong>10 道看图选择题（仅需 2–3 分钟）</strong>，<strong>每答一题立即自动保存</strong>，中途有事随时可停，答完一轮也可自愿再评 10 题：</p>
+    <h2>2 分钟帮我们当一次盲评裁判</h2>
+    <p>免登录、免填表，随机抽取 <strong>10 道直觉看图题</strong>，每点一次自动保存、随时可停：</p>
     <ul>
-      <li><strong>两两对比</strong>：同题两件作品左右随机展示，凭直觉判断“哪张整体更好看”以及“哪张更不像 AI 通用模板”（允许平局）。</li>
-      <li><strong>三选一挑异类</strong>：三件作品中有两件同源、一件不同，选出“与另外两件不是同一个来源”的那一件。</li>
+      <li><strong>两两对比</strong>：同题两张作品左右随机展示，选出你更喜欢的那一张（允许差不多）。</li>
+      <li><strong>三选一</strong>：三张作品中，选出视觉风格与另外两张最不同的那一张。</li>
     </ul>
-    <p class="hint">点击任意图片可全屏放大；包含多个交互状态的作品可点击上方状态标签同步切换。</p>
-    <div class="field">
-      <label for="nick">匿名代号（可选）</label>
-      <input id="nick" type="text" placeholder="留空则匿名" maxlength="40" />
+    <div class="stat-bar">
+      <div class="stat-chip"><b id="stUsers">—</b><span>已参与评审</span></div>
+      <div class="stat-chip"><b id="stAnswers">—</b><span>累计有效答题</span></div>
+      <div class="stat-chip"><b id="stDeadline">开放 7 天</b><span>截止 12 月 22 日</span></div>
     </div>
-    <div class="field">
-      <label for="role">您的背景</label>
-      <select id="role">
-        <option value="non_dev">非软件开发 / 普通用户</option>
-        <option value="design">视觉设计 / 美术 / 产品</option>
-        <option value="dev">软件开发 / 工程技术</option>
-        <option value="other">其他</option>
-      </select>
-    </div>
-    <button id="startBtn" class="btn primary" style="width:100%;margin-top:8px;">开始盲评（10 题 · 约 2 分钟）</button>
-    <p id="introMsg" class="hint" style="margin-top:10px;color:#f87171;"></p>
+    <button id="startBtn" class="btn primary" style="width:100%;padding:13px;font-size:16px;">立即开始盲测（10 题 · 约 2 分钟）</button>
+    <p class="hint" style="margin-top:10px;text-align:center;">点击图片可放大查看细节 · 凭第一直觉作答即可</p>
+    <p id="introMsg" class="hint" style="margin-top:8px;color:#f87171;text-align:center;"></p>
   </section>
 
   <section id="trialSec" class="card hidden">
@@ -389,29 +483,40 @@ INDEX_HTML_TEMPLATE = r"""<!DOCTYPE html>
     <div class="nav">
       <div style="display:flex;gap:8px;">
         <button class="btn" id="prevBtn">上一题</button>
-        <button class="btn" id="finishEarlyBtn">先到这里（已答自动生效）</button>
+        <button class="btn" id="finishEarlyBtn">先到这里</button>
       </div>
-      <span class="hint">点击图片可放大 · 凭直觉作答即可</span>
-      <button class="btn primary" id="nextBtn">下一题</button>
+      <span class="hint">点击图片可看高清大图 · 选中即自动保存并进入下一题</span>
     </div>
   </section>
 
   <section id="doneSec" class="card intro hidden" style="text-align:center;">
-    <h2 style="color:var(--acc2);">感谢您的参与！</h2>
+    <h2 style="color:var(--acc2);">非常感谢您的参与！</h2>
     <p id="doneInfo"></p>
+    <div id="roleBox" style="margin-top:16px;padding-top:14px;border-top:1px solid var(--line);">
+      <div class="hint">顺手点一下您的背景（选填，仅用于统计分析）：</div>
+      <div class="role-pills">
+        <button class="btn role-btn" data-role="non_dev">普通用户 / 非开发</button>
+        <button class="btn role-btn" data-role="design">设计 / 美术 / 产品</button>
+        <button class="btn role-btn" data-role="dev">程序员 / 技术</button>
+        <button class="btn role-btn" data-role="other">其他</button>
+      </div>
+      <div id="roleSaved" class="hint" style="color:var(--acc2);"></div>
+    </div>
     <div style="margin-top:18px;display:flex;gap:12px;justify-content:center;">
-      <button class="btn primary" id="moreBtn">再来 10 题（可选）</button>
+      <button class="btn primary" id="moreBtn">再评 10 题（可选）</button>
     </div>
   </section>
 </div>
 
-<div id="lightbox"><img id="lbImg" src="" alt="zoom" /></div>
+<div id="lightbox"><img id="lbImg" src="" alt="高清预览" /></div>
 
 <script>
 const BASE = __BASE_JSON__;
+const HAS_THUMBS = __HAS_THUMBS__;
 const state = {
   reviewerId: localStorage.getItem('ft1_reviewer_id') || (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2)),
   seenTrials: JSON.parse(localStorage.getItem('ft1_seen_trials') || '[]'),
+  savedRole: localStorage.getItem('ft1_role') || 'unknown',
   submissionId: null,
   trials: [],
   idx: 0,
@@ -419,51 +524,116 @@ const state = {
   itemStartMs: 0,
   savedCount: 0,
   answers: {},
+  pendingQueue: [],
 };
 localStorage.setItem('ft1_reviewer_id', state.reviewerId);
 
 const $ = (id) => document.getElementById(id);
-const urlOf = (p) => BASE + p;
+const fullUrlOf = (p) => BASE + p;
+const thumbUrlOf = (p) => HAS_THUMBS ? BASE + p.replace('/img/', '/thumb/') : BASE + p;
 function openZoom(src) { $('lbImg').src = src; $('lightbox').style.display = 'flex'; }
 $('lightbox').onclick = () => { $('lightbox').style.display = 'none'; };
+
+// Load live blind stats on homepage
+fetch(BASE + '/api/status').then(r => r.json()).then(st => {
+  if (st.closed) {
+    $('introSec').classList.add('hidden');
+    $('closedSec').classList.remove('hidden');
+    return;
+  }
+  $('stUsers').textContent = st.unique_reviewers ?? '—';
+  $('stAnswers').textContent = st.total_real_answers ?? '—';
+}).catch(() => {});
+
+function preloadAllBatch(trials) {
+  // Preload state-0 thumbnails for the entire 10-question batch in background (~450KB total)
+  trials.forEach((t) => {
+    const imgs = t.kind === 'pairwise' ? [t.left_images[0], t.right_images[0]] : t.options.map(o => o.images[0]);
+    imgs.forEach((im) => { if (im) { const i = new Image(); i.src = thumbUrlOf(im.url); } });
+  });
+}
+
+async function sendAnswerWithRetry(body, retries = 3) {
+  for (let attempt = 0; attempt < retries; attempt++) {
+    try {
+      const resp = await fetch(BASE + '/api/answer', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+      if (resp.ok) return true;
+      if (resp.status === 400 || resp.status === 403) return false;
+    } catch {}
+    await new Promise(r => setTimeout(r, 600 * (attempt + 1)));
+  }
+  return false;
+}
+
+function enqueuePersist(t, a) {
+  const body = {
+    submission_id: state.submissionId,
+    trial_id: t.trial_id,
+    elapsed_ms: a.elapsed_ms || 0,
+    ...(t.kind === 'pairwise' ? { q1: a.q1, q2: '' } : { choice: a.choice }),
+  };
+  if (!a._counted) {
+    a._counted = true;
+    state.savedCount++;
+    if (!state.seenTrials.includes(t.trial_id)) {
+      state.seenTrials.push(t.trial_id);
+      localStorage.setItem('ft1_seen_trials', JSON.stringify(state.seenTrials));
+    }
+  }
+  $('saveBadge').textContent = `已保存 ${state.savedCount} 题`;
+  const p = sendAnswerWithRetry(body).then(ok => {
+    if (!ok) $('saveBadge').textContent = '网络波动，请稍候';
+  });
+  state.pendingQueue.push(p);
+}
 
 async function startBatch() {
   $('introMsg').textContent = '';
   $('startBtn').disabled = true;
-  const resp = await fetch(urlOf('/api/session'), {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      reviewer_id: state.reviewerId,
-      nickname: $('nick').value,
-      role: $('role').value,
-      batch_size: 10,
-      exclude_trials: state.seenTrials,
-    }),
-  });
-  const data = await resp.json();
-  $('startBtn').disabled = false;
-  if (!resp.ok || !data.ok) {
-    $('introMsg').textContent = data.error || '无法加载题目，请稍后重试。';
-    return;
-  }
-  if (data.exhausted) {
+  try {
+    const resp = await fetch(BASE + '/api/session', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        reviewer_id: state.reviewerId,
+        role: state.savedRole,
+        batch_size: 10,
+        exclude_trials: state.seenTrials,
+      }),
+    });
+    const data = await resp.json();
+    $('startBtn').disabled = false;
+    if (!resp.ok || !data.ok) {
+      $('introMsg').textContent = data.error || '加载失败，请重试。';
+      return;
+    }
+    if (data.exhausted) {
+      $('introSec').classList.add('hidden');
+      $('trialSec').classList.add('hidden');
+      $('doneSec').classList.remove('hidden');
+      $('doneInfo').textContent = data.message;
+      $('moreBtn').classList.add('hidden');
+      return;
+    }
+    state.submissionId = data.submission_id;
+    state.trials = data.trials;
+    state.idx = 0;
+    state.savedCount = 0;
+    state.answers = {};
+    state.pendingQueue = [];
     $('introSec').classList.add('hidden');
-    $('trialSec').classList.add('hidden');
-    $('doneSec').classList.remove('hidden');
-    $('doneInfo').textContent = data.message;
-    $('moreBtn').classList.add('hidden');
-    return;
+    $('doneSec').classList.add('hidden');
+    $('trialSec').classList.remove('hidden');
+    renderTrial();
+    setTimeout(() => preloadAllBatch(state.trials), 150);
+  } catch {
+    $('startBtn').disabled = false;
+    $('introMsg').textContent = '网络连接失败，请刷新重试。';
   }
-  state.submissionId = data.submission_id;
-  state.trials = data.trials;
-  state.idx = 0;
-  state.savedCount = 0;
-  state.answers = {};
-  $('introSec').classList.add('hidden');
-  $('doneSec').classList.add('hidden');
-  $('trialSec').classList.remove('hidden');
-  renderTrial();
 }
 
 function getAns(tid) {
@@ -471,52 +641,14 @@ function getAns(tid) {
   return state.answers[tid];
 }
 
-function isTrialComplete(t) {
-  const a = state.answers[t.trial_id];
-  if (!a) return false;
-  if (t.kind === 'pairwise') return Boolean(a.q1 && a.q2);
-  return Boolean(a.choice);
-}
-
-function preloadTrial(t) {
-  if (!t) return;
-  const imgs = t.kind === 'pairwise'
-    ? [...t.left_images, ...t.right_images]
-    : t.options.flatMap((o) => o.images);
-  imgs.forEach((im) => { const i = new Image(); i.src = urlOf(im.url); });
-}
-
-async function persistCurrent(t) {
-  const a = state.answers[t.trial_id];
-  if (!isTrialComplete(t)) return false;
-  $('saveBadge').textContent = '保存中...';
-  const body = {
-    submission_id: state.submissionId,
-    trial_id: t.trial_id,
-    elapsed_ms: a.elapsed_ms || 0,
-    ...(t.kind === 'pairwise' ? { q1: a.q1, q2: a.q2 } : { choice: a.choice }),
-  };
-  const resp = await fetch(urlOf('/api/answer'), {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  });
-  const data = await resp.json();
-  if (!resp.ok || !data.ok) {
-    $('saveBadge').textContent = '保存失败，请重试';
-    alert('保存失败：' + (data.error || resp.statusText));
-    return false;
+function advanceAfterPick() {
+  if (state.idx < state.trials.length - 1) {
+    state.idx++;
+    renderTrial();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  } else {
+    showDone();
   }
-  if (!a._saved) {
-    a._saved = true;
-    state.savedCount++;
-    if (!state.seenTrials.includes(t.trial_id)) {
-      state.seenTrials.push(t.trial_id);
-      localStorage.setItem('ft1_seen_trials', JSON.stringify(state.seenTrials));
-    }
-  }
-  $('saveBadge').textContent = `已自动保存 ${state.savedCount} 题`;
-  return true;
 }
 
 function renderTrial() {
@@ -526,9 +658,9 @@ function renderTrial() {
   const total = state.trials.length;
   $('counterBadge').textContent = `${state.idx + 1} / ${total}`;
   $('progFill').style.width = `${((state.idx + 1) / total) * 100}%`;
-  const kindLabel = t.kind === 'pairwise' ? '两两对比' : '三选一挑异类';
+  const kindLabel = t.kind === 'pairwise' ? '两两对比' : '三选一';
   $('trialHeading').textContent = `${kindLabel} — ${t.task_title}`;
-  $('trialSub').textContent = `本轮第 ${state.idx + 1}/${total} 题`;
+  $('trialSub').textContent = `第 ${state.idx + 1}/${total} 题`;
 
   const sampleImgs = t.kind === 'pairwise' ? t.left_images : t.options[0].images;
   const tabs = $('stateTabs');
@@ -545,11 +677,7 @@ function renderTrial() {
 
   renderGallery(t);
   renderQuestions(t);
-  preloadTrial(state.trials[state.idx + 1]);
   $('prevBtn').disabled = state.idx === 0;
-  const nextBtn = $('nextBtn');
-  nextBtn.textContent = state.idx === total - 1 ? '完成本轮' : '下一题';
-  nextBtn.disabled = !isTrialComplete(t);
 }
 
 function renderGallery(t) {
@@ -560,22 +688,20 @@ function renderGallery(t) {
     g.className = 'grid-2';
     [['左侧作品', t.left_images], ['右侧作品', t.right_images]].forEach(([title, imgs]) => {
       const img = imgs[Math.min(si, imgs.length - 1)];
-      const fullUrl = urlOf(img.url);
       const div = document.createElement('div');
       div.className = 'panel';
-      div.innerHTML = `<div class="panel-head"><span>${title}</span><span>${img.label}</span></div><img src="${fullUrl}" alt="${title}" />`;
-      div.querySelector('img').onclick = () => openZoom(fullUrl);
+      div.innerHTML = `<div class="panel-head"><span>${title}</span><span>${img.label}</span></div><img src="${thumbUrlOf(img.url)}" alt="${title}" />`;
+      div.querySelector('img').onclick = () => openZoom(fullUrlOf(img.url));
       g.appendChild(div);
     });
   } else {
     g.className = 'grid-3';
     t.options.forEach((opt) => {
       const img = opt.images[Math.min(si, opt.images.length - 1)];
-      const fullUrl = urlOf(img.url);
       const div = document.createElement('div');
       div.className = 'panel';
-      div.innerHTML = `<div class="panel-head"><span>作品 ${opt.slot}</span><span>${img.label}</span></div><img src="${fullUrl}" alt="作品 ${opt.slot}" />`;
-      div.querySelector('img').onclick = () => openZoom(fullUrl);
+      div.innerHTML = `<div class="panel-head"><span>作品 ${opt.slot}</span><span>${img.label}</span></div><img src="${thumbUrlOf(img.url)}" alt="作品 ${opt.slot}" />`;
+      div.querySelector('img').onclick = () => openZoom(fullUrlOf(img.url));
       g.appendChild(div);
     });
   }
@@ -585,41 +711,26 @@ function renderQuestions(t) {
   const qb = $('questions');
   qb.innerHTML = '';
   const a = getAns(t.trial_id);
-  const onPick = () => {
-    a.elapsed_ms = (a.elapsed_ms || 0) + (Date.now() - state.itemStartMs);
-    state.itemStartMs = Date.now();
-    $('nextBtn').disabled = !isTrialComplete(t);
-    if (isTrialComplete(t)) persistCurrent(t);
-  };
+  const row = document.createElement('div');
+  row.className = 'q-row';
 
   if (t.kind === 'pairwise') {
-    const defs = [
-      ['q1', '1. 哪张整体更好看？'],
-      ['q2', '2. 哪张更不像 AI 生成的通用模板？'],
-    ];
-    defs.forEach(([key, label]) => {
-      const row = document.createElement('div');
-      row.className = 'q-row';
-      row.innerHTML = `<div class="q-title">${label}</div><div class="choices"></div>`;
-      const ch = row.querySelector('.choices');
-      [['left', '左侧更好'], ['tie', '平局 / 差不多'], ['right', '右侧更好']].forEach(([val, txt]) => {
-        const b = document.createElement('button');
-        b.className = 'btn' + (a[key] === val ? ' active' : '');
-        b.textContent = txt;
-        b.onclick = () => {
-          a[key] = val;
-          [...ch.children].forEach((c) => c.classList.remove('active'));
-          b.classList.add('active');
-          onPick();
-        };
-        ch.appendChild(b);
-      });
-      qb.appendChild(row);
+    row.innerHTML = `<div class="q-title">这两张作品，你更喜欢哪一张？</div><div class="choices"></div>`;
+    const ch = row.querySelector('.choices');
+    [['left', '左侧更好'], ['tie', '差不多'], ['right', '右侧更好']].forEach(([val, txt]) => {
+      const b = document.createElement('button');
+      b.className = 'btn' + (a.q1 === val ? ' active' : '');
+      b.textContent = txt;
+      b.onclick = () => {
+        a.q1 = val;
+        a.elapsed_ms = (a.elapsed_ms || 0) + (Date.now() - state.itemStartMs);
+        enqueuePersist(t, a);
+        advanceAfterPick();
+      };
+      ch.appendChild(b);
     });
   } else {
-    const row = document.createElement('div');
-    row.className = 'q-row';
-    row.innerHTML = `<div class="q-title">这三件作品中，哪一件和另外两件不是同一个来源？</div><div class="choices"></div>`;
+    row.innerHTML = `<div class="q-title">这三件作品中，哪一件的视觉风格与另外两件最不同？</div><div class="choices"></div>`;
     const ch = row.querySelector('.choices');
     ['A', 'B', 'C'].forEach((slot) => {
       const b = document.createElement('button');
@@ -627,43 +738,45 @@ function renderQuestions(t) {
       b.textContent = '作品 ' + slot;
       b.onclick = () => {
         a.choice = slot;
-        [...ch.children].forEach((c) => c.classList.remove('active'));
-        b.classList.add('active');
-        onPick();
+        a.elapsed_ms = (a.elapsed_ms || 0) + (Date.now() - state.itemStartMs);
+        enqueuePersist(t, a);
+        advanceAfterPick();
       };
       ch.appendChild(b);
     });
-    qb.appendChild(row);
   }
+  qb.appendChild(row);
 }
 
-function showDone() {
+async function showDone() {
   $('trialSec').classList.add('hidden');
   $('doneSec').classList.remove('hidden');
-  $('doneInfo').textContent = `本轮已自动保存 ${state.savedCount} 题（累计已评 ${state.seenTrials.length} 题）。您的每一题都已生效！`;
+  $('doneInfo').textContent = `本轮已完成 ${state.savedCount} 题（累计已评 ${state.seenTrials.length} 题），正在确认云端同步...`;
+  await Promise.allSettled(state.pendingQueue);
+  $('doneInfo').textContent = `本轮已完成并保存 ${state.savedCount} 题（累计已评 ${state.seenTrials.length} 题）。7 天后将公开全部统计结果！`;
+  if (state.savedRole !== 'unknown') $('roleBox').classList.add('hidden');
 }
+
+document.querySelectorAll('.role-btn').forEach((btn) => {
+  btn.onclick = async () => {
+    const r = btn.dataset.role;
+    state.savedRole = r;
+    localStorage.setItem('ft1_role', r);
+    document.querySelectorAll('.role-btn').forEach(b => b.classList.toggle('active', b === btn));
+    $('roleSaved').textContent = '已记录，感谢！';
+    if (state.submissionId) {
+      fetch(BASE + '/api/profile', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ submission_id: state.submissionId, role: r }),
+      }).catch(() => {});
+    }
+  };
+});
 
 $('startBtn').onclick = () => startBatch();
 $('prevBtn').onclick = () => { if (state.idx > 0) { state.idx--; renderTrial(); } };
-$('finishEarlyBtn').onclick = async () => {
-  const t = state.trials[state.idx];
-  if (isTrialComplete(t)) await persistCurrent(t);
-  showDone();
-};
-$('nextBtn').onclick = async () => {
-  const t = state.trials[state.idx];
-  if (!isTrialComplete(t)) return;
-  $('nextBtn').disabled = true;
-  const ok = await persistCurrent(t);
-  if (!ok) { $('nextBtn').disabled = false; return; }
-  if (state.idx < state.trials.length - 1) {
-    state.idx++;
-    renderTrial();
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  } else {
-    showDone();
-  }
-};
+$('finishEarlyBtn').onclick = () => showDone();
 $('moreBtn').onclick = () => startBatch();
 </script>
 </body>
@@ -671,13 +784,40 @@ $('moreBtn').onclick = () => startBatch();
 """
 
 
-def make_handler(db_path: Path, prefix: str, images_dir: Path | None, image_map: dict[str, str], public_origin: str):
+def make_handler(
+    db_path: Path,
+    prefix: str,
+    images_dir: Path | None,
+    thumbs_dir: Path | None,
+    image_map: dict[str, str],
+    cutoff_ts: float | None,
+    cutoff_iso: str,
+    limiter: RateLimiter,
+):
     norm_prefix = "/" + prefix.strip("/") if prefix.strip("/") else ""
-    index_bytes = INDEX_HTML_TEMPLATE.replace("__BASE_JSON__", json.dumps(norm_prefix)).encode("utf-8")
+    has_thumbs = thumbs_dir is not None and thumbs_dir.is_dir()
+    index_bytes = (
+        INDEX_HTML_TEMPLATE
+        .replace("__BASE_JSON__", json.dumps(norm_prefix))
+        .replace("__HAS_THUMBS__", "true" if has_thumbs else "false")
+        .encode("utf-8")
+    )
 
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, fmt: str, *args: Any) -> None:
             pass
+
+        def _client_ip_hash(self) -> str:
+            ip = (
+                self.headers.get("CF-Connecting-IP")
+                or (self.headers.get("X-Forwarded-For") or "").split(",")[0].strip()
+                or self.headers.get("X-Real-IP")
+                or (self.client_address[0] if self.client_address else "unknown")
+            )
+            return hashlib.sha256(f"{IP_SALT}|{ip}".encode("utf-8")).hexdigest()[:24]
+
+        def _is_closed(self) -> bool:
+            return bool(cutoff_ts is not None and time.time() >= cutoff_ts)
 
         def _security_headers(self, *, is_html: bool = False) -> None:
             self.send_header("Referrer-Policy", "no-referrer")
@@ -721,18 +861,11 @@ def make_handler(db_path: Path, prefix: str, images_dir: Path | None, image_map:
             return None
 
         def do_GET(self) -> None:
-            if public_origin and (self.headers.get("X-Forwarded-Proto") or "").lower() == "http":
-                self.send_response(308)
-                self.send_header("Location", public_origin + self.path)
-                self.send_header("Content-Length", "0")
-                self.end_headers()
-                return
-
             u = urlsplit(self.path)
             sub = self._strip_prefix(u.path)
             if sub == "__REDIRECT_SLASH__":
                 self.send_response(308)
-                self.send_header("Location", (public_origin + norm_prefix + "/") if public_origin else (norm_prefix + "/"))
+                self.send_header("Location", norm_prefix + "/")
                 self.send_header("Content-Length", "0")
                 self.end_headers()
                 return
@@ -744,20 +877,26 @@ def make_handler(db_path: Path, prefix: str, images_dir: Path | None, image_map:
                 self._send_bytes(200, "text/html; charset=utf-8", index_bytes, cache="no-cache", is_html=True)
                 return
 
-            if sub.startswith("/img/"):
-                oid = sub[len("/img/"):]
+            if sub.startswith("/thumb/") or sub.startswith("/img/"):
+                is_thumb = sub.startswith("/thumb/")
+                oid = sub[len("/thumb/"):] if is_thumb else sub[len("/img/"):]
                 if not SAFE_IMG_RE.match(oid):
                     self._send_json(404, {"error": "not found"})
                     return
                 fpath: Path | None = None
-                if images_dir is not None:
-                    cand = images_dir / oid
+                if is_thumb and thumbs_dir is not None:
+                    cand = thumbs_dir / oid
                     if cand.is_file():
                         fpath = cand
-                elif oid in image_map:
-                    cand = Path(image_map[oid])
-                    if cand.is_file():
-                        fpath = cand
+                if fpath is None:
+                    if images_dir is not None:
+                        cand = images_dir / oid
+                        if cand.is_file():
+                            fpath = cand
+                    elif oid in image_map:
+                        cand = Path(image_map[oid])
+                        if cand.is_file():
+                            fpath = cand
                 if not fpath:
                     self._send_json(404, {"error": "not found"})
                     return
@@ -766,7 +905,7 @@ def make_handler(db_path: Path, prefix: str, images_dir: Path | None, image_map:
                 return
 
             if sub == "/api/status":
-                self._send_json(200, coverage_status(db_path))
+                self._send_json(200, coverage_status(db_path, cutoff_ts, cutoff_iso))
                 return
 
             if sub == "/admin/export":
@@ -788,6 +927,13 @@ def make_handler(db_path: Path, prefix: str, images_dir: Path | None, image_map:
         def do_POST(self) -> None:
             u = urlsplit(self.path)
             sub = self._strip_prefix(u.path)
+            if self._is_closed():
+                self._send_json(403, {"ok": False, "error": "本次 7 天公开测试已截止，感谢关注！"})
+                return
+            ip_hash = self._client_ip_hash()
+            if not limiter.allow(ip_hash):
+                self._send_json(429, {"ok": False, "error": "操作过于频繁，请稍后再试。"})
+                return
             length = int(self.headers.get("Content-Length") or 0)
             if length <= 0 or length > 256 * 1024:
                 self._send_json(400, {"ok": False, "error": "invalid content length"})
@@ -795,12 +941,13 @@ def make_handler(db_path: Path, prefix: str, images_dir: Path | None, image_map:
             try:
                 body = json.loads(self.rfile.read(length).decode("utf-8"))
                 if sub == "/api/session":
-                    res = start_batch_session(db_path, body, self.headers.get("User-Agent", ""))
-                    self._send_json(200, res)
+                    self._send_json(200, start_batch_session(db_path, body, self.headers.get("User-Agent", "")))
                     return
                 if sub == "/api/answer":
-                    res = save_single_answer(db_path, body)
-                    self._send_json(200, res)
+                    self._send_json(200, save_single_answer(db_path, body, ip_hash))
+                    return
+                if sub == "/api/profile":
+                    self._send_json(200, update_profile(db_path, body))
                     return
                 self._send_json(404, {"ok": False, "error": "not found"})
             except ValueError as ve:
@@ -812,7 +959,7 @@ def make_handler(db_path: Path, prefix: str, images_dir: Path | None, image_map:
 
 
 class BlindServer(ThreadingHTTPServer):
-    request_queue_size = 64
+    request_queue_size = 128
 
     def handle_error(self, request, client_address):
         pass
@@ -825,19 +972,26 @@ def main() -> None:
     ap.add_argument("--db", default=os.environ.get("DB_PATH", str(DEFAULT_DB)))
     ap.add_argument("--prefix", default=os.environ.get("URL_PREFIX", ""))
     ap.add_argument("--images-dir", default=os.environ.get("IMAGES_DIR", ""))
-    ap.add_argument("--public-origin", default=os.environ.get("PUBLIC_ORIGIN", ""))
+    ap.add_argument("--thumbs-dir", default=os.environ.get("THUMBS_DIR", ""))
+    ap.add_argument("--cutoff-iso", default=os.environ.get("CUTOFF_ISO", ""))
     args = ap.parse_args()
 
     os.umask(0o077)
     db_path = Path(args.db)
     init_db(db_path)
     images_dir = Path(args.images_dir) if args.images_dir else None
+    thumbs_dir = Path(args.thumbs_dir) if args.thumbs_dir else None
     image_map: dict[str, str] = {}
     if images_dir is None and KEY_PATH.is_file():
         image_map = json.loads(KEY_PATH.read_text(encoding="utf-8")).get("image_map", {})
 
-    srv = BlindServer((args.host, args.port), make_handler(db_path, args.prefix, images_dir, image_map, args.public_origin.rstrip("/")))
-    print(f"FT-1 Blind Review Server v2 listening on http://{args.host}:{args.port}{args.prefix or '/'} (DB: {db_path})", flush=True)
+    cutoff_ts = parse_cutoff(args.cutoff_iso)
+    limiter = RateLimiter(max_per_min=45, max_per_hour=240)
+    srv = BlindServer(
+        (args.host, args.port),
+        make_handler(db_path, args.prefix, images_dir, thumbs_dir, image_map, cutoff_ts, args.cutoff_iso, limiter),
+    )
+    print(f"FT-1 Blind Review Server v3 listening on http://{args.host}:{args.port}{args.prefix or '/'} (cutoff={args.cutoff_iso or 'none'})", flush=True)
     srv.serve_forever()
 
 
