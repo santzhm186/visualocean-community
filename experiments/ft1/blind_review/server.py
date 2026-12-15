@@ -1,16 +1,13 @@
 """FT-1 Phase 4 Standalone Blind-Review Web Server (Zero External Deps, SQLite WAL).
 
-Works both locally (root `/`, reading image_map from trials_key.json) and in production
-behind Cloudflare Tunnel / reverse proxy (e.g. `URL_PREFIX=/ft1`, serving opaque static
-images directly from `IMAGES_DIR` with ZERO reveal keys on the public server).
-
-Environment / CLI options:
-  LISTEN_HOST / --host   (default 127.0.0.1)
-  PORT / --port          (default 8765)
-  DB_PATH / --db         (default ./blind_review.sqlite3)
-  URL_PREFIX / --prefix  (default "", e.g. "/ft1")
-  IMAGES_DIR / --images-dir (optional folder of <opaque_id> files; if set, trials_key.json is not needed)
-  PUBLIC_ORIGIN          (optional, e.g. "https://hncszqt.art")
+v2 Upgrade (Uniform Per-Trial Balancing + Instant Per-Question Save):
+  - No fixed sequential packets: draws a 10-question balanced mini-batch globally from
+    the least-rated trials across all 68 pairwise + 72 odd-one-out items (randomized order,
+    covering diverse tasks T1-T6, with 1 attention check placed early at position 3-5).
+  - Every single answer is saved immediately via POST /api/answer so reviewers who only
+    have 1-2 minutes never lose partial progress; completing 10 questions offers an optional
+    "再来 10 题" button.
+  - 100% backward-compatible with legacy P1-P6 full-packet submissions already in SQLite.
 """
 
 from __future__ import annotations
@@ -18,6 +15,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import random
 import re
 import sqlite3
 import time
@@ -38,6 +36,11 @@ SAFE_IMG_RE = re.compile(r"^[0-9a-f]{16}\.(?:png|webp|jpg)$")
 PUBLIC_DATA = json.loads(PUBLIC_PATH.read_text(encoding="utf-8"))
 PACKETS: dict[str, list[str]] = PUBLIC_DATA["packets"]
 TRIALS: dict[str, dict[str, Any]] = PUBLIC_DATA["trials"]
+
+REAL_PW_IDS = [tid for tid, t in TRIALS.items() if t["kind"] == "pairwise"]
+REAL_OO_IDS = [tid for tid, t in TRIALS.items() if t["kind"] == "odd_one_out" and not tid.startswith("AC")]
+ATT_IDS = [tid for tid in TRIALS if tid.startswith("AC")]
+
 ADMIN_TOKEN = os.environ.get("FT1_ADMIN_TOKEN", "")
 if not ADMIN_TOKEN and os.environ.get("FT1_ADMIN_TOKEN_FILE"):
     ADMIN_TOKEN = Path(os.environ["FT1_ADMIN_TOKEN_FILE"]).read_text(encoding="utf-8").strip()
@@ -81,84 +84,209 @@ def init_db(db_path: Path) -> None:
         db.commit()
 
 
-def packet_counts(db_path: Path) -> dict[str, int]:
-    counts = {pid: 0 for pid in PACKETS}
+def trial_rating_counts(db_path: Path) -> dict[str, int]:
+    counts = {tid: 0 for tid in REAL_PW_IDS + REAL_OO_IDS}
     with closing(sqlite3.connect(db_path, timeout=10)) as db:
-        for pid, cnt in db.execute("SELECT packet_id, COUNT(*) FROM submissions GROUP BY packet_id"):
-            if pid in counts:
-                counts[pid] = int(cnt)
+        for tid, cnt in db.execute(
+            """
+            SELECT a.trial_id, COUNT(*)
+            FROM answers a
+            JOIN submissions s ON s.submission_id = a.submission_id
+            WHERE s.is_dev = 0
+            GROUP BY a.trial_id
+            """
+        ):
+            if tid in counts:
+                counts[tid] = int(cnt)
     return counts
 
 
-def packet_counts_all(db_path: Path) -> dict[str, int]:
-    counts = {pid: 0 for pid in PACKETS}
+def reviewer_seen_trials(db_path: Path, reviewer_id: str) -> set[str]:
+    if not reviewer_id:
+        return set()
     with closing(sqlite3.connect(db_path, timeout=10)) as db:
-        for pid, cnt in db.execute("SELECT packet_id, COUNT(*) FROM submissions GROUP BY packet_id"):
-            if pid in counts:
-                counts[pid] = int(cnt)
-    return counts
+        return {
+            r[0]
+            for r in db.execute(
+                """
+                SELECT DISTINCT a.trial_id
+                FROM answers a
+                JOIN submissions s ON s.submission_id = a.submission_id
+                WHERE s.reviewer_id = ?
+                """,
+                (reviewer_id,),
+            )
+        }
 
 
-def choose_packet(db_path: Path, exclude: set[str]) -> str | None:
-    counts = packet_counts(db_path)
-    candidates = [(cnt, pid) for pid, cnt in counts.items() if pid not in exclude]
-    if not candidates:
-        return None
-    candidates.sort(key=lambda x: (x[0], x[1]))
-    return candidates[0][1]
+def sample_least_rated(pool: list[str], counts: dict[str, int], seen: set[str], k: int, rng: random.Random) -> list[str]:
+    avail = [tid for tid in pool if tid not in seen]
+    if not avail:
+        return []
+    # Group by (count, random tie-break) while preferring task diversity (T1-T6)
+    rng.shuffle(avail)
+    avail.sort(key=lambda tid: counts.get(tid, 0))
+    chosen: list[str] = []
+    used_tasks: set[str] = set()
+    # First pass: take least-rated items favoring unseen tasks within the current mini-batch
+    remaining = list(avail)
+    while len(chosen) < k and remaining:
+        min_c = counts.get(remaining[0], 0)
+        band = [tid for tid in remaining if counts.get(tid, 0) <= min_c + 1]
+        fresh_task = [tid for tid in band if TRIALS[tid]["task_id"] not in used_tasks]
+        pick = fresh_task[0] if fresh_task else band[0]
+        chosen.append(pick)
+        used_tasks.add(TRIALS[pick]["task_id"])
+        remaining.remove(pick)
+        if len(used_tasks) >= 6:
+            used_tasks.clear()
+    return chosen
 
 
-def validate_and_save(db_path: Path, payload: dict[str, Any], ua: str) -> dict[str, Any]:
-    packet_id = str(payload.get("packet_id") or "")
-    if packet_id not in PACKETS:
-        raise ValueError("无效的问卷分组编号。")
-    expected_ids = set(PACKETS[packet_id])
-    answers = payload.get("answers")
-    if not isinstance(answers, dict) or set(answers.keys()) != expected_ids:
-        raise ValueError("请完成本组全部题目后再提交。")
-
-    submission_id = str(uuid.uuid4())
+def start_batch_session(db_path: Path, payload: dict[str, Any], ua: str) -> dict[str, Any]:
     reviewer_id = str(payload.get("reviewer_id") or uuid.uuid4())[:64]
     nickname = str(payload.get("nickname") or "匿名评审").strip()[:40] or "匿名评审"
-    role = str(payload.get("role") or "other").strip()[:32]
-    is_dev = 1 if payload.get("is_dev") else 0
+    role = str(payload.get("role") or "non_dev").strip()[:32]
+    batch_size = max(4, min(20, int(payload.get("batch_size") or 10)))
+
+    counts = trial_rating_counts(db_path)
+    seen = reviewer_seen_trials(db_path, reviewer_id)
+    # Also exclude any trial_ids explicitly sent by client localStorage
+    for extra in payload.get("exclude_trials") or []:
+        if isinstance(extra, str):
+            seen.add(extra)
+
+    rng = random.SystemRandom()
+    n_att = 1 if batch_size >= 5 else 0
+    real_target = batch_size - n_att
+    n_pw = (real_target + 1) // 2
+    n_oo = real_target - n_pw
+
+    picked_pw = sample_least_rated(REAL_PW_IDS, counts, seen, n_pw, rng)
+    picked_oo = sample_least_rated(REAL_OO_IDS, counts, seen, n_oo, rng)
+
+    # Top up from the other pool if one pool is exhausted for this reviewer
+    if len(picked_pw) < n_pw:
+        picked_oo += sample_least_rated(REAL_OO_IDS, counts, seen | set(picked_oo), n_pw - len(picked_pw), rng)
+    if len(picked_oo) < n_oo:
+        picked_pw += sample_least_rated(REAL_PW_IDS, counts, seen | set(picked_pw), n_oo - len(picked_oo), rng)
+
+    real_picked = picked_pw + picked_oo
+    if not real_picked:
+        return {"ok": True, "exhausted": True, "message": "您已完成题库中的全部题目，非常感谢您的耐心参与！"}
+
+    rng.shuffle(real_picked)
+    if n_att and ATT_IDS:
+        att_avail = [a for a in ATT_IDS if a not in seen] or list(ATT_IDS)
+        att_id = rng.choice(att_avail)
+        insert_pos = min(len(real_picked), rng.randint(2, min(4, len(real_picked))))
+        real_picked.insert(insert_pos, att_id)
+
+    submission_id = str(uuid.uuid4())
     now = time.time()
-    started_at = float(payload.get("started_at") or now)
-    duration_sec = max(0.0, min(7200.0, now - started_at))
-
-    rows = []
-    for tid in PACKETS[packet_id]:
-        t = TRIALS[tid]
-        ans = answers.get(tid)
-        if not isinstance(ans, dict):
-            raise ValueError(f"题目 {tid} 回答格式无效。")
-        if t["kind"] == "pairwise":
-            q1 = str(ans.get("q1") or "")
-            q2 = str(ans.get("q2") or "")
-            if q1 not in ("left", "tie", "right") or q2 not in ("left", "tie", "right"):
-                raise ValueError(f"成对题 {tid} 选项无效。")
-            rows.append((submission_id, tid, "pairwise", q1, q2, int(ans.get("elapsed_ms") or 0)))
-        else:
-            q1 = str(ans.get("choice") or "")
-            if q1 not in ("A", "B", "C"):
-                raise ValueError(f"三选一题 {tid} 选项无效。")
-            rows.append((submission_id, tid, "odd_one_out", q1, "", int(ans.get("elapsed_ms") or 0)))
-
     with closing(sqlite3.connect(db_path, timeout=15)) as db:
         with db:
             db.execute(
                 """
                 INSERT INTO submissions
                 (submission_id, packet_id, reviewer_id, nickname, role, is_dev, started_at, submitted_at, duration_sec, user_agent)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                VALUES (?, ?, ?, ?, ?, 0, ?, ?, 0.0, ?)
                 """,
-                (submission_id, packet_id, reviewer_id, nickname, role, is_dev, started_at, now, duration_sec, ua[:200]),
+                (submission_id, "LIVE", reviewer_id, nickname, role, now, now, ua[:200]),
             )
-            db.executemany(
-                "INSERT INTO answers (submission_id, trial_id, kind, q1, q2, elapsed_ms) VALUES (?, ?, ?, ?, ?, ?)",
-                rows,
+
+    return {
+        "ok": True,
+        "exhausted": False,
+        "submission_id": submission_id,
+        "reviewer_id": reviewer_id,
+        "trials": [TRIALS[tid] for tid in real_picked],
+        "remaining_unseen": max(0, len(REAL_PW_IDS) + len(REAL_OO_IDS) - len(seen & set(REAL_PW_IDS + REAL_OO_IDS)) - len([x for x in real_picked if not x.startswith("AC")])),
+    }
+
+
+def save_single_answer(db_path: Path, payload: dict[str, Any]) -> dict[str, Any]:
+    submission_id = str(payload.get("submission_id") or "")
+    trial_id = str(payload.get("trial_id") or "")
+    if trial_id not in TRIALS:
+        raise ValueError("无效的题目编号。")
+    t = TRIALS[trial_id]
+    if t["kind"] == "pairwise":
+        q1 = str(payload.get("q1") or "")
+        q2 = str(payload.get("q2") or "")
+        if q1 not in ("left", "tie", "right") or q2 not in ("left", "tie", "right"):
+            raise ValueError("请完成两道选择题。")
+    else:
+        q1 = str(payload.get("choice") or "")
+        q2 = ""
+        if q1 not in ("A", "B", "C"):
+            raise ValueError("请选择 A / B / C。")
+
+    elapsed_ms = max(0, min(600000, int(payload.get("elapsed_ms") or 0)))
+    now = time.time()
+
+    with closing(sqlite3.connect(db_path, timeout=15)) as db:
+        row = db.execute("SELECT started_at FROM submissions WHERE submission_id = ?", (submission_id,)).fetchone()
+        if not row:
+            raise ValueError("评测会话不存在或已过期，请刷新页面重新开始。")
+        duration_sec = max(0.0, min(7200.0, now - float(row[0])))
+        with db:
+            db.execute(
+                """
+                INSERT INTO answers (submission_id, trial_id, kind, q1, q2, elapsed_ms)
+                VALUES (?, ?, ?, ?, ?, ?)
+                ON CONFLICT(submission_id, trial_id)
+                DO UPDATE SET q1=excluded.q1, q2=excluded.q2, elapsed_ms=excluded.elapsed_ms
+                """,
+                (submission_id, trial_id, t["kind"], q1, q2, elapsed_ms),
             )
-    return {"ok": True, "submission_id": submission_id, "packet_id": packet_id, "count": len(rows)}
+            db.execute(
+                "UPDATE submissions SET submitted_at = ?, duration_sec = ? WHERE submission_id = ?",
+                (now, duration_sec, submission_id),
+            )
+    return {"ok": True, "trial_id": trial_id}
+
+
+def coverage_status(db_path: Path) -> dict[str, Any]:
+    counts = trial_rating_counts(db_path)
+    pw_vals = [counts[tid] for tid in REAL_PW_IDS]
+    oo_vals = [counts[tid] for tid in REAL_OO_IDS]
+    all_vals = pw_vals + oo_vals
+    with closing(sqlite3.connect(db_path, timeout=10)) as db:
+        total_answers = db.execute(
+            "SELECT COUNT(*) FROM answers a JOIN submissions s ON s.submission_id=a.submission_id WHERE s.is_dev=0 AND a.trial_id NOT LIKE 'AC%'"
+        ).fetchone()[0]
+        active_sessions = db.execute(
+            "SELECT COUNT(DISTINCT a.submission_id) FROM answers a JOIN submissions s ON s.submission_id=a.submission_id WHERE s.is_dev=0"
+        ).fetchone()[0]
+        unique_reviewers = db.execute(
+            "SELECT COUNT(DISTINCT s.reviewer_id) FROM answers a JOIN submissions s ON s.submission_id=a.submission_id WHERE s.is_dev=0"
+        ).fetchone()[0]
+    target = 5
+    return {
+        "mode": "uniform_live_10q",
+        "total_real_answers": int(total_answers),
+        "active_sessions": int(active_sessions),
+        "unique_reviewers": int(unique_reviewers),
+        "pairwise": {
+            "total_trials": len(pw_vals),
+            "covered_ge_1": sum(1 for v in pw_vals if v >= 1),
+            "covered_ge_5": sum(1 for v in pw_vals if v >= target),
+            "min": min(pw_vals) if pw_vals else 0,
+            "avg": round(sum(pw_vals) / len(pw_vals), 2) if pw_vals else 0.0,
+            "max": max(pw_vals) if pw_vals else 0,
+        },
+        "odd_one_out": {
+            "total_trials": len(oo_vals),
+            "covered_ge_1": sum(1 for v in oo_vals if v >= 1),
+            "covered_ge_5": sum(1 for v in oo_vals if v >= target),
+            "min": min(oo_vals) if oo_vals else 0,
+            "avg": round(sum(oo_vals) / len(oo_vals), 2) if oo_vals else 0.0,
+            "max": max(oo_vals) if oo_vals else 0,
+        },
+        "target_per_trial": target,
+        "ready_for_analysis": all(v >= target for v in all_vals),
+    }
 
 
 INDEX_HTML_TEMPLATE = r"""<!DOCTYPE html>
@@ -175,6 +303,7 @@ INDEX_HTML_TEMPLATE = r"""<!DOCTYPE html>
   header { display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid var(--line); padding-bottom:12px; margin-bottom:18px; gap:12px; flex-wrap:wrap; }
   header h1 { margin:0; font-size:18px; font-weight:600; }
   .pill { background:#222834; border:1px solid var(--line); border-radius:999px; padding:4px 12px; color:var(--mut); font-size:12px; }
+  .pill.ok { color:#86efac; border-color:#1f4d35; background:#12271d; }
   .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:22px; }
   .intro { max-width:680px; margin:32px auto; }
   .intro h2 { margin:0 0 10px; font-size:20px; }
@@ -204,7 +333,7 @@ INDEX_HTML_TEMPLATE = r"""<!DOCTYPE html>
   .q-title { font-weight:600; font-size:15px; }
   .choices { display:flex; gap:8px; flex-wrap:wrap; }
   .choices .btn { min-width:96px; }
-  .nav { margin-top:18px; display:flex; justify-content:space-between; align-items:center; gap:10px; }
+  .nav { margin-top:18px; display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; }
   .hint { color:var(--mut); font-size:12px; }
   #lightbox { position:fixed; inset:0; background:rgba(0,0,0,.92); display:none; align-items:center; justify-content:center; z-index:999; padding:20px; cursor:zoom-out; }
   #lightbox img { max-width:96vw; max-height:94vh; border-radius:6px; box-shadow:0 12px 48px rgba(0,0,0,.7); }
@@ -216,22 +345,22 @@ INDEX_HTML_TEMPLATE = r"""<!DOCTYPE html>
   <header>
     <h1>界面与视觉作品盲评</h1>
     <div style="display:flex;gap:8px;align-items:center;">
-      <span class="pill" id="packetBadge">准备中</span>
-      <span class="pill" id="counterBadge">—</span>
+      <span class="pill ok" id="saveBadge">每题自动保存</span>
+      <span class="pill" id="counterBadge">短测 · 10 题</span>
     </div>
   </header>
 
   <section id="introSec" class="card intro">
     <h2>欢迎参与匿名视觉盲评</h2>
-    <p>本问卷包含约 25 道看图选择题（预计 8–10 分钟），分为两部分：</p>
+    <p>系统会从题库中随机均衡抽取 <strong>10 道看图选择题（仅需 2–3 分钟）</strong>，<strong>每答一题立即自动保存</strong>，中途有事随时可停，答完一轮也可自愿再评 10 题：</p>
     <ul>
-      <li><strong>前半部分（两两对比）</strong>：同一题目的两件作品左右随机展示，请凭直觉判断“哪张整体更好看”以及“哪张更不像通用模板”，允许平局。</li>
-      <li><strong>后半部分（三选一挑异类）</strong>：三件作品中，有两件来自同一来源、一件来自另一来源，请选出“与另外两件不同”的那一件。</li>
+      <li><strong>两两对比</strong>：同题两件作品左右随机展示，凭直觉判断“哪张整体更好看”以及“哪张更不像 AI 通用模板”（允许平局）。</li>
+      <li><strong>三选一挑异类</strong>：三件作品中有两件同源、一件不同，选出“与另外两件不是同一个来源”的那一件。</li>
     </ul>
-    <p class="hint">点击任意图片可放大查看细节；如作品包含多个交互状态，可点击上方状态按钮同步切换对比。</p>
+    <p class="hint">点击任意图片可全屏放大；包含多个交互状态的作品可点击上方状态标签同步切换。</p>
     <div class="field">
-      <label for="nick">匿名代号（可选，用于区分不同评审）</label>
-      <input id="nick" type="text" placeholder="例如：评审01 / 小明（留空则匿名）" maxlength="40" />
+      <label for="nick">匿名代号（可选）</label>
+      <input id="nick" type="text" placeholder="留空则匿名" maxlength="40" />
     </div>
     <div class="field">
       <label for="role">您的背景</label>
@@ -242,7 +371,7 @@ INDEX_HTML_TEMPLATE = r"""<!DOCTYPE html>
         <option value="other">其他</option>
       </select>
     </div>
-    <button id="startBtn" class="btn primary" style="width:100%;margin-top:8px;">开始评测</button>
+    <button id="startBtn" class="btn primary" style="width:100%;margin-top:8px;">开始盲评（10 题 · 约 2 分钟）</button>
     <p id="introMsg" class="hint" style="margin-top:10px;color:#f87171;"></p>
   </section>
 
@@ -258,17 +387,20 @@ INDEX_HTML_TEMPLATE = r"""<!DOCTYPE html>
     <div id="gallery"></div>
     <div class="q-block" id="questions"></div>
     <div class="nav">
-      <button class="btn" id="prevBtn">上一题</button>
-      <span class="hint">点击图片可全屏放大 · 请完全凭视觉直觉作答</span>
+      <div style="display:flex;gap:8px;">
+        <button class="btn" id="prevBtn">上一题</button>
+        <button class="btn" id="finishEarlyBtn">先到这里（已答自动生效）</button>
+      </div>
+      <span class="hint">点击图片可放大 · 凭直觉作答即可</span>
       <button class="btn primary" id="nextBtn">下一题</button>
     </div>
   </section>
 
   <section id="doneSec" class="card intro hidden" style="text-align:center;">
-    <h2 style="color:var(--acc2);">提交成功，非常感谢您的参与！</h2>
+    <h2 style="color:var(--acc2);">感谢您的参与！</h2>
     <p id="doneInfo"></p>
     <div style="margin-top:18px;display:flex;gap:12px;justify-content:center;">
-      <button class="btn primary" id="moreBtn">再评下一组（可选）</button>
+      <button class="btn primary" id="moreBtn">再来 10 题（可选）</button>
     </div>
   </section>
 </div>
@@ -279,13 +411,13 @@ INDEX_HTML_TEMPLATE = r"""<!DOCTYPE html>
 const BASE = __BASE_JSON__;
 const state = {
   reviewerId: localStorage.getItem('ft1_reviewer_id') || (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2)),
-  donePackets: JSON.parse(localStorage.getItem('ft1_done_packets') || '[]'),
-  packetId: null,
+  seenTrials: JSON.parse(localStorage.getItem('ft1_seen_trials') || '[]'),
+  submissionId: null,
   trials: [],
   idx: 0,
   imgStateIdx: 0,
-  startedAt: 0,
   itemStartMs: 0,
+  savedCount: 0,
   answers: {},
 };
 localStorage.setItem('ft1_reviewer_id', state.reviewerId);
@@ -295,26 +427,43 @@ const urlOf = (p) => BASE + p;
 function openZoom(src) { $('lbImg').src = src; $('lightbox').style.display = 'flex'; }
 $('lightbox').onclick = () => { $('lightbox').style.display = 'none'; };
 
-async function loadPacket() {
+async function startBatch() {
   $('introMsg').textContent = '';
-  const q = encodeURIComponent(state.donePackets.join(','));
-  const resp = await fetch(urlOf('/api/assign?exclude=' + q));
+  $('startBtn').disabled = true;
+  const resp = await fetch(urlOf('/api/session'), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      reviewer_id: state.reviewerId,
+      nickname: $('nick').value,
+      role: $('role').value,
+      batch_size: 10,
+      exclude_trials: state.seenTrials,
+    }),
+  });
   const data = await resp.json();
-  if (!resp.ok || !data.packet_id) {
-    $('introMsg').textContent = data.message || '您已完成全部 6 组问卷，非常感谢！';
-    return false;
+  $('startBtn').disabled = false;
+  if (!resp.ok || !data.ok) {
+    $('introMsg').textContent = data.error || '无法加载题目，请稍后重试。';
+    return;
   }
-  state.packetId = data.packet_id;
+  if (data.exhausted) {
+    $('introSec').classList.add('hidden');
+    $('trialSec').classList.add('hidden');
+    $('doneSec').classList.remove('hidden');
+    $('doneInfo').textContent = data.message;
+    $('moreBtn').classList.add('hidden');
+    return;
+  }
+  state.submissionId = data.submission_id;
   state.trials = data.trials;
   state.idx = 0;
+  state.savedCount = 0;
   state.answers = {};
-  state.startedAt = Date.now() / 1000;
-  $('packetBadge').textContent = '问卷组 ' + state.packetId;
   $('introSec').classList.add('hidden');
   $('doneSec').classList.add('hidden');
   $('trialSec').classList.remove('hidden');
   renderTrial();
-  return true;
 }
 
 function getAns(tid) {
@@ -337,6 +486,39 @@ function preloadTrial(t) {
   imgs.forEach((im) => { const i = new Image(); i.src = urlOf(im.url); });
 }
 
+async function persistCurrent(t) {
+  const a = state.answers[t.trial_id];
+  if (!isTrialComplete(t)) return false;
+  $('saveBadge').textContent = '保存中...';
+  const body = {
+    submission_id: state.submissionId,
+    trial_id: t.trial_id,
+    elapsed_ms: a.elapsed_ms || 0,
+    ...(t.kind === 'pairwise' ? { q1: a.q1, q2: a.q2 } : { choice: a.choice }),
+  };
+  const resp = await fetch(urlOf('/api/answer'), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  const data = await resp.json();
+  if (!resp.ok || !data.ok) {
+    $('saveBadge').textContent = '保存失败，请重试';
+    alert('保存失败：' + (data.error || resp.statusText));
+    return false;
+  }
+  if (!a._saved) {
+    a._saved = true;
+    state.savedCount++;
+    if (!state.seenTrials.includes(t.trial_id)) {
+      state.seenTrials.push(t.trial_id);
+      localStorage.setItem('ft1_seen_trials', JSON.stringify(state.seenTrials));
+    }
+  }
+  $('saveBadge').textContent = `已自动保存 ${state.savedCount} 题`;
+  return true;
+}
+
 function renderTrial() {
   const t = state.trials[state.idx];
   state.imgStateIdx = 0;
@@ -344,9 +526,9 @@ function renderTrial() {
   const total = state.trials.length;
   $('counterBadge').textContent = `${state.idx + 1} / ${total}`;
   $('progFill').style.width = `${((state.idx + 1) / total) * 100}%`;
-  const kindLabel = t.kind === 'pairwise' ? '第一部分 · 两两对比' : '第二部分 · 三选一挑异类';
+  const kindLabel = t.kind === 'pairwise' ? '两两对比' : '三选一挑异类';
   $('trialHeading').textContent = `${kindLabel} — ${t.task_title}`;
-  $('trialSub').textContent = `题号 ${state.idx + 1}/${total}`;
+  $('trialSub').textContent = `本轮第 ${state.idx + 1}/${total} 题`;
 
   const sampleImgs = t.kind === 'pairwise' ? t.left_images : t.options[0].images;
   const tabs = $('stateTabs');
@@ -366,7 +548,7 @@ function renderTrial() {
   preloadTrial(state.trials[state.idx + 1]);
   $('prevBtn').disabled = state.idx === 0;
   const nextBtn = $('nextBtn');
-  nextBtn.textContent = state.idx === total - 1 ? '提交本组问卷' : '下一题';
+  nextBtn.textContent = state.idx === total - 1 ? '完成本轮' : '下一题';
   nextBtn.disabled = !isTrialComplete(t);
 }
 
@@ -407,6 +589,7 @@ function renderQuestions(t) {
     a.elapsed_ms = (a.elapsed_ms || 0) + (Date.now() - state.itemStartMs);
     state.itemStartMs = Date.now();
     $('nextBtn').disabled = !isTrialComplete(t);
+    if (isTrialComplete(t)) persistCurrent(t);
   };
 
   if (t.kind === 'pairwise') {
@@ -454,44 +637,34 @@ function renderQuestions(t) {
   }
 }
 
-$('startBtn').onclick = () => loadPacket();
+function showDone() {
+  $('trialSec').classList.add('hidden');
+  $('doneSec').classList.remove('hidden');
+  $('doneInfo').textContent = `本轮已自动保存 ${state.savedCount} 题（累计已评 ${state.seenTrials.length} 题）。您的每一题都已生效！`;
+}
+
+$('startBtn').onclick = () => startBatch();
 $('prevBtn').onclick = () => { if (state.idx > 0) { state.idx--; renderTrial(); } };
+$('finishEarlyBtn').onclick = async () => {
+  const t = state.trials[state.idx];
+  if (isTrialComplete(t)) await persistCurrent(t);
+  showDone();
+};
 $('nextBtn').onclick = async () => {
   const t = state.trials[state.idx];
   if (!isTrialComplete(t)) return;
+  $('nextBtn').disabled = true;
+  const ok = await persistCurrent(t);
+  if (!ok) { $('nextBtn').disabled = false; return; }
   if (state.idx < state.trials.length - 1) {
     state.idx++;
     renderTrial();
     window.scrollTo({ top: 0, behavior: 'smooth' });
-    return;
+  } else {
+    showDone();
   }
-  $('nextBtn').disabled = true;
-  $('nextBtn').textContent = '提交中...';
-  const payload = {
-    packet_id: state.packetId,
-    reviewer_id: state.reviewerId,
-    nickname: $('nick').value,
-    role: $('role').value,
-    is_dev: false,
-    started_at: state.startedAt,
-    answers: state.answers,
-  };
-  const resp = await fetch(urlOf('/api/submit'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
-  const data = await resp.json();
-  if (!resp.ok || !data.ok) {
-    alert('提交失败：' + (data.error || resp.statusText));
-    $('nextBtn').disabled = false;
-    $('nextBtn').textContent = '提交本组问卷';
-    return;
-  }
-  state.donePackets.push(state.packetId);
-  localStorage.setItem('ft1_done_packets', JSON.stringify([...new Set(state.donePackets)]));
-  $('trialSec').classList.add('hidden');
-  $('doneSec').classList.remove('hidden');
-  $('doneInfo').textContent = `已完成问卷组 ${state.packetId}（共 ${data.count} 题，提交编号 ${data.submission_id.slice(0, 8)}）。`;
-  if (state.donePackets.length >= 6) $('moreBtn').classList.add('hidden');
 };
-$('moreBtn').onclick = () => loadPacket();
+$('moreBtn').onclick = () => startBatch();
 </script>
 </body>
 </html>
@@ -592,28 +765,8 @@ def make_handler(db_path: Path, prefix: str, images_dir: Path | None, image_map:
                 self._send_bytes(200, ctype, fpath.read_bytes(), cache="public, max-age=604800, immutable")
                 return
 
-            if sub == "/api/assign":
-                qs = parse_qs(u.query)
-                excl = {x.strip() for x in (qs.get("exclude", [""])[0]).split(",") if x.strip()}
-                pid = choose_packet(db_path, excl)
-                if not pid:
-                    self._send_json(200, {"packet_id": None, "message": "您已完成全部 6 组问卷，非常感谢！"})
-                    return
-                trials = [TRIALS[tid] for tid in PACKETS[pid]]
-                self._send_json(200, {"packet_id": pid, "trials": trials})
-                return
-
             if sub == "/api/status":
-                non_dev = packet_counts(db_path)
-                all_c = packet_counts_all(db_path)
-                self._send_json(200, {
-                    "packets_non_dev": non_dev,
-                    "packets_all": all_c,
-                    "total_non_dev": sum(non_dev.values()),
-                    "total_submissions": sum(all_c.values()),
-                    "target_per_packet": 5,
-                    "ready_for_analysis": all(c >= 5 for c in non_dev.values()),
-                })
+                self._send_json(200, coverage_status(db_path))
                 return
 
             if sub == "/admin/export":
@@ -635,17 +788,21 @@ def make_handler(db_path: Path, prefix: str, images_dir: Path | None, image_map:
         def do_POST(self) -> None:
             u = urlsplit(self.path)
             sub = self._strip_prefix(u.path)
-            if sub != "/api/submit":
-                self._send_json(404, {"error": "not found"})
-                return
             length = int(self.headers.get("Content-Length") or 0)
             if length <= 0 or length > 256 * 1024:
-                self._send_json(400, {"error": "invalid content length"})
+                self._send_json(400, {"ok": False, "error": "invalid content length"})
                 return
             try:
                 body = json.loads(self.rfile.read(length).decode("utf-8"))
-                res = validate_and_save(db_path, body, self.headers.get("User-Agent", ""))
-                self._send_json(200, res)
+                if sub == "/api/session":
+                    res = start_batch_session(db_path, body, self.headers.get("User-Agent", ""))
+                    self._send_json(200, res)
+                    return
+                if sub == "/api/answer":
+                    res = save_single_answer(db_path, body)
+                    self._send_json(200, res)
+                    return
+                self._send_json(404, {"ok": False, "error": "not found"})
             except ValueError as ve:
                 self._send_json(400, {"ok": False, "error": str(ve)})
             except Exception as exc:
@@ -680,7 +837,7 @@ def main() -> None:
         image_map = json.loads(KEY_PATH.read_text(encoding="utf-8")).get("image_map", {})
 
     srv = BlindServer((args.host, args.port), make_handler(db_path, args.prefix, images_dir, image_map, args.public_origin.rstrip("/")))
-    print(f"FT-1 Blind Review Server listening on http://{args.host}:{args.port}{args.prefix or '/'} (DB: {db_path})", flush=True)
+    print(f"FT-1 Blind Review Server v2 listening on http://{args.host}:{args.port}{args.prefix or '/'} (DB: {db_path})", flush=True)
     srv.serve_forever()
 
 
