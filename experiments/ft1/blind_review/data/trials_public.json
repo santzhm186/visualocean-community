@@ -1,0 +1,6671 @@
+{
+  "version": "ft1-phase4-v1",
+  "packets": {
+    "P1": [
+      "PW022",
+      "PW030",
+      "PW063",
+      "PW036",
+      "PW035",
+      "PW052",
+      "PW032",
+      "PW066",
+      "PW049",
+      "PW038",
+      "PW013",
+      "PW047",
+      "OO048",
+      "OO022",
+      "AC1_2",
+      "OO061",
+      "OO070",
+      "OO013",
+      "OO016",
+      "OO036",
+      "OO032",
+      "AC1_1",
+      "OO038",
+      "OO039",
+      "OO028",
+      "OO045"
+    ],
+    "P2": [
+      "PW019",
+      "PW053",
+      "PW008",
+      "PW059",
+      "PW029",
+      "PW051",
+      "PW060",
+      "PW007",
+      "PW026",
+      "PW043",
+      "PW042",
+      "PW002",
+      "OO042",
+      "OO052",
+      "OO029",
+      "OO010",
+      "OO058",
+      "OO021",
+      "OO071",
+      "OO015",
+      "AC2_2",
+      "OO067",
+      "OO059",
+      "OO053",
+      "AC2_1",
+      "OO066"
+    ],
+    "P3": [
+      "PW055",
+      "PW025",
+      "PW058",
+      "PW027",
+      "PW015",
+      "PW006",
+      "PW001",
+      "PW065",
+      "PW037",
+      "PW021",
+      "PW041",
+      "OO027",
+      "OO023",
+      "AC3_2",
+      "OO049",
+      "AC3_1",
+      "OO035",
+      "OO065",
+      "OO033",
+      "OO057",
+      "OO047",
+      "OO006",
+      "OO008",
+      "OO051",
+      "OO026"
+    ],
+    "P4": [
+      "PW064",
+      "PW014",
+      "PW062",
+      "PW068",
+      "PW016",
+      "PW054",
+      "PW061",
+      "PW040",
+      "PW039",
+      "PW031",
+      "PW048",
+      "OO046",
+      "AC4_1",
+      "OO005",
+      "OO030",
+      "OO017",
+      "OO055",
+      "OO018",
+      "OO037",
+      "OO040",
+      "OO056",
+      "OO011",
+      "OO043",
+      "OO024",
+      "AC4_2"
+    ],
+    "P5": [
+      "PW024",
+      "PW012",
+      "PW067",
+      "PW056",
+      "PW017",
+      "PW020",
+      "PW050",
+      "PW057",
+      "PW028",
+      "PW034",
+      "PW005",
+      "OO044",
+      "OO007",
+      "OO014",
+      "OO063",
+      "AC5_2",
+      "OO072",
+      "OO041",
+      "OO069",
+      "OO009",
+      "OO002",
+      "OO068",
+      "OO004",
+      "AC5_1",
+      "OO050"
+    ],
+    "P6": [
+      "PW046",
+      "PW009",
+      "PW045",
+      "PW010",
+      "PW003",
+      "PW023",
+      "PW044",
+      "PW011",
+      "PW033",
+      "PW004",
+      "PW018",
+      "OO001",
+      "AC6_1",
+      "AC6_2",
+      "OO003",
+      "OO034",
+      "OO019",
+      "OO062",
+      "OO025",
+      "OO020",
+      "OO012",
+      "OO060",
+      "OO064",
+      "OO031",
+      "OO054"
+    ]
+  },
+  "trials": {
+    "PW001": {
+      "trial_id": "PW001",
+      "kind": "pairwise",
+      "task_id": "T1",
+      "task_title": "专注计时器（网页 UI）",
+      "left_images": [
+        {
+          "url": "/img/9fda81d904d32165.png",
+          "label": "初始状态"
+        },
+        {
+          "url": "/img/62693e9fb8d1a6e2.png",
+          "label": "运行中 + 3 条任务"
+        }
+      ],
+      "right_images": [
+        {
+          "url": "/img/9f973d6a33c84d91.png",
+          "label": "初始状态"
+        },
+        {
+          "url": "/img/f9d0ee0f4f3bce29.png",
+          "label": "运行中 + 3 条任务"
+        }
+      ]
+    },
+    "PW002": {
+      "trial_id": "PW002",
+      "kind": "pairwise",
+      "task_id": "T1",
+      "task_title": "专注计时器（网页 UI）",
+      "left_images": [
+        {
+          "url": "/img/9fda81d904d32165.png",
+          "label": "初始状态"
+        },
+        {
+          "url": "/img/62693e9fb8d1a6e2.png",
+          "label": "运行中 + 3 条任务"
+        }
+      ],
+      "right_images": [
+        {
+          "url": "/img/516dd56e6f0201bf.png",
+          "label": "初始状态"
+        },
+        {
+          "url": "/img/8e441f48e51c6e68.png",
+          "label": "运行中 + 3 条任务"
+        }
+      ]
+    },
+    "PW003": {
+      "trial_id": "PW003",
+      "kind": "pairwise",
+      "task_id": "T1",
+      "task_title": "专注计时器（网页 UI）",
+      "left_images": [
+        {
+          "url": "/img/a994c574d50d8826.png",
+          "label": "初始状态"
+        },
+        {
+          "url": "/img/213b67dd83e36534.png",
+          "label": "运行中 + 3 条任务"
+        }
+      ],
+      "right_images": [
+        {
+          "url": "/img/9fda81d904d32165.png",
+          "label": "初始状态"
+        },
+        {
+          "url": "/img/62693e9fb8d1a6e2.png",
+          "label": "运行中 + 3 条任务"
+        }
+      ]
+    },
+    "PW004": {
+      "trial_id": "PW004",
+      "kind": "pairwise",
+      "task_id": "T1",
+      "task_title": "专注计时器（网页 UI）",
+      "left_images": [
+        {
+          "url": "/img/516dd56e6f0201bf.png",
+          "label": "初始状态"
+        },
+        {
+          "url": "/img/8e441f48e51c6e68.png",
+          "label": "运行中 + 3 条任务"
+        }
+      ],
+      "right_images": [
+        {
+          "url": "/img/9f973d6a33c84d91.png",
+          "label": "初始状态"
+        },
+        {
+          "url": "/img/f9d0ee0f4f3bce29.png",
+          "label": "运行中 + 3 条任务"
+        }
+      ]
+    },
+    "PW005": {
+      "trial_id": "PW005",
+      "kind": "pairwise",
+      "task_id": "T1",
+      "task_title": "专注计时器（网页 UI）",
+      "left_images": [
+        {
+          "url": "/img/ccf805dd88d05beb.png",
+          "label": "初始状态"
+        },
+        {
+          "url": "/img/9088b9405e9a13e2.png",
+          "label": "运行中 + 3 条任务"
+        }
+      ],
+      "right_images": [
+        {
+          "url": "/img/250507902c41cb0a.png",
+          "label": "初始状态"
+        },
+        {
+          "url": "/img/1cab440959ce3a20.png",
+          "label": "运行中 + 3 条任务"
+        }
+      ]
+    },
+    "PW006": {
+      "trial_id": "PW006",
+      "kind": "pairwise",
+      "task_id": "T1",
+      "task_title": "专注计时器（网页 UI）",
+      "left_images": [
+        {
+          "url": "/img/880d64d8a425e385.png",
+          "label": "初始状态"
+        },
+        {
+          "url": "/img/f0e8d9828c4b8f3c.png",
+          "label": "运行中 + 3 条任务"
+        }
+      ],
+      "right_images": [
+        {
+          "url": "/img/250507902c41cb0a.png",
+          "label": "初始状态"
+        },
+        {
+          "url": "/img/1cab440959ce3a20.png",
+          "label": "运行中 + 3 条任务"
+        }
+      ]
+    },
+    "PW007": {
+      "trial_id": "PW007",
+      "kind": "pairwise",
+      "task_id": "T1",
+      "task_title": "专注计时器（网页 UI）",
+      "left_images": [
+        {
+          "url": "/img/250507902c41cb0a.png",
+          "label": "初始状态"
+        },
+        {
+          "url": "/img/1cab440959ce3a20.png",
+          "label": "运行中 + 3 条任务"
+        }
+      ],
+      "right_images": [
+        {
+          "url": "/img/2223cd3ace4116c5.png",
+          "label": "初始状态"
+        },
+        {
+          "url": "/img/16839232c0791e02.png",
+          "label": "运行中 + 3 条任务"
+        }
+      ]
+    },
+    "PW008": {
+      "trial_id": "PW008",
+      "kind": "pairwise",
+      "task_id": "T1",
+      "task_title": "专注计时器（网页 UI）",
+      "left_images": [
+        {
+          "url": "/img/ccf805dd88d05beb.png",
+          "label": "初始状态"
+        },
+        {
+          "url": "/img/9088b9405e9a13e2.png",
+          "label": "运行中 + 3 条任务"
+        }
+      ],
+      "right_images": [
+        {
+          "url": "/img/880d64d8a425e385.png",
+          "label": "初始状态"
+        },
+        {
+          "url": "/img/f0e8d9828c4b8f3c.png",
+          "label": "运行中 + 3 条任务"
+        }
+      ]
+    },
+    "PW009": {
+      "trial_id": "PW009",
+      "kind": "pairwise",
+      "task_id": "T1",
+      "task_title": "专注计时器（网页 UI）",
+      "left_images": [
+        {
+          "url": "/img/b39a29de7bbdca33.png",
+          "label": "初始状态"
+        },
+        {
+          "url": "/img/c5ed6bef11900c3b.png",
+          "label": "运行中 + 3 条任务"
+        }
+      ],
+      "right_images": [
+        {
+          "url": "/img/b246bf79a94a95e3.png",
+          "label": "初始状态"
+        },
+        {
+          "url": "/img/d10f08212ad1c71e.png",
+          "label": "运行中 + 3 条任务"
+        }
+      ]
+    },
+    "PW010": {
+      "trial_id": "PW010",
+      "kind": "pairwise",
+      "task_id": "T1",
+      "task_title": "专注计时器（网页 UI）",
+      "left_images": [
+        {
+          "url": "/img/b246bf79a94a95e3.png",
+          "label": "初始状态"
+        },
+        {
+          "url": "/img/d10f08212ad1c71e.png",
+          "label": "运行中 + 3 条任务"
+        }
+      ],
+      "right_images": [
+        {
+          "url": "/img/044bf3e461054990.png",
+          "label": "初始状态"
+        },
+        {
+          "url": "/img/9162c4c4281164be.png",
+          "label": "运行中 + 3 条任务"
+        }
+      ]
+    },
+    "PW011": {
+      "trial_id": "PW011",
+      "kind": "pairwise",
+      "task_id": "T1",
+      "task_title": "专注计时器（网页 UI）",
+      "left_images": [
+        {
+          "url": "/img/044bf3e461054990.png",
+          "label": "初始状态"
+        },
+        {
+          "url": "/img/9162c4c4281164be.png",
+          "label": "运行中 + 3 条任务"
+        }
+      ],
+      "right_images": [
+        {
+          "url": "/img/b39a29de7bbdca33.png",
+          "label": "初始状态"
+        },
+        {
+          "url": "/img/c5ed6bef11900c3b.png",
+          "label": "运行中 + 3 条任务"
+        }
+      ]
+    },
+    "PW012": {
+      "trial_id": "PW012",
+      "kind": "pairwise",
+      "task_id": "T2",
+      "task_title": "家庭记账看板（网页 UI）",
+      "left_images": [
+        {
+          "url": "/img/b71bbf8f21ea2f37.png",
+          "label": "初始状态"
+        },
+        {
+          "url": "/img/abc39bb2bd77d5f9.png",
+          "label": "超支提示态"
+        }
+      ],
+      "right_images": [
+        {
+          "url": "/img/d9f556274a09f10c.png",
+          "label": "初始状态"
+        },
+        {
+          "url": "/img/6cb93fd05cf063d0.png",
+          "label": "超支提示态"
+        }
+      ]
+    },
+    "PW013": {
+      "trial_id": "PW013",
+      "kind": "pairwise",
+      "task_id": "T2",
+      "task_title": "家庭记账看板（网页 UI）",
+      "left_images": [
+        {
+          "url": "/img/03d8022494b96e97.png",
+          "label": "初始状态"
+        },
+        {
+          "url": "/img/74c78287ba5afd27.png",
+          "label": "超支提示态"
+        }
+      ],
+      "right_images": [
+        {
+          "url": "/img/d9f556274a09f10c.png",
+          "label": "初始状态"
+        },
+        {
+          "url": "/img/6cb93fd05cf063d0.png",
+          "label": "超支提示态"
+        }
+      ]
+    },
+    "PW014": {
+      "trial_id": "PW014",
+      "kind": "pairwise",
+      "task_id": "T2",
+      "task_title": "家庭记账看板（网页 UI）",
+      "left_images": [
+        {
+          "url": "/img/d5c61eb0659e979b.png",
+          "label": "初始状态"
+        },
+        {
+          "url": "/img/8256da9f670ad3af.png",
+          "label": "超支提示态"
+        }
+      ],
+      "right_images": [
+        {
+          "url": "/img/d9f556274a09f10c.png",
+          "label": "初始状态"
+        },
+        {
+          "url": "/img/6cb93fd05cf063d0.png",
+          "label": "超支提示态"
+        }
+      ]
+    },
+    "PW015": {
+      "trial_id": "PW015",
+      "kind": "pairwise",
+      "task_id": "T2",
+      "task_title": "家庭记账看板（网页 UI）",
+      "left_images": [
+        {
+          "url": "/img/b71bbf8f21ea2f37.png",
+          "label": "初始状态"
+        },
+        {
+          "url": "/img/abc39bb2bd77d5f9.png",
+          "label": "超支提示态"
+        }
+      ],
+      "right_images": [
+        {
+          "url": "/img/03d8022494b96e97.png",
+          "label": "初始状态"
+        },
+        {
+          "url": "/img/74c78287ba5afd27.png",
+          "label": "超支提示态"
+        }
+      ]
+    },
+    "PW016": {
+      "trial_id": "PW016",
+      "kind": "pairwise",
+      "task_id": "T2",
+      "task_title": "家庭记账看板（网页 UI）",
+      "left_images": [
+        {
+          "url": "/img/f20318e6dcac598d.png",
+          "label": "初始状态"
+        },
+        {
+          "url": "/img/fa71ce76940da161.png",
+          "label": "超支提示态"
+        }
+      ],
+      "right_images": [
+        {
+          "url": "/img/b0bbf662ed711524.png",
+          "label": "初始状态"
+        },
+        {
+          "url": "/img/17e32fc08f569246.png",
+          "label": "超支提示态"
+        }
+      ]
+    },
+    "PW017": {
+      "trial_id": "PW017",
+      "kind": "pairwise",
+      "task_id": "T2",
+      "task_title": "家庭记账看板（网页 UI）",
+      "left_images": [
+        {
+          "url": "/img/f20318e6dcac598d.png",
+          "label": "初始状态"
+        },
+        {
+          "url": "/img/fa71ce76940da161.png",
+          "label": "超支提示态"
+        }
+      ],
+      "right_images": [
+        {
+          "url": "/img/eb0674cee3ee1631.png",
+          "label": "初始状态"
+        },
+        {
+          "url": "/img/4e7b766d3ef80cab.png",
+          "label": "超支提示态"
+        }
+      ]
+    },
+    "PW018": {
+      "trial_id": "PW018",
+      "kind": "pairwise",
+      "task_id": "T2",
+      "task_title": "家庭记账看板（网页 UI）",
+      "left_images": [
+        {
+          "url": "/img/f20318e6dcac598d.png",
+          "label": "初始状态"
+        },
+        {
+          "url": "/img/fa71ce76940da161.png",
+          "label": "超支提示态"
+        }
+      ],
+      "right_images": [
+        {
+          "url": "/img/4b15ad4c1f5cda25.png",
+          "label": "初始状态"
+        },
+        {
+          "url": "/img/1dd889ad29a1eb2f.png",
+          "label": "超支提示态"
+        }
+      ]
+    },
+    "PW019": {
+      "trial_id": "PW019",
+      "kind": "pairwise",
+      "task_id": "T2",
+      "task_title": "家庭记账看板（网页 UI）",
+      "left_images": [
+        {
+          "url": "/img/eb0674cee3ee1631.png",
+          "label": "初始状态"
+        },
+        {
+          "url": "/img/4e7b766d3ef80cab.png",
+          "label": "超支提示态"
+        }
+      ],
+      "right_images": [
+        {
+          "url": "/img/b0bbf662ed711524.png",
+          "label": "初始状态"
+        },
+        {
+          "url": "/img/17e32fc08f569246.png",
+          "label": "超支提示态"
+        }
+      ]
+    },
+    "PW020": {
+      "trial_id": "PW020",
+      "kind": "pairwise",
+      "task_id": "T2",
+      "task_title": "家庭记账看板（网页 UI）",
+      "left_images": [
+        {
+          "url": "/img/1d3510b0b3d31c3f.png",
+          "label": "初始状态"
+        },
+        {
+          "url": "/img/522ac6bea65d7e5c.png",
+          "label": "超支提示态"
+        }
+      ],
+      "right_images": [
+        {
+          "url": "/img/53fadf132ccacd56.png",
+          "label": "初始状态"
+        },
+        {
+          "url": "/img/4ee8e73289e122cf.png",
+          "label": "超支提示态"
+        }
+      ]
+    },
+    "PW021": {
+      "trial_id": "PW021",
+      "kind": "pairwise",
+      "task_id": "T2",
+      "task_title": "家庭记账看板（网页 UI）",
+      "left_images": [
+        {
+          "url": "/img/3fdd3ffaa97320de.png",
+          "label": "初始状态"
+        },
+        {
+          "url": "/img/d36d2544be31faad.png",
+          "label": "超支提示态"
+        }
+      ],
+      "right_images": [
+        {
+          "url": "/img/53fadf132ccacd56.png",
+          "label": "初始状态"
+        },
+        {
+          "url": "/img/4ee8e73289e122cf.png",
+          "label": "超支提示态"
+        }
+      ]
+    },
+    "PW022": {
+      "trial_id": "PW022",
+      "kind": "pairwise",
+      "task_id": "T2",
+      "task_title": "家庭记账看板（网页 UI）",
+      "left_images": [
+        {
+          "url": "/img/a8a6eda9b66b96bd.png",
+          "label": "初始状态"
+        },
+        {
+          "url": "/img/5b000eee88144601.png",
+          "label": "超支提示态"
+        }
+      ],
+      "right_images": [
+        {
+          "url": "/img/53fadf132ccacd56.png",
+          "label": "初始状态"
+        },
+        {
+          "url": "/img/4ee8e73289e122cf.png",
+          "label": "超支提示态"
+        }
+      ]
+    },
+    "PW023": {
+      "trial_id": "PW023",
+      "kind": "pairwise",
+      "task_id": "T2",
+      "task_title": "家庭记账看板（网页 UI）",
+      "left_images": [
+        {
+          "url": "/img/3fdd3ffaa97320de.png",
+          "label": "初始状态"
+        },
+        {
+          "url": "/img/d36d2544be31faad.png",
+          "label": "超支提示态"
+        }
+      ],
+      "right_images": [
+        {
+          "url": "/img/1d3510b0b3d31c3f.png",
+          "label": "初始状态"
+        },
+        {
+          "url": "/img/522ac6bea65d7e5c.png",
+          "label": "超支提示态"
+        }
+      ]
+    },
+    "PW024": {
+      "trial_id": "PW024",
+      "kind": "pairwise",
+      "task_id": "T3",
+      "task_title": "鱼缸（2D Canvas）",
+      "left_images": [
+        {
+          "url": "/img/87d2d5bc0da0ef13.png",
+          "label": "开灯态"
+        },
+        {
+          "url": "/img/e603d5ce48582fdf.png",
+          "label": "投喂 2 秒后"
+        },
+        {
+          "url": "/img/89792de8501a4d42.png",
+          "label": "关灯态"
+        }
+      ],
+      "right_images": [
+        {
+          "url": "/img/13da90f610d155f4.png",
+          "label": "开灯态"
+        },
+        {
+          "url": "/img/f4b551da7c817367.png",
+          "label": "投喂 2 秒后"
+        },
+        {
+          "url": "/img/5f5fb174b0beef4a.png",
+          "label": "关灯态"
+        }
+      ]
+    },
+    "PW025": {
+      "trial_id": "PW025",
+      "kind": "pairwise",
+      "task_id": "T3",
+      "task_title": "鱼缸（2D Canvas）",
+      "left_images": [
+        {
+          "url": "/img/13da90f610d155f4.png",
+          "label": "开灯态"
+        },
+        {
+          "url": "/img/f4b551da7c817367.png",
+          "label": "投喂 2 秒后"
+        },
+        {
+          "url": "/img/5f5fb174b0beef4a.png",
+          "label": "关灯态"
+        }
+      ],
+      "right_images": [
+        {
+          "url": "/img/dfad9faa09b5493a.png",
+          "label": "开灯态"
+        },
+        {
+          "url": "/img/e8d84368b877fb99.png",
+          "label": "投喂 2 秒后"
+        },
+        {
+          "url": "/img/0585e7e8f7e16507.png",
+          "label": "关灯态"
+        }
+      ]
+    },
+    "PW026": {
+      "trial_id": "PW026",
+      "kind": "pairwise",
+      "task_id": "T3",
+      "task_title": "鱼缸（2D Canvas）",
+      "left_images": [
+        {
+          "url": "/img/13da90f610d155f4.png",
+          "label": "开灯态"
+        },
+        {
+          "url": "/img/f4b551da7c817367.png",
+          "label": "投喂 2 秒后"
+        },
+        {
+          "url": "/img/5f5fb174b0beef4a.png",
+          "label": "关灯态"
+        }
+      ],
+      "right_images": [
+        {
+          "url": "/img/76ad20349dfddc29.png",
+          "label": "开灯态"
+        },
+        {
+          "url": "/img/6245cab9cddc5e5b.png",
+          "label": "投喂 2 秒后"
+        },
+        {
+          "url": "/img/a20b5cf8636e5302.png",
+          "label": "关灯态"
+        }
+      ]
+    },
+    "PW027": {
+      "trial_id": "PW027",
+      "kind": "pairwise",
+      "task_id": "T3",
+      "task_title": "鱼缸（2D Canvas）",
+      "left_images": [
+        {
+          "url": "/img/87d2d5bc0da0ef13.png",
+          "label": "开灯态"
+        },
+        {
+          "url": "/img/e603d5ce48582fdf.png",
+          "label": "投喂 2 秒后"
+        },
+        {
+          "url": "/img/89792de8501a4d42.png",
+          "label": "关灯态"
+        }
+      ],
+      "right_images": [
+        {
+          "url": "/img/dfad9faa09b5493a.png",
+          "label": "开灯态"
+        },
+        {
+          "url": "/img/e8d84368b877fb99.png",
+          "label": "投喂 2 秒后"
+        },
+        {
+          "url": "/img/0585e7e8f7e16507.png",
+          "label": "关灯态"
+        }
+      ]
+    },
+    "PW028": {
+      "trial_id": "PW028",
+      "kind": "pairwise",
+      "task_id": "T3",
+      "task_title": "鱼缸（2D Canvas）",
+      "left_images": [
+        {
+          "url": "/img/8b32418f0015df49.png",
+          "label": "开灯态"
+        },
+        {
+          "url": "/img/ad35abfdd43a3391.png",
+          "label": "投喂 2 秒后"
+        },
+        {
+          "url": "/img/80c3eed5dfee222d.png",
+          "label": "关灯态"
+        }
+      ],
+      "right_images": [
+        {
+          "url": "/img/91901449a543ebce.png",
+          "label": "开灯态"
+        },
+        {
+          "url": "/img/63251527269c8bc9.png",
+          "label": "投喂 2 秒后"
+        },
+        {
+          "url": "/img/7ed71db83fa9cb8c.png",
+          "label": "关灯态"
+        }
+      ]
+    },
+    "PW029": {
+      "trial_id": "PW029",
+      "kind": "pairwise",
+      "task_id": "T3",
+      "task_title": "鱼缸（2D Canvas）",
+      "left_images": [
+        {
+          "url": "/img/3d1691d5cf6c61f2.png",
+          "label": "开灯态"
+        },
+        {
+          "url": "/img/deb3a4b19cc7c330.png",
+          "label": "投喂 2 秒后"
+        },
+        {
+          "url": "/img/cabb1467ce7bbfb1.png",
+          "label": "关灯态"
+        }
+      ],
+      "right_images": [
+        {
+          "url": "/img/8b32418f0015df49.png",
+          "label": "开灯态"
+        },
+        {
+          "url": "/img/ad35abfdd43a3391.png",
+          "label": "投喂 2 秒后"
+        },
+        {
+          "url": "/img/80c3eed5dfee222d.png",
+          "label": "关灯态"
+        }
+      ]
+    },
+    "PW030": {
+      "trial_id": "PW030",
+      "kind": "pairwise",
+      "task_id": "T3",
+      "task_title": "鱼缸（2D Canvas）",
+      "left_images": [
+        {
+          "url": "/img/3afa5852bdf55529.png",
+          "label": "开灯态"
+        },
+        {
+          "url": "/img/b89ef06ec113281d.png",
+          "label": "投喂 2 秒后"
+        },
+        {
+          "url": "/img/95a257b868c9771e.png",
+          "label": "关灯态"
+        }
+      ],
+      "right_images": [
+        {
+          "url": "/img/8b32418f0015df49.png",
+          "label": "开灯态"
+        },
+        {
+          "url": "/img/ad35abfdd43a3391.png",
+          "label": "投喂 2 秒后"
+        },
+        {
+          "url": "/img/80c3eed5dfee222d.png",
+          "label": "关灯态"
+        }
+      ]
+    },
+    "PW031": {
+      "trial_id": "PW031",
+      "kind": "pairwise",
+      "task_id": "T3",
+      "task_title": "鱼缸（2D Canvas）",
+      "left_images": [
+        {
+          "url": "/img/3d1691d5cf6c61f2.png",
+          "label": "开灯态"
+        },
+        {
+          "url": "/img/deb3a4b19cc7c330.png",
+          "label": "投喂 2 秒后"
+        },
+        {
+          "url": "/img/cabb1467ce7bbfb1.png",
+          "label": "关灯态"
+        }
+      ],
+      "right_images": [
+        {
+          "url": "/img/91901449a543ebce.png",
+          "label": "开灯态"
+        },
+        {
+          "url": "/img/63251527269c8bc9.png",
+          "label": "投喂 2 秒后"
+        },
+        {
+          "url": "/img/7ed71db83fa9cb8c.png",
+          "label": "关灯态"
+        }
+      ]
+    },
+    "PW032": {
+      "trial_id": "PW032",
+      "kind": "pairwise",
+      "task_id": "T3",
+      "task_title": "鱼缸（2D Canvas）",
+      "left_images": [
+        {
+          "url": "/img/6b49eb024cf66c1c.png",
+          "label": "开灯态"
+        },
+        {
+          "url": "/img/7674837a21fb7e39.png",
+          "label": "投喂 2 秒后"
+        },
+        {
+          "url": "/img/06dea7ff111d012b.png",
+          "label": "关灯态"
+        }
+      ],
+      "right_images": [
+        {
+          "url": "/img/3e45e08e6fa4133e.png",
+          "label": "开灯态"
+        },
+        {
+          "url": "/img/bbe769d398bd9b96.png",
+          "label": "投喂 2 秒后"
+        },
+        {
+          "url": "/img/33f91cf071d62f16.png",
+          "label": "关灯态"
+        }
+      ]
+    },
+    "PW033": {
+      "trial_id": "PW033",
+      "kind": "pairwise",
+      "task_id": "T3",
+      "task_title": "鱼缸（2D Canvas）",
+      "left_images": [
+        {
+          "url": "/img/f2941af37846fee7.png",
+          "label": "开灯态"
+        },
+        {
+          "url": "/img/513e97deae2d7639.png",
+          "label": "投喂 2 秒后"
+        },
+        {
+          "url": "/img/a5da16279a6febb1.png",
+          "label": "关灯态"
+        }
+      ],
+      "right_images": [
+        {
+          "url": "/img/6b49eb024cf66c1c.png",
+          "label": "开灯态"
+        },
+        {
+          "url": "/img/7674837a21fb7e39.png",
+          "label": "投喂 2 秒后"
+        },
+        {
+          "url": "/img/06dea7ff111d012b.png",
+          "label": "关灯态"
+        }
+      ]
+    },
+    "PW034": {
+      "trial_id": "PW034",
+      "kind": "pairwise",
+      "task_id": "T3",
+      "task_title": "鱼缸（2D Canvas）",
+      "left_images": [
+        {
+          "url": "/img/6b49eb024cf66c1c.png",
+          "label": "开灯态"
+        },
+        {
+          "url": "/img/7674837a21fb7e39.png",
+          "label": "投喂 2 秒后"
+        },
+        {
+          "url": "/img/06dea7ff111d012b.png",
+          "label": "关灯态"
+        }
+      ],
+      "right_images": [
+        {
+          "url": "/img/f68bd86bc3d4bbd1.png",
+          "label": "开灯态"
+        },
+        {
+          "url": "/img/53f9907b83fc3749.png",
+          "label": "投喂 2 秒后"
+        },
+        {
+          "url": "/img/ba6c02338c42322d.png",
+          "label": "关灯态"
+        }
+      ]
+    },
+    "PW035": {
+      "trial_id": "PW035",
+      "kind": "pairwise",
+      "task_id": "T3",
+      "task_title": "鱼缸（2D Canvas）",
+      "left_images": [
+        {
+          "url": "/img/f2941af37846fee7.png",
+          "label": "开灯态"
+        },
+        {
+          "url": "/img/513e97deae2d7639.png",
+          "label": "投喂 2 秒后"
+        },
+        {
+          "url": "/img/a5da16279a6febb1.png",
+          "label": "关灯态"
+        }
+      ],
+      "right_images": [
+        {
+          "url": "/img/3e45e08e6fa4133e.png",
+          "label": "开灯态"
+        },
+        {
+          "url": "/img/bbe769d398bd9b96.png",
+          "label": "投喂 2 秒后"
+        },
+        {
+          "url": "/img/33f91cf071d62f16.png",
+          "label": "关灯态"
+        }
+      ]
+    },
+    "PW036": {
+      "trial_id": "PW036",
+      "kind": "pairwise",
+      "task_id": "T4",
+      "task_title": "书房书架（SVG 插画）",
+      "left_images": [
+        {
+          "url": "/img/8da86eda8a37b147.png",
+          "label": "状态一（初始）"
+        },
+        {
+          "url": "/img/f6b7bc90b85d2825.png",
+          "label": "状态二（切换昼夜与台灯）"
+        },
+        {
+          "url": "/img/0aef64a1fb5b3c84.png",
+          "label": "状态三（抽出书本卡片）"
+        }
+      ],
+      "right_images": [
+        {
+          "url": "/img/ef190eb7e9b28f35.png",
+          "label": "状态一（初始）"
+        },
+        {
+          "url": "/img/5ab0fb494f5deadc.png",
+          "label": "状态二（切换昼夜与台灯）"
+        },
+        {
+          "url": "/img/74e6fcfab39c427d.png",
+          "label": "状态三（抽出书本卡片）"
+        }
+      ]
+    },
+    "PW037": {
+      "trial_id": "PW037",
+      "kind": "pairwise",
+      "task_id": "T4",
+      "task_title": "书房书架（SVG 插画）",
+      "left_images": [
+        {
+          "url": "/img/ef190eb7e9b28f35.png",
+          "label": "状态一（初始）"
+        },
+        {
+          "url": "/img/5ab0fb494f5deadc.png",
+          "label": "状态二（切换昼夜与台灯）"
+        },
+        {
+          "url": "/img/74e6fcfab39c427d.png",
+          "label": "状态三（抽出书本卡片）"
+        }
+      ],
+      "right_images": [
+        {
+          "url": "/img/f719593eaf9e0bd2.png",
+          "label": "状态一（初始）"
+        },
+        {
+          "url": "/img/12bdd906a2312671.png",
+          "label": "状态二（切换昼夜与台灯）"
+        },
+        {
+          "url": "/img/0ff8410e02dc6c7f.png",
+          "label": "状态三（抽出书本卡片）"
+        }
+      ]
+    },
+    "PW038": {
+      "trial_id": "PW038",
+      "kind": "pairwise",
+      "task_id": "T4",
+      "task_title": "书房书架（SVG 插画）",
+      "left_images": [
+        {
+          "url": "/img/06d70f8a3b9b384e.png",
+          "label": "状态一（初始）"
+        },
+        {
+          "url": "/img/43ed3de015a6796a.png",
+          "label": "状态二（切换昼夜与台灯）"
+        },
+        {
+          "url": "/img/e24805ddbb22f7ea.png",
+          "label": "状态三（抽出书本卡片）"
+        }
+      ],
+      "right_images": [
+        {
+          "url": "/img/ef190eb7e9b28f35.png",
+          "label": "状态一（初始）"
+        },
+        {
+          "url": "/img/5ab0fb494f5deadc.png",
+          "label": "状态二（切换昼夜与台灯）"
+        },
+        {
+          "url": "/img/74e6fcfab39c427d.png",
+          "label": "状态三（抽出书本卡片）"
+        }
+      ]
+    },
+    "PW039": {
+      "trial_id": "PW039",
+      "kind": "pairwise",
+      "task_id": "T4",
+      "task_title": "书房书架（SVG 插画）",
+      "left_images": [
+        {
+          "url": "/img/f719593eaf9e0bd2.png",
+          "label": "状态一（初始）"
+        },
+        {
+          "url": "/img/12bdd906a2312671.png",
+          "label": "状态二（切换昼夜与台灯）"
+        },
+        {
+          "url": "/img/0ff8410e02dc6c7f.png",
+          "label": "状态三（抽出书本卡片）"
+        }
+      ],
+      "right_images": [
+        {
+          "url": "/img/8da86eda8a37b147.png",
+          "label": "状态一（初始）"
+        },
+        {
+          "url": "/img/f6b7bc90b85d2825.png",
+          "label": "状态二（切换昼夜与台灯）"
+        },
+        {
+          "url": "/img/0aef64a1fb5b3c84.png",
+          "label": "状态三（抽出书本卡片）"
+        }
+      ]
+    },
+    "PW040": {
+      "trial_id": "PW040",
+      "kind": "pairwise",
+      "task_id": "T4",
+      "task_title": "书房书架（SVG 插画）",
+      "left_images": [
+        {
+          "url": "/img/0e4f03e1c14a9fcf.png",
+          "label": "状态一（初始）"
+        },
+        {
+          "url": "/img/b94e94e48f7f2578.png",
+          "label": "状态二（切换昼夜与台灯）"
+        },
+        {
+          "url": "/img/fb56fd1ea847e742.png",
+          "label": "状态三（抽出书本卡片）"
+        }
+      ],
+      "right_images": [
+        {
+          "url": "/img/6369ebe96a338157.png",
+          "label": "状态一（初始）"
+        },
+        {
+          "url": "/img/02164d9835b90fab.png",
+          "label": "状态二（切换昼夜与台灯）"
+        },
+        {
+          "url": "/img/95f74d764b418cf9.png",
+          "label": "状态三（抽出书本卡片）"
+        }
+      ]
+    },
+    "PW041": {
+      "trial_id": "PW041",
+      "kind": "pairwise",
+      "task_id": "T4",
+      "task_title": "书房书架（SVG 插画）",
+      "left_images": [
+        {
+          "url": "/img/0e4f03e1c14a9fcf.png",
+          "label": "状态一（初始）"
+        },
+        {
+          "url": "/img/b94e94e48f7f2578.png",
+          "label": "状态二（切换昼夜与台灯）"
+        },
+        {
+          "url": "/img/fb56fd1ea847e742.png",
+          "label": "状态三（抽出书本卡片）"
+        }
+      ],
+      "right_images": [
+        {
+          "url": "/img/3c3f87805d1ecdc0.png",
+          "label": "状态一（初始）"
+        },
+        {
+          "url": "/img/eb35153562587502.png",
+          "label": "状态二（切换昼夜与台灯）"
+        },
+        {
+          "url": "/img/ffb3f46a4f48f20a.png",
+          "label": "状态三（抽出书本卡片）"
+        }
+      ]
+    },
+    "PW042": {
+      "trial_id": "PW042",
+      "kind": "pairwise",
+      "task_id": "T4",
+      "task_title": "书房书架（SVG 插画）",
+      "left_images": [
+        {
+          "url": "/img/d6e103db84e7dad8.png",
+          "label": "状态一（初始）"
+        },
+        {
+          "url": "/img/0ab47dc451c6b1d4.png",
+          "label": "状态二（切换昼夜与台灯）"
+        },
+        {
+          "url": "/img/9bcb4648f24c3b07.png",
+          "label": "状态三（抽出书本卡片）"
+        }
+      ],
+      "right_images": [
+        {
+          "url": "/img/0e4f03e1c14a9fcf.png",
+          "label": "状态一（初始）"
+        },
+        {
+          "url": "/img/b94e94e48f7f2578.png",
+          "label": "状态二（切换昼夜与台灯）"
+        },
+        {
+          "url": "/img/fb56fd1ea847e742.png",
+          "label": "状态三（抽出书本卡片）"
+        }
+      ]
+    },
+    "PW043": {
+      "trial_id": "PW043",
+      "kind": "pairwise",
+      "task_id": "T4",
+      "task_title": "书房书架（SVG 插画）",
+      "left_images": [
+        {
+          "url": "/img/3c3f87805d1ecdc0.png",
+          "label": "状态一（初始）"
+        },
+        {
+          "url": "/img/eb35153562587502.png",
+          "label": "状态二（切换昼夜与台灯）"
+        },
+        {
+          "url": "/img/ffb3f46a4f48f20a.png",
+          "label": "状态三（抽出书本卡片）"
+        }
+      ],
+      "right_images": [
+        {
+          "url": "/img/6369ebe96a338157.png",
+          "label": "状态一（初始）"
+        },
+        {
+          "url": "/img/02164d9835b90fab.png",
+          "label": "状态二（切换昼夜与台灯）"
+        },
+        {
+          "url": "/img/95f74d764b418cf9.png",
+          "label": "状态三（抽出书本卡片）"
+        }
+      ]
+    },
+    "PW044": {
+      "trial_id": "PW044",
+      "kind": "pairwise",
+      "task_id": "T4",
+      "task_title": "书房书架（SVG 插画）",
+      "left_images": [
+        {
+          "url": "/img/c07e4a432dc53f0a.png",
+          "label": "状态一（初始）"
+        },
+        {
+          "url": "/img/84eacb2cf8e32f58.png",
+          "label": "状态二（切换昼夜与台灯）"
+        },
+        {
+          "url": "/img/29afe374d7623fa8.png",
+          "label": "状态三（抽出书本卡片）"
+        }
+      ],
+      "right_images": [
+        {
+          "url": "/img/12b4714e6a728455.png",
+          "label": "状态一（初始）"
+        },
+        {
+          "url": "/img/37d7ebb189240b3a.png",
+          "label": "状态二（切换昼夜与台灯）"
+        },
+        {
+          "url": "/img/97df934a860ba7e7.png",
+          "label": "状态三（抽出书本卡片）"
+        }
+      ]
+    },
+    "PW045": {
+      "trial_id": "PW045",
+      "kind": "pairwise",
+      "task_id": "T4",
+      "task_title": "书房书架（SVG 插画）",
+      "left_images": [
+        {
+          "url": "/img/12b4714e6a728455.png",
+          "label": "状态一（初始）"
+        },
+        {
+          "url": "/img/37d7ebb189240b3a.png",
+          "label": "状态二（切换昼夜与台灯）"
+        },
+        {
+          "url": "/img/97df934a860ba7e7.png",
+          "label": "状态三（抽出书本卡片）"
+        }
+      ],
+      "right_images": [
+        {
+          "url": "/img/7b5d7c75899edf2c.png",
+          "label": "状态一（初始）"
+        },
+        {
+          "url": "/img/fbeef63ec7e56a54.png",
+          "label": "状态二（切换昼夜与台灯）"
+        },
+        {
+          "url": "/img/f6c9fc0fa9d4ac49.png",
+          "label": "状态三（抽出书本卡片）"
+        }
+      ]
+    },
+    "PW046": {
+      "trial_id": "PW046",
+      "kind": "pairwise",
+      "task_id": "T4",
+      "task_title": "书房书架（SVG 插画）",
+      "left_images": [
+        {
+          "url": "/img/12b4714e6a728455.png",
+          "label": "状态一（初始）"
+        },
+        {
+          "url": "/img/37d7ebb189240b3a.png",
+          "label": "状态二（切换昼夜与台灯）"
+        },
+        {
+          "url": "/img/97df934a860ba7e7.png",
+          "label": "状态三（抽出书本卡片）"
+        }
+      ],
+      "right_images": [
+        {
+          "url": "/img/8ef26870e1031203.png",
+          "label": "状态一（初始）"
+        },
+        {
+          "url": "/img/a177ddcb92e05618.png",
+          "label": "状态二（切换昼夜与台灯）"
+        },
+        {
+          "url": "/img/c903149142d62046.png",
+          "label": "状态三（抽出书本卡片）"
+        }
+      ]
+    },
+    "PW047": {
+      "trial_id": "PW047",
+      "kind": "pairwise",
+      "task_id": "T4",
+      "task_title": "书房书架（SVG 插画）",
+      "left_images": [
+        {
+          "url": "/img/7b5d7c75899edf2c.png",
+          "label": "状态一（初始）"
+        },
+        {
+          "url": "/img/fbeef63ec7e56a54.png",
+          "label": "状态二（切换昼夜与台灯）"
+        },
+        {
+          "url": "/img/f6c9fc0fa9d4ac49.png",
+          "label": "状态三（抽出书本卡片）"
+        }
+      ],
+      "right_images": [
+        {
+          "url": "/img/c07e4a432dc53f0a.png",
+          "label": "状态一（初始）"
+        },
+        {
+          "url": "/img/84eacb2cf8e32f58.png",
+          "label": "状态二（切换昼夜与台灯）"
+        },
+        {
+          "url": "/img/29afe374d7623fa8.png",
+          "label": "状态三（抽出书本卡片）"
+        }
+      ]
+    },
+    "PW048": {
+      "trial_id": "PW048",
+      "kind": "pairwise",
+      "task_id": "T5",
+      "task_title": "桌面工作台（Three.js 3D）",
+      "left_images": [
+        {
+          "url": "/img/cc28b8810ad221e8.png",
+          "label": "默认机位 · 开灯"
+        },
+        {
+          "url": "/img/fe76c074d62f8511.png",
+          "label": "默认机位 · 关灯"
+        },
+        {
+          "url": "/img/5b2fbf137bb8d8f7.png",
+          "label": "俯视机位 · 开灯"
+        }
+      ],
+      "right_images": [
+        {
+          "url": "/img/9b9ead35c61fac63.png",
+          "label": "默认机位 · 开灯"
+        },
+        {
+          "url": "/img/bb169dad45a66936.png",
+          "label": "默认机位 · 关灯"
+        },
+        {
+          "url": "/img/70a06d57deb53af3.png",
+          "label": "俯视机位 · 开灯"
+        }
+      ]
+    },
+    "PW049": {
+      "trial_id": "PW049",
+      "kind": "pairwise",
+      "task_id": "T5",
+      "task_title": "桌面工作台（Three.js 3D）",
+      "left_images": [
+        {
+          "url": "/img/acc197d712e4657a.png",
+          "label": "默认机位 · 开灯"
+        },
+        {
+          "url": "/img/dac329b1154a116c.png",
+          "label": "默认机位 · 关灯"
+        },
+        {
+          "url": "/img/3cf835ce397b7fe3.png",
+          "label": "俯视机位 · 开灯"
+        }
+      ],
+      "right_images": [
+        {
+          "url": "/img/cb382fad48980b12.png",
+          "label": "默认机位 · 开灯"
+        },
+        {
+          "url": "/img/a73940bb8a947a5f.png",
+          "label": "默认机位 · 关灯"
+        },
+        {
+          "url": "/img/4c558e0044832236.png",
+          "label": "俯视机位 · 开灯"
+        }
+      ]
+    },
+    "PW050": {
+      "trial_id": "PW050",
+      "kind": "pairwise",
+      "task_id": "T5",
+      "task_title": "桌面工作台（Three.js 3D）",
+      "left_images": [
+        {
+          "url": "/img/fb71b1242b7c735d.png",
+          "label": "默认机位 · 开灯"
+        },
+        {
+          "url": "/img/39caf1893254ff12.png",
+          "label": "默认机位 · 关灯"
+        },
+        {
+          "url": "/img/7ffafe6b1b0fd592.png",
+          "label": "俯视机位 · 开灯"
+        }
+      ],
+      "right_images": [
+        {
+          "url": "/img/cb382fad48980b12.png",
+          "label": "默认机位 · 开灯"
+        },
+        {
+          "url": "/img/a73940bb8a947a5f.png",
+          "label": "默认机位 · 关灯"
+        },
+        {
+          "url": "/img/4c558e0044832236.png",
+          "label": "俯视机位 · 开灯"
+        }
+      ]
+    },
+    "PW051": {
+      "trial_id": "PW051",
+      "kind": "pairwise",
+      "task_id": "T5",
+      "task_title": "桌面工作台（Three.js 3D）",
+      "left_images": [
+        {
+          "url": "/img/cbbc4efbe4adbd36.png",
+          "label": "默认机位 · 开灯"
+        },
+        {
+          "url": "/img/647b524513819555.png",
+          "label": "默认机位 · 关灯"
+        },
+        {
+          "url": "/img/0e93f176b7cf379c.png",
+          "label": "俯视机位 · 开灯"
+        }
+      ],
+      "right_images": [
+        {
+          "url": "/img/cb382fad48980b12.png",
+          "label": "默认机位 · 开灯"
+        },
+        {
+          "url": "/img/a73940bb8a947a5f.png",
+          "label": "默认机位 · 关灯"
+        },
+        {
+          "url": "/img/4c558e0044832236.png",
+          "label": "俯视机位 · 开灯"
+        }
+      ]
+    },
+    "PW052": {
+      "trial_id": "PW052",
+      "kind": "pairwise",
+      "task_id": "T5",
+      "task_title": "桌面工作台（Three.js 3D）",
+      "left_images": [
+        {
+          "url": "/img/acc197d712e4657a.png",
+          "label": "默认机位 · 开灯"
+        },
+        {
+          "url": "/img/dac329b1154a116c.png",
+          "label": "默认机位 · 关灯"
+        },
+        {
+          "url": "/img/3cf835ce397b7fe3.png",
+          "label": "俯视机位 · 开灯"
+        }
+      ],
+      "right_images": [
+        {
+          "url": "/img/fb71b1242b7c735d.png",
+          "label": "默认机位 · 开灯"
+        },
+        {
+          "url": "/img/39caf1893254ff12.png",
+          "label": "默认机位 · 关灯"
+        },
+        {
+          "url": "/img/7ffafe6b1b0fd592.png",
+          "label": "俯视机位 · 开灯"
+        }
+      ]
+    },
+    "PW053": {
+      "trial_id": "PW053",
+      "kind": "pairwise",
+      "task_id": "T5",
+      "task_title": "桌面工作台（Three.js 3D）",
+      "left_images": [
+        {
+          "url": "/img/77f555c53238c71e.png",
+          "label": "默认机位 · 开灯"
+        },
+        {
+          "url": "/img/bbac744f13046e6c.png",
+          "label": "默认机位 · 关灯"
+        },
+        {
+          "url": "/img/f332c6f455ff5fb5.png",
+          "label": "俯视机位 · 开灯"
+        }
+      ],
+      "right_images": [
+        {
+          "url": "/img/44a77bfe0d442b18.png",
+          "label": "默认机位 · 开灯"
+        },
+        {
+          "url": "/img/68ab34cc54f09c82.png",
+          "label": "默认机位 · 关灯"
+        },
+        {
+          "url": "/img/b3b1e89666208f3d.png",
+          "label": "俯视机位 · 开灯"
+        }
+      ]
+    },
+    "PW054": {
+      "trial_id": "PW054",
+      "kind": "pairwise",
+      "task_id": "T5",
+      "task_title": "桌面工作台（Three.js 3D）",
+      "left_images": [
+        {
+          "url": "/img/44a77bfe0d442b18.png",
+          "label": "默认机位 · 开灯"
+        },
+        {
+          "url": "/img/68ab34cc54f09c82.png",
+          "label": "默认机位 · 关灯"
+        },
+        {
+          "url": "/img/b3b1e89666208f3d.png",
+          "label": "俯视机位 · 开灯"
+        }
+      ],
+      "right_images": [
+        {
+          "url": "/img/f7e9290fa2823ab1.png",
+          "label": "默认机位 · 开灯"
+        },
+        {
+          "url": "/img/a7fe0466b44ff2ba.png",
+          "label": "默认机位 · 关灯"
+        },
+        {
+          "url": "/img/a899f05b42bfde2e.png",
+          "label": "俯视机位 · 开灯"
+        }
+      ]
+    },
+    "PW055": {
+      "trial_id": "PW055",
+      "kind": "pairwise",
+      "task_id": "T5",
+      "task_title": "桌面工作台（Three.js 3D）",
+      "left_images": [
+        {
+          "url": "/img/44a77bfe0d442b18.png",
+          "label": "默认机位 · 开灯"
+        },
+        {
+          "url": "/img/68ab34cc54f09c82.png",
+          "label": "默认机位 · 关灯"
+        },
+        {
+          "url": "/img/b3b1e89666208f3d.png",
+          "label": "俯视机位 · 开灯"
+        }
+      ],
+      "right_images": [
+        {
+          "url": "/img/82becc84e3a607b9.png",
+          "label": "默认机位 · 开灯"
+        },
+        {
+          "url": "/img/f405e7c9f83ea95f.png",
+          "label": "默认机位 · 关灯"
+        },
+        {
+          "url": "/img/4572ce295528ce22.png",
+          "label": "俯视机位 · 开灯"
+        }
+      ]
+    },
+    "PW056": {
+      "trial_id": "PW056",
+      "kind": "pairwise",
+      "task_id": "T5",
+      "task_title": "桌面工作台（Three.js 3D）",
+      "left_images": [
+        {
+          "url": "/img/f7e9290fa2823ab1.png",
+          "label": "默认机位 · 开灯"
+        },
+        {
+          "url": "/img/a7fe0466b44ff2ba.png",
+          "label": "默认机位 · 关灯"
+        },
+        {
+          "url": "/img/a899f05b42bfde2e.png",
+          "label": "俯视机位 · 开灯"
+        }
+      ],
+      "right_images": [
+        {
+          "url": "/img/77f555c53238c71e.png",
+          "label": "默认机位 · 开灯"
+        },
+        {
+          "url": "/img/bbac744f13046e6c.png",
+          "label": "默认机位 · 关灯"
+        },
+        {
+          "url": "/img/f332c6f455ff5fb5.png",
+          "label": "俯视机位 · 开灯"
+        }
+      ]
+    },
+    "PW057": {
+      "trial_id": "PW057",
+      "kind": "pairwise",
+      "task_id": "T6",
+      "task_title": "地铁站台（Three.js 3D）",
+      "left_images": [
+        {
+          "url": "/img/cd2aa783033abf3f.png",
+          "label": "运营中 · 列车停靠"
+        },
+        {
+          "url": "/img/7fb0ef0291d55363.png",
+          "label": "停运态"
+        }
+      ],
+      "right_images": [
+        {
+          "url": "/img/a0a4b2dc20c98944.png",
+          "label": "运营中 · 列车停靠"
+        },
+        {
+          "url": "/img/59cf4d5fb71225bc.png",
+          "label": "停运态"
+        }
+      ]
+    },
+    "PW058": {
+      "trial_id": "PW058",
+      "kind": "pairwise",
+      "task_id": "T6",
+      "task_title": "地铁站台（Three.js 3D）",
+      "left_images": [
+        {
+          "url": "/img/cd2aa783033abf3f.png",
+          "label": "运营中 · 列车停靠"
+        },
+        {
+          "url": "/img/7fb0ef0291d55363.png",
+          "label": "停运态"
+        }
+      ],
+      "right_images": [
+        {
+          "url": "/img/c990b0f255ca0f0a.png",
+          "label": "运营中 · 列车停靠"
+        },
+        {
+          "url": "/img/bb0e5ccf62c6c7c0.png",
+          "label": "停运态"
+        }
+      ]
+    },
+    "PW059": {
+      "trial_id": "PW059",
+      "kind": "pairwise",
+      "task_id": "T6",
+      "task_title": "地铁站台（Three.js 3D）",
+      "left_images": [
+        {
+          "url": "/img/20b9356c281434e3.png",
+          "label": "运营中 · 列车停靠"
+        },
+        {
+          "url": "/img/839e9a04f3d01d39.png",
+          "label": "停运态"
+        }
+      ],
+      "right_images": [
+        {
+          "url": "/img/cd2aa783033abf3f.png",
+          "label": "运营中 · 列车停靠"
+        },
+        {
+          "url": "/img/7fb0ef0291d55363.png",
+          "label": "停运态"
+        }
+      ]
+    },
+    "PW060": {
+      "trial_id": "PW060",
+      "kind": "pairwise",
+      "task_id": "T6",
+      "task_title": "地铁站台（Three.js 3D）",
+      "left_images": [
+        {
+          "url": "/img/a0a4b2dc20c98944.png",
+          "label": "运营中 · 列车停靠"
+        },
+        {
+          "url": "/img/59cf4d5fb71225bc.png",
+          "label": "停运态"
+        }
+      ],
+      "right_images": [
+        {
+          "url": "/img/c990b0f255ca0f0a.png",
+          "label": "运营中 · 列车停靠"
+        },
+        {
+          "url": "/img/bb0e5ccf62c6c7c0.png",
+          "label": "停运态"
+        }
+      ]
+    },
+    "PW061": {
+      "trial_id": "PW061",
+      "kind": "pairwise",
+      "task_id": "T6",
+      "task_title": "地铁站台（Three.js 3D）",
+      "left_images": [
+        {
+          "url": "/img/9ad9df2cc8953fa5.png",
+          "label": "运营中 · 列车停靠"
+        },
+        {
+          "url": "/img/e8bbfeb0a4fb0d4c.png",
+          "label": "停运态"
+        }
+      ],
+      "right_images": [
+        {
+          "url": "/img/0a09e3c6a30d88e8.png",
+          "label": "运营中 · 列车停靠"
+        },
+        {
+          "url": "/img/9212b86093698e26.png",
+          "label": "停运态"
+        }
+      ]
+    },
+    "PW062": {
+      "trial_id": "PW062",
+      "kind": "pairwise",
+      "task_id": "T6",
+      "task_title": "地铁站台（Three.js 3D）",
+      "left_images": [
+        {
+          "url": "/img/9ad9df2cc8953fa5.png",
+          "label": "运营中 · 列车停靠"
+        },
+        {
+          "url": "/img/e8bbfeb0a4fb0d4c.png",
+          "label": "停运态"
+        }
+      ],
+      "right_images": [
+        {
+          "url": "/img/42b44d0beb5f9f67.png",
+          "label": "运营中 · 列车停靠"
+        },
+        {
+          "url": "/img/41e247964e227a7d.png",
+          "label": "停运态"
+        }
+      ]
+    },
+    "PW063": {
+      "trial_id": "PW063",
+      "kind": "pairwise",
+      "task_id": "T6",
+      "task_title": "地铁站台（Three.js 3D）",
+      "left_images": [
+        {
+          "url": "/img/f2fc661cf3649dc6.png",
+          "label": "运营中 · 列车停靠"
+        },
+        {
+          "url": "/img/d0d30c549797c904.png",
+          "label": "停运态"
+        }
+      ],
+      "right_images": [
+        {
+          "url": "/img/9ad9df2cc8953fa5.png",
+          "label": "运营中 · 列车停靠"
+        },
+        {
+          "url": "/img/e8bbfeb0a4fb0d4c.png",
+          "label": "停运态"
+        }
+      ]
+    },
+    "PW064": {
+      "trial_id": "PW064",
+      "kind": "pairwise",
+      "task_id": "T6",
+      "task_title": "地铁站台（Three.js 3D）",
+      "left_images": [
+        {
+          "url": "/img/0a09e3c6a30d88e8.png",
+          "label": "运营中 · 列车停靠"
+        },
+        {
+          "url": "/img/9212b86093698e26.png",
+          "label": "停运态"
+        }
+      ],
+      "right_images": [
+        {
+          "url": "/img/42b44d0beb5f9f67.png",
+          "label": "运营中 · 列车停靠"
+        },
+        {
+          "url": "/img/41e247964e227a7d.png",
+          "label": "停运态"
+        }
+      ]
+    },
+    "PW065": {
+      "trial_id": "PW065",
+      "kind": "pairwise",
+      "task_id": "T6",
+      "task_title": "地铁站台（Three.js 3D）",
+      "left_images": [
+        {
+          "url": "/img/80a1233f633515ae.png",
+          "label": "运营中 · 列车停靠"
+        },
+        {
+          "url": "/img/6f0afd24e30a0bee.png",
+          "label": "停运态"
+        }
+      ],
+      "right_images": [
+        {
+          "url": "/img/dbc34d82833e255b.png",
+          "label": "运营中 · 列车停靠"
+        },
+        {
+          "url": "/img/15ede382b7cd78f2.png",
+          "label": "停运态"
+        }
+      ]
+    },
+    "PW066": {
+      "trial_id": "PW066",
+      "kind": "pairwise",
+      "task_id": "T6",
+      "task_title": "地铁站台（Three.js 3D）",
+      "left_images": [
+        {
+          "url": "/img/dbc34d82833e255b.png",
+          "label": "运营中 · 列车停靠"
+        },
+        {
+          "url": "/img/15ede382b7cd78f2.png",
+          "label": "停运态"
+        }
+      ],
+      "right_images": [
+        {
+          "url": "/img/33d2fc35f687bd41.png",
+          "label": "运营中 · 列车停靠"
+        },
+        {
+          "url": "/img/78bd712bbba046fb.png",
+          "label": "停运态"
+        }
+      ]
+    },
+    "PW067": {
+      "trial_id": "PW067",
+      "kind": "pairwise",
+      "task_id": "T6",
+      "task_title": "地铁站台（Three.js 3D）",
+      "left_images": [
+        {
+          "url": "/img/a61e5bef6c6e7b3a.png",
+          "label": "运营中 · 列车停靠"
+        },
+        {
+          "url": "/img/33bae60b3c903d65.png",
+          "label": "停运态"
+        }
+      ],
+      "right_images": [
+        {
+          "url": "/img/dbc34d82833e255b.png",
+          "label": "运营中 · 列车停靠"
+        },
+        {
+          "url": "/img/15ede382b7cd78f2.png",
+          "label": "停运态"
+        }
+      ]
+    },
+    "PW068": {
+      "trial_id": "PW068",
+      "kind": "pairwise",
+      "task_id": "T6",
+      "task_title": "地铁站台（Three.js 3D）",
+      "left_images": [
+        {
+          "url": "/img/80a1233f633515ae.png",
+          "label": "运营中 · 列车停靠"
+        },
+        {
+          "url": "/img/6f0afd24e30a0bee.png",
+          "label": "停运态"
+        }
+      ],
+      "right_images": [
+        {
+          "url": "/img/33d2fc35f687bd41.png",
+          "label": "运营中 · 列车停靠"
+        },
+        {
+          "url": "/img/78bd712bbba046fb.png",
+          "label": "停运态"
+        }
+      ]
+    },
+    "OO001": {
+      "trial_id": "OO001",
+      "kind": "odd_one_out",
+      "task_id": "T1",
+      "task_title": "专注计时器（网页 UI）",
+      "options": [
+        {
+          "slot": "A",
+          "images": [
+            {
+              "url": "/img/9fda81d904d32165.png",
+              "label": "初始状态"
+            },
+            {
+              "url": "/img/62693e9fb8d1a6e2.png",
+              "label": "运行中 + 3 条任务"
+            }
+          ]
+        },
+        {
+          "slot": "B",
+          "images": [
+            {
+              "url": "/img/a994c574d50d8826.png",
+              "label": "初始状态"
+            },
+            {
+              "url": "/img/213b67dd83e36534.png",
+              "label": "运行中 + 3 条任务"
+            }
+          ]
+        },
+        {
+          "slot": "C",
+          "images": [
+            {
+              "url": "/img/250507902c41cb0a.png",
+              "label": "初始状态"
+            },
+            {
+              "url": "/img/1cab440959ce3a20.png",
+              "label": "运行中 + 3 条任务"
+            }
+          ]
+        }
+      ]
+    },
+    "OO002": {
+      "trial_id": "OO002",
+      "kind": "odd_one_out",
+      "task_id": "T1",
+      "task_title": "专注计时器（网页 UI）",
+      "options": [
+        {
+          "slot": "A",
+          "images": [
+            {
+              "url": "/img/250507902c41cb0a.png",
+              "label": "初始状态"
+            },
+            {
+              "url": "/img/1cab440959ce3a20.png",
+              "label": "运行中 + 3 条任务"
+            }
+          ]
+        },
+        {
+          "slot": "B",
+          "images": [
+            {
+              "url": "/img/b246bf79a94a95e3.png",
+              "label": "初始状态"
+            },
+            {
+              "url": "/img/d10f08212ad1c71e.png",
+              "label": "运行中 + 3 条任务"
+            }
+          ]
+        },
+        {
+          "slot": "C",
+          "images": [
+            {
+              "url": "/img/2223cd3ace4116c5.png",
+              "label": "初始状态"
+            },
+            {
+              "url": "/img/16839232c0791e02.png",
+              "label": "运行中 + 3 条任务"
+            }
+          ]
+        }
+      ]
+    },
+    "OO003": {
+      "trial_id": "OO003",
+      "kind": "odd_one_out",
+      "task_id": "T1",
+      "task_title": "专注计时器（网页 UI）",
+      "options": [
+        {
+          "slot": "A",
+          "images": [
+            {
+              "url": "/img/9fda81d904d32165.png",
+              "label": "初始状态"
+            },
+            {
+              "url": "/img/62693e9fb8d1a6e2.png",
+              "label": "运行中 + 3 条任务"
+            }
+          ]
+        },
+        {
+          "slot": "B",
+          "images": [
+            {
+              "url": "/img/a994c574d50d8826.png",
+              "label": "初始状态"
+            },
+            {
+              "url": "/img/213b67dd83e36534.png",
+              "label": "运行中 + 3 条任务"
+            }
+          ]
+        },
+        {
+          "slot": "C",
+          "images": [
+            {
+              "url": "/img/b246bf79a94a95e3.png",
+              "label": "初始状态"
+            },
+            {
+              "url": "/img/d10f08212ad1c71e.png",
+              "label": "运行中 + 3 条任务"
+            }
+          ]
+        }
+      ]
+    },
+    "OO004": {
+      "trial_id": "OO004",
+      "kind": "odd_one_out",
+      "task_id": "T1",
+      "task_title": "专注计时器（网页 UI）",
+      "options": [
+        {
+          "slot": "A",
+          "images": [
+            {
+              "url": "/img/2223cd3ace4116c5.png",
+              "label": "初始状态"
+            },
+            {
+              "url": "/img/16839232c0791e02.png",
+              "label": "运行中 + 3 条任务"
+            }
+          ]
+        },
+        {
+          "slot": "B",
+          "images": [
+            {
+              "url": "/img/a994c574d50d8826.png",
+              "label": "初始状态"
+            },
+            {
+              "url": "/img/213b67dd83e36534.png",
+              "label": "运行中 + 3 条任务"
+            }
+          ]
+        },
+        {
+          "slot": "C",
+          "images": [
+            {
+              "url": "/img/9fda81d904d32165.png",
+              "label": "初始状态"
+            },
+            {
+              "url": "/img/62693e9fb8d1a6e2.png",
+              "label": "运行中 + 3 条任务"
+            }
+          ]
+        }
+      ]
+    },
+    "OO005": {
+      "trial_id": "OO005",
+      "kind": "odd_one_out",
+      "task_id": "T1",
+      "task_title": "专注计时器（网页 UI）",
+      "options": [
+        {
+          "slot": "A",
+          "images": [
+            {
+              "url": "/img/250507902c41cb0a.png",
+              "label": "初始状态"
+            },
+            {
+              "url": "/img/1cab440959ce3a20.png",
+              "label": "运行中 + 3 条任务"
+            }
+          ]
+        },
+        {
+          "slot": "B",
+          "images": [
+            {
+              "url": "/img/a994c574d50d8826.png",
+              "label": "初始状态"
+            },
+            {
+              "url": "/img/213b67dd83e36534.png",
+              "label": "运行中 + 3 条任务"
+            }
+          ]
+        },
+        {
+          "slot": "C",
+          "images": [
+            {
+              "url": "/img/2223cd3ace4116c5.png",
+              "label": "初始状态"
+            },
+            {
+              "url": "/img/16839232c0791e02.png",
+              "label": "运行中 + 3 条任务"
+            }
+          ]
+        }
+      ]
+    },
+    "OO006": {
+      "trial_id": "OO006",
+      "kind": "odd_one_out",
+      "task_id": "T1",
+      "task_title": "专注计时器（网页 UI）",
+      "options": [
+        {
+          "slot": "A",
+          "images": [
+            {
+              "url": "/img/a994c574d50d8826.png",
+              "label": "初始状态"
+            },
+            {
+              "url": "/img/213b67dd83e36534.png",
+              "label": "运行中 + 3 条任务"
+            }
+          ]
+        },
+        {
+          "slot": "B",
+          "images": [
+            {
+              "url": "/img/b246bf79a94a95e3.png",
+              "label": "初始状态"
+            },
+            {
+              "url": "/img/d10f08212ad1c71e.png",
+              "label": "运行中 + 3 条任务"
+            }
+          ]
+        },
+        {
+          "slot": "C",
+          "images": [
+            {
+              "url": "/img/2223cd3ace4116c5.png",
+              "label": "初始状态"
+            },
+            {
+              "url": "/img/16839232c0791e02.png",
+              "label": "运行中 + 3 条任务"
+            }
+          ]
+        }
+      ]
+    },
+    "OO007": {
+      "trial_id": "OO007",
+      "kind": "odd_one_out",
+      "task_id": "T1",
+      "task_title": "专注计时器（网页 UI）",
+      "options": [
+        {
+          "slot": "A",
+          "images": [
+            {
+              "url": "/img/250507902c41cb0a.png",
+              "label": "初始状态"
+            },
+            {
+              "url": "/img/1cab440959ce3a20.png",
+              "label": "运行中 + 3 条任务"
+            }
+          ]
+        },
+        {
+          "slot": "B",
+          "images": [
+            {
+              "url": "/img/9f973d6a33c84d91.png",
+              "label": "初始状态"
+            },
+            {
+              "url": "/img/f9d0ee0f4f3bce29.png",
+              "label": "运行中 + 3 条任务"
+            }
+          ]
+        },
+        {
+          "slot": "C",
+          "images": [
+            {
+              "url": "/img/9fda81d904d32165.png",
+              "label": "初始状态"
+            },
+            {
+              "url": "/img/62693e9fb8d1a6e2.png",
+              "label": "运行中 + 3 条任务"
+            }
+          ]
+        }
+      ]
+    },
+    "OO008": {
+      "trial_id": "OO008",
+      "kind": "odd_one_out",
+      "task_id": "T1",
+      "task_title": "专注计时器（网页 UI）",
+      "options": [
+        {
+          "slot": "A",
+          "images": [
+            {
+              "url": "/img/250507902c41cb0a.png",
+              "label": "初始状态"
+            },
+            {
+              "url": "/img/1cab440959ce3a20.png",
+              "label": "运行中 + 3 条任务"
+            }
+          ]
+        },
+        {
+          "slot": "B",
+          "images": [
+            {
+              "url": "/img/ccf805dd88d05beb.png",
+              "label": "初始状态"
+            },
+            {
+              "url": "/img/9088b9405e9a13e2.png",
+              "label": "运行中 + 3 条任务"
+            }
+          ]
+        },
+        {
+          "slot": "C",
+          "images": [
+            {
+              "url": "/img/b246bf79a94a95e3.png",
+              "label": "初始状态"
+            },
+            {
+              "url": "/img/d10f08212ad1c71e.png",
+              "label": "运行中 + 3 条任务"
+            }
+          ]
+        }
+      ]
+    },
+    "OO009": {
+      "trial_id": "OO009",
+      "kind": "odd_one_out",
+      "task_id": "T1",
+      "task_title": "专注计时器（网页 UI）",
+      "options": [
+        {
+          "slot": "A",
+          "images": [
+            {
+              "url": "/img/9fda81d904d32165.png",
+              "label": "初始状态"
+            },
+            {
+              "url": "/img/62693e9fb8d1a6e2.png",
+              "label": "运行中 + 3 条任务"
+            }
+          ]
+        },
+        {
+          "slot": "B",
+          "images": [
+            {
+              "url": "/img/b246bf79a94a95e3.png",
+              "label": "初始状态"
+            },
+            {
+              "url": "/img/d10f08212ad1c71e.png",
+              "label": "运行中 + 3 条任务"
+            }
+          ]
+        },
+        {
+          "slot": "C",
+          "images": [
+            {
+              "url": "/img/b39a29de7bbdca33.png",
+              "label": "初始状态"
+            },
+            {
+              "url": "/img/c5ed6bef11900c3b.png",
+              "label": "运行中 + 3 条任务"
+            }
+          ]
+        }
+      ]
+    },
+    "OO010": {
+      "trial_id": "OO010",
+      "kind": "odd_one_out",
+      "task_id": "T1",
+      "task_title": "专注计时器（网页 UI）",
+      "options": [
+        {
+          "slot": "A",
+          "images": [
+            {
+              "url": "/img/ccf805dd88d05beb.png",
+              "label": "初始状态"
+            },
+            {
+              "url": "/img/9088b9405e9a13e2.png",
+              "label": "运行中 + 3 条任务"
+            }
+          ]
+        },
+        {
+          "slot": "B",
+          "images": [
+            {
+              "url": "/img/9fda81d904d32165.png",
+              "label": "初始状态"
+            },
+            {
+              "url": "/img/62693e9fb8d1a6e2.png",
+              "label": "运行中 + 3 条任务"
+            }
+          ]
+        },
+        {
+          "slot": "C",
+          "images": [
+            {
+              "url": "/img/9f973d6a33c84d91.png",
+              "label": "初始状态"
+            },
+            {
+              "url": "/img/f9d0ee0f4f3bce29.png",
+              "label": "运行中 + 3 条任务"
+            }
+          ]
+        }
+      ]
+    },
+    "OO011": {
+      "trial_id": "OO011",
+      "kind": "odd_one_out",
+      "task_id": "T1",
+      "task_title": "专注计时器（网页 UI）",
+      "options": [
+        {
+          "slot": "A",
+          "images": [
+            {
+              "url": "/img/ccf805dd88d05beb.png",
+              "label": "初始状态"
+            },
+            {
+              "url": "/img/9088b9405e9a13e2.png",
+              "label": "运行中 + 3 条任务"
+            }
+          ]
+        },
+        {
+          "slot": "B",
+          "images": [
+            {
+              "url": "/img/250507902c41cb0a.png",
+              "label": "初始状态"
+            },
+            {
+              "url": "/img/1cab440959ce3a20.png",
+              "label": "运行中 + 3 条任务"
+            }
+          ]
+        },
+        {
+          "slot": "C",
+          "images": [
+            {
+              "url": "/img/b39a29de7bbdca33.png",
+              "label": "初始状态"
+            },
+            {
+              "url": "/img/c5ed6bef11900c3b.png",
+              "label": "运行中 + 3 条任务"
+            }
+          ]
+        }
+      ]
+    },
+    "OO012": {
+      "trial_id": "OO012",
+      "kind": "odd_one_out",
+      "task_id": "T1",
+      "task_title": "专注计时器（网页 UI）",
+      "options": [
+        {
+          "slot": "A",
+          "images": [
+            {
+              "url": "/img/9f973d6a33c84d91.png",
+              "label": "初始状态"
+            },
+            {
+              "url": "/img/f9d0ee0f4f3bce29.png",
+              "label": "运行中 + 3 条任务"
+            }
+          ]
+        },
+        {
+          "slot": "B",
+          "images": [
+            {
+              "url": "/img/b246bf79a94a95e3.png",
+              "label": "初始状态"
+            },
+            {
+              "url": "/img/d10f08212ad1c71e.png",
+              "label": "运行中 + 3 条任务"
+            }
+          ]
+        },
+        {
+          "slot": "C",
+          "images": [
+            {
+              "url": "/img/b39a29de7bbdca33.png",
+              "label": "初始状态"
+            },
+            {
+              "url": "/img/c5ed6bef11900c3b.png",
+              "label": "运行中 + 3 条任务"
+            }
+          ]
+        }
+      ]
+    },
+    "OO013": {
+      "trial_id": "OO013",
+      "kind": "odd_one_out",
+      "task_id": "T2",
+      "task_title": "家庭记账看板（网页 UI）",
+      "options": [
+        {
+          "slot": "A",
+          "images": [
+            {
+              "url": "/img/d9f556274a09f10c.png",
+              "label": "初始状态"
+            },
+            {
+              "url": "/img/6cb93fd05cf063d0.png",
+              "label": "超支提示态"
+            }
+          ]
+        },
+        {
+          "slot": "B",
+          "images": [
+            {
+              "url": "/img/f20318e6dcac598d.png",
+              "label": "初始状态"
+            },
+            {
+              "url": "/img/fa71ce76940da161.png",
+              "label": "超支提示态"
+            }
+          ]
+        },
+        {
+          "slot": "C",
+          "images": [
+            {
+              "url": "/img/d5c61eb0659e979b.png",
+              "label": "初始状态"
+            },
+            {
+              "url": "/img/8256da9f670ad3af.png",
+              "label": "超支提示态"
+            }
+          ]
+        }
+      ]
+    },
+    "OO014": {
+      "trial_id": "OO014",
+      "kind": "odd_one_out",
+      "task_id": "T2",
+      "task_title": "家庭记账看板（网页 UI）",
+      "options": [
+        {
+          "slot": "A",
+          "images": [
+            {
+              "url": "/img/f20318e6dcac598d.png",
+              "label": "初始状态"
+            },
+            {
+              "url": "/img/fa71ce76940da161.png",
+              "label": "超支提示态"
+            }
+          ]
+        },
+        {
+          "slot": "B",
+          "images": [
+            {
+              "url": "/img/53fadf132ccacd56.png",
+              "label": "初始状态"
+            },
+            {
+              "url": "/img/4ee8e73289e122cf.png",
+              "label": "超支提示态"
+            }
+          ]
+        },
+        {
+          "slot": "C",
+          "images": [
+            {
+              "url": "/img/4b15ad4c1f5cda25.png",
+              "label": "初始状态"
+            },
+            {
+              "url": "/img/1dd889ad29a1eb2f.png",
+              "label": "超支提示态"
+            }
+          ]
+        }
+      ]
+    },
+    "OO015": {
+      "trial_id": "OO015",
+      "kind": "odd_one_out",
+      "task_id": "T2",
+      "task_title": "家庭记账看板（网页 UI）",
+      "options": [
+        {
+          "slot": "A",
+          "images": [
+            {
+              "url": "/img/d9f556274a09f10c.png",
+              "label": "初始状态"
+            },
+            {
+              "url": "/img/6cb93fd05cf063d0.png",
+              "label": "超支提示态"
+            }
+          ]
+        },
+        {
+          "slot": "B",
+          "images": [
+            {
+              "url": "/img/a8a6eda9b66b96bd.png",
+              "label": "初始状态"
+            },
+            {
+              "url": "/img/5b000eee88144601.png",
+              "label": "超支提示态"
+            }
+          ]
+        },
+        {
+          "slot": "C",
+          "images": [
+            {
+              "url": "/img/53fadf132ccacd56.png",
+              "label": "初始状态"
+            },
+            {
+              "url": "/img/4ee8e73289e122cf.png",
+              "label": "超支提示态"
+            }
+          ]
+        }
+      ]
+    },
+    "OO016": {
+      "trial_id": "OO016",
+      "kind": "odd_one_out",
+      "task_id": "T2",
+      "task_title": "家庭记账看板（网页 UI）",
+      "options": [
+        {
+          "slot": "A",
+          "images": [
+            {
+              "url": "/img/d5c61eb0659e979b.png",
+              "label": "初始状态"
+            },
+            {
+              "url": "/img/8256da9f670ad3af.png",
+              "label": "超支提示态"
+            }
+          ]
+        },
+        {
+          "slot": "B",
+          "images": [
+            {
+              "url": "/img/4b15ad4c1f5cda25.png",
+              "label": "初始状态"
+            },
+            {
+              "url": "/img/1dd889ad29a1eb2f.png",
+              "label": "超支提示态"
+            }
+          ]
+        },
+        {
+          "slot": "C",
+          "images": [
+            {
+              "url": "/img/d9f556274a09f10c.png",
+              "label": "初始状态"
+            },
+            {
+              "url": "/img/6cb93fd05cf063d0.png",
+              "label": "超支提示态"
+            }
+          ]
+        }
+      ]
+    },
+    "OO017": {
+      "trial_id": "OO017",
+      "kind": "odd_one_out",
+      "task_id": "T2",
+      "task_title": "家庭记账看板（网页 UI）",
+      "options": [
+        {
+          "slot": "A",
+          "images": [
+            {
+              "url": "/img/f20318e6dcac598d.png",
+              "label": "初始状态"
+            },
+            {
+              "url": "/img/fa71ce76940da161.png",
+              "label": "超支提示态"
+            }
+          ]
+        },
+        {
+          "slot": "B",
+          "images": [
+            {
+              "url": "/img/4b15ad4c1f5cda25.png",
+              "label": "初始状态"
+            },
+            {
+              "url": "/img/1dd889ad29a1eb2f.png",
+              "label": "超支提示态"
+            }
+          ]
+        },
+        {
+          "slot": "C",
+          "images": [
+            {
+              "url": "/img/a8a6eda9b66b96bd.png",
+              "label": "初始状态"
+            },
+            {
+              "url": "/img/5b000eee88144601.png",
+              "label": "超支提示态"
+            }
+          ]
+        }
+      ]
+    },
+    "OO018": {
+      "trial_id": "OO018",
+      "kind": "odd_one_out",
+      "task_id": "T2",
+      "task_title": "家庭记账看板（网页 UI）",
+      "options": [
+        {
+          "slot": "A",
+          "images": [
+            {
+              "url": "/img/d5c61eb0659e979b.png",
+              "label": "初始状态"
+            },
+            {
+              "url": "/img/8256da9f670ad3af.png",
+              "label": "超支提示态"
+            }
+          ]
+        },
+        {
+          "slot": "B",
+          "images": [
+            {
+              "url": "/img/53fadf132ccacd56.png",
+              "label": "初始状态"
+            },
+            {
+              "url": "/img/4ee8e73289e122cf.png",
+              "label": "超支提示态"
+            }
+          ]
+        },
+        {
+          "slot": "C",
+          "images": [
+            {
+              "url": "/img/a8a6eda9b66b96bd.png",
+              "label": "初始状态"
+            },
+            {
+              "url": "/img/5b000eee88144601.png",
+              "label": "超支提示态"
+            }
+          ]
+        }
+      ]
+    },
+    "OO019": {
+      "trial_id": "OO019",
+      "kind": "odd_one_out",
+      "task_id": "T2",
+      "task_title": "家庭记账看板（网页 UI）",
+      "options": [
+        {
+          "slot": "A",
+          "images": [
+            {
+              "url": "/img/d9f556274a09f10c.png",
+              "label": "初始状态"
+            },
+            {
+              "url": "/img/6cb93fd05cf063d0.png",
+              "label": "超支提示态"
+            }
+          ]
+        },
+        {
+          "slot": "B",
+          "images": [
+            {
+              "url": "/img/b71bbf8f21ea2f37.png",
+              "label": "初始状态"
+            },
+            {
+              "url": "/img/abc39bb2bd77d5f9.png",
+              "label": "超支提示态"
+            }
+          ]
+        },
+        {
+          "slot": "C",
+          "images": [
+            {
+              "url": "/img/f20318e6dcac598d.png",
+              "label": "初始状态"
+            },
+            {
+              "url": "/img/fa71ce76940da161.png",
+              "label": "超支提示态"
+            }
+          ]
+        }
+      ]
+    },
+    "OO020": {
+      "trial_id": "OO020",
+      "kind": "odd_one_out",
+      "task_id": "T2",
+      "task_title": "家庭记账看板（网页 UI）",
+      "options": [
+        {
+          "slot": "A",
+          "images": [
+            {
+              "url": "/img/53fadf132ccacd56.png",
+              "label": "初始状态"
+            },
+            {
+              "url": "/img/4ee8e73289e122cf.png",
+              "label": "超支提示态"
+            }
+          ]
+        },
+        {
+          "slot": "B",
+          "images": [
+            {
+              "url": "/img/b0bbf662ed711524.png",
+              "label": "初始状态"
+            },
+            {
+              "url": "/img/17e32fc08f569246.png",
+              "label": "超支提示态"
+            }
+          ]
+        },
+        {
+          "slot": "C",
+          "images": [
+            {
+              "url": "/img/f20318e6dcac598d.png",
+              "label": "初始状态"
+            },
+            {
+              "url": "/img/fa71ce76940da161.png",
+              "label": "超支提示态"
+            }
+          ]
+        }
+      ]
+    },
+    "OO021": {
+      "trial_id": "OO021",
+      "kind": "odd_one_out",
+      "task_id": "T2",
+      "task_title": "家庭记账看板（网页 UI）",
+      "options": [
+        {
+          "slot": "A",
+          "images": [
+            {
+              "url": "/img/53fadf132ccacd56.png",
+              "label": "初始状态"
+            },
+            {
+              "url": "/img/4ee8e73289e122cf.png",
+              "label": "超支提示态"
+            }
+          ]
+        },
+        {
+          "slot": "B",
+          "images": [
+            {
+              "url": "/img/1d3510b0b3d31c3f.png",
+              "label": "初始状态"
+            },
+            {
+              "url": "/img/522ac6bea65d7e5c.png",
+              "label": "超支提示态"
+            }
+          ]
+        },
+        {
+          "slot": "C",
+          "images": [
+            {
+              "url": "/img/d9f556274a09f10c.png",
+              "label": "初始状态"
+            },
+            {
+              "url": "/img/6cb93fd05cf063d0.png",
+              "label": "超支提示态"
+            }
+          ]
+        }
+      ]
+    },
+    "OO022": {
+      "trial_id": "OO022",
+      "kind": "odd_one_out",
+      "task_id": "T2",
+      "task_title": "家庭记账看板（网页 UI）",
+      "options": [
+        {
+          "slot": "A",
+          "images": [
+            {
+              "url": "/img/b0bbf662ed711524.png",
+              "label": "初始状态"
+            },
+            {
+              "url": "/img/17e32fc08f569246.png",
+              "label": "超支提示态"
+            }
+          ]
+        },
+        {
+          "slot": "B",
+          "images": [
+            {
+              "url": "/img/b71bbf8f21ea2f37.png",
+              "label": "初始状态"
+            },
+            {
+              "url": "/img/abc39bb2bd77d5f9.png",
+              "label": "超支提示态"
+            }
+          ]
+        },
+        {
+          "slot": "C",
+          "images": [
+            {
+              "url": "/img/d9f556274a09f10c.png",
+              "label": "初始状态"
+            },
+            {
+              "url": "/img/6cb93fd05cf063d0.png",
+              "label": "超支提示态"
+            }
+          ]
+        }
+      ]
+    },
+    "OO023": {
+      "trial_id": "OO023",
+      "kind": "odd_one_out",
+      "task_id": "T2",
+      "task_title": "家庭记账看板（网页 UI）",
+      "options": [
+        {
+          "slot": "A",
+          "images": [
+            {
+              "url": "/img/1d3510b0b3d31c3f.png",
+              "label": "初始状态"
+            },
+            {
+              "url": "/img/522ac6bea65d7e5c.png",
+              "label": "超支提示态"
+            }
+          ]
+        },
+        {
+          "slot": "B",
+          "images": [
+            {
+              "url": "/img/b0bbf662ed711524.png",
+              "label": "初始状态"
+            },
+            {
+              "url": "/img/17e32fc08f569246.png",
+              "label": "超支提示态"
+            }
+          ]
+        },
+        {
+          "slot": "C",
+          "images": [
+            {
+              "url": "/img/f20318e6dcac598d.png",
+              "label": "初始状态"
+            },
+            {
+              "url": "/img/fa71ce76940da161.png",
+              "label": "超支提示态"
+            }
+          ]
+        }
+      ]
+    },
+    "OO024": {
+      "trial_id": "OO024",
+      "kind": "odd_one_out",
+      "task_id": "T2",
+      "task_title": "家庭记账看板（网页 UI）",
+      "options": [
+        {
+          "slot": "A",
+          "images": [
+            {
+              "url": "/img/1d3510b0b3d31c3f.png",
+              "label": "初始状态"
+            },
+            {
+              "url": "/img/522ac6bea65d7e5c.png",
+              "label": "超支提示态"
+            }
+          ]
+        },
+        {
+          "slot": "B",
+          "images": [
+            {
+              "url": "/img/b71bbf8f21ea2f37.png",
+              "label": "初始状态"
+            },
+            {
+              "url": "/img/abc39bb2bd77d5f9.png",
+              "label": "超支提示态"
+            }
+          ]
+        },
+        {
+          "slot": "C",
+          "images": [
+            {
+              "url": "/img/53fadf132ccacd56.png",
+              "label": "初始状态"
+            },
+            {
+              "url": "/img/4ee8e73289e122cf.png",
+              "label": "超支提示态"
+            }
+          ]
+        }
+      ]
+    },
+    "OO025": {
+      "trial_id": "OO025",
+      "kind": "odd_one_out",
+      "task_id": "T3",
+      "task_title": "鱼缸（2D Canvas）",
+      "options": [
+        {
+          "slot": "A",
+          "images": [
+            {
+              "url": "/img/8b32418f0015df49.png",
+              "label": "开灯态"
+            },
+            {
+              "url": "/img/ad35abfdd43a3391.png",
+              "label": "投喂 2 秒后"
+            },
+            {
+              "url": "/img/80c3eed5dfee222d.png",
+              "label": "关灯态"
+            }
+          ]
+        },
+        {
+          "slot": "B",
+          "images": [
+            {
+              "url": "/img/76ad20349dfddc29.png",
+              "label": "开灯态"
+            },
+            {
+              "url": "/img/6245cab9cddc5e5b.png",
+              "label": "投喂 2 秒后"
+            },
+            {
+              "url": "/img/a20b5cf8636e5302.png",
+              "label": "关灯态"
+            }
+          ]
+        },
+        {
+          "slot": "C",
+          "images": [
+            {
+              "url": "/img/13da90f610d155f4.png",
+              "label": "开灯态"
+            },
+            {
+              "url": "/img/f4b551da7c817367.png",
+              "label": "投喂 2 秒后"
+            },
+            {
+              "url": "/img/5f5fb174b0beef4a.png",
+              "label": "关灯态"
+            }
+          ]
+        }
+      ]
+    },
+    "OO026": {
+      "trial_id": "OO026",
+      "kind": "odd_one_out",
+      "task_id": "T3",
+      "task_title": "鱼缸（2D Canvas）",
+      "options": [
+        {
+          "slot": "A",
+          "images": [
+            {
+              "url": "/img/3afa5852bdf55529.png",
+              "label": "开灯态"
+            },
+            {
+              "url": "/img/b89ef06ec113281d.png",
+              "label": "投喂 2 秒后"
+            },
+            {
+              "url": "/img/95a257b868c9771e.png",
+              "label": "关灯态"
+            }
+          ]
+        },
+        {
+          "slot": "B",
+          "images": [
+            {
+              "url": "/img/8b32418f0015df49.png",
+              "label": "开灯态"
+            },
+            {
+              "url": "/img/ad35abfdd43a3391.png",
+              "label": "投喂 2 秒后"
+            },
+            {
+              "url": "/img/80c3eed5dfee222d.png",
+              "label": "关灯态"
+            }
+          ]
+        },
+        {
+          "slot": "C",
+          "images": [
+            {
+              "url": "/img/6b49eb024cf66c1c.png",
+              "label": "开灯态"
+            },
+            {
+              "url": "/img/7674837a21fb7e39.png",
+              "label": "投喂 2 秒后"
+            },
+            {
+              "url": "/img/06dea7ff111d012b.png",
+              "label": "关灯态"
+            }
+          ]
+        }
+      ]
+    },
+    "OO027": {
+      "trial_id": "OO027",
+      "kind": "odd_one_out",
+      "task_id": "T3",
+      "task_title": "鱼缸（2D Canvas）",
+      "options": [
+        {
+          "slot": "A",
+          "images": [
+            {
+              "url": "/img/6b49eb024cf66c1c.png",
+              "label": "开灯态"
+            },
+            {
+              "url": "/img/7674837a21fb7e39.png",
+              "label": "投喂 2 秒后"
+            },
+            {
+              "url": "/img/06dea7ff111d012b.png",
+              "label": "关灯态"
+            }
+          ]
+        },
+        {
+          "slot": "B",
+          "images": [
+            {
+              "url": "/img/f68bd86bc3d4bbd1.png",
+              "label": "开灯态"
+            },
+            {
+              "url": "/img/53f9907b83fc3749.png",
+              "label": "投喂 2 秒后"
+            },
+            {
+              "url": "/img/ba6c02338c42322d.png",
+              "label": "关灯态"
+            }
+          ]
+        },
+        {
+          "slot": "C",
+          "images": [
+            {
+              "url": "/img/13da90f610d155f4.png",
+              "label": "开灯态"
+            },
+            {
+              "url": "/img/f4b551da7c817367.png",
+              "label": "投喂 2 秒后"
+            },
+            {
+              "url": "/img/5f5fb174b0beef4a.png",
+              "label": "关灯态"
+            }
+          ]
+        }
+      ]
+    },
+    "OO028": {
+      "trial_id": "OO028",
+      "kind": "odd_one_out",
+      "task_id": "T3",
+      "task_title": "鱼缸（2D Canvas）",
+      "options": [
+        {
+          "slot": "A",
+          "images": [
+            {
+              "url": "/img/13da90f610d155f4.png",
+              "label": "开灯态"
+            },
+            {
+              "url": "/img/f4b551da7c817367.png",
+              "label": "投喂 2 秒后"
+            },
+            {
+              "url": "/img/5f5fb174b0beef4a.png",
+              "label": "关灯态"
+            }
+          ]
+        },
+        {
+          "slot": "B",
+          "images": [
+            {
+              "url": "/img/3afa5852bdf55529.png",
+              "label": "开灯态"
+            },
+            {
+              "url": "/img/b89ef06ec113281d.png",
+              "label": "投喂 2 秒后"
+            },
+            {
+              "url": "/img/95a257b868c9771e.png",
+              "label": "关灯态"
+            }
+          ]
+        },
+        {
+          "slot": "C",
+          "images": [
+            {
+              "url": "/img/76ad20349dfddc29.png",
+              "label": "开灯态"
+            },
+            {
+              "url": "/img/6245cab9cddc5e5b.png",
+              "label": "投喂 2 秒后"
+            },
+            {
+              "url": "/img/a20b5cf8636e5302.png",
+              "label": "关灯态"
+            }
+          ]
+        }
+      ]
+    },
+    "OO029": {
+      "trial_id": "OO029",
+      "kind": "odd_one_out",
+      "task_id": "T3",
+      "task_title": "鱼缸（2D Canvas）",
+      "options": [
+        {
+          "slot": "A",
+          "images": [
+            {
+              "url": "/img/3afa5852bdf55529.png",
+              "label": "开灯态"
+            },
+            {
+              "url": "/img/b89ef06ec113281d.png",
+              "label": "投喂 2 秒后"
+            },
+            {
+              "url": "/img/95a257b868c9771e.png",
+              "label": "关灯态"
+            }
+          ]
+        },
+        {
+          "slot": "B",
+          "images": [
+            {
+              "url": "/img/8b32418f0015df49.png",
+              "label": "开灯态"
+            },
+            {
+              "url": "/img/ad35abfdd43a3391.png",
+              "label": "投喂 2 秒后"
+            },
+            {
+              "url": "/img/80c3eed5dfee222d.png",
+              "label": "关灯态"
+            }
+          ]
+        },
+        {
+          "slot": "C",
+          "images": [
+            {
+              "url": "/img/f68bd86bc3d4bbd1.png",
+              "label": "开灯态"
+            },
+            {
+              "url": "/img/53f9907b83fc3749.png",
+              "label": "投喂 2 秒后"
+            },
+            {
+              "url": "/img/ba6c02338c42322d.png",
+              "label": "关灯态"
+            }
+          ]
+        }
+      ]
+    },
+    "OO030": {
+      "trial_id": "OO030",
+      "kind": "odd_one_out",
+      "task_id": "T3",
+      "task_title": "鱼缸（2D Canvas）",
+      "options": [
+        {
+          "slot": "A",
+          "images": [
+            {
+              "url": "/img/76ad20349dfddc29.png",
+              "label": "开灯态"
+            },
+            {
+              "url": "/img/6245cab9cddc5e5b.png",
+              "label": "投喂 2 秒后"
+            },
+            {
+              "url": "/img/a20b5cf8636e5302.png",
+              "label": "关灯态"
+            }
+          ]
+        },
+        {
+          "slot": "B",
+          "images": [
+            {
+              "url": "/img/6b49eb024cf66c1c.png",
+              "label": "开灯态"
+            },
+            {
+              "url": "/img/7674837a21fb7e39.png",
+              "label": "投喂 2 秒后"
+            },
+            {
+              "url": "/img/06dea7ff111d012b.png",
+              "label": "关灯态"
+            }
+          ]
+        },
+        {
+          "slot": "C",
+          "images": [
+            {
+              "url": "/img/f68bd86bc3d4bbd1.png",
+              "label": "开灯态"
+            },
+            {
+              "url": "/img/53f9907b83fc3749.png",
+              "label": "投喂 2 秒后"
+            },
+            {
+              "url": "/img/ba6c02338c42322d.png",
+              "label": "关灯态"
+            }
+          ]
+        }
+      ]
+    },
+    "OO031": {
+      "trial_id": "OO031",
+      "kind": "odd_one_out",
+      "task_id": "T3",
+      "task_title": "鱼缸（2D Canvas）",
+      "options": [
+        {
+          "slot": "A",
+          "images": [
+            {
+              "url": "/img/87d2d5bc0da0ef13.png",
+              "label": "开灯态"
+            },
+            {
+              "url": "/img/e603d5ce48582fdf.png",
+              "label": "投喂 2 秒后"
+            },
+            {
+              "url": "/img/89792de8501a4d42.png",
+              "label": "关灯态"
+            }
+          ]
+        },
+        {
+          "slot": "B",
+          "images": [
+            {
+              "url": "/img/8b32418f0015df49.png",
+              "label": "开灯态"
+            },
+            {
+              "url": "/img/ad35abfdd43a3391.png",
+              "label": "投喂 2 秒后"
+            },
+            {
+              "url": "/img/80c3eed5dfee222d.png",
+              "label": "关灯态"
+            }
+          ]
+        },
+        {
+          "slot": "C",
+          "images": [
+            {
+              "url": "/img/13da90f610d155f4.png",
+              "label": "开灯态"
+            },
+            {
+              "url": "/img/f4b551da7c817367.png",
+              "label": "投喂 2 秒后"
+            },
+            {
+              "url": "/img/5f5fb174b0beef4a.png",
+              "label": "关灯态"
+            }
+          ]
+        }
+      ]
+    },
+    "OO032": {
+      "trial_id": "OO032",
+      "kind": "odd_one_out",
+      "task_id": "T3",
+      "task_title": "鱼缸（2D Canvas）",
+      "options": [
+        {
+          "slot": "A",
+          "images": [
+            {
+              "url": "/img/6b49eb024cf66c1c.png",
+              "label": "开灯态"
+            },
+            {
+              "url": "/img/7674837a21fb7e39.png",
+              "label": "投喂 2 秒后"
+            },
+            {
+              "url": "/img/06dea7ff111d012b.png",
+              "label": "关灯态"
+            }
+          ]
+        },
+        {
+          "slot": "B",
+          "images": [
+            {
+              "url": "/img/8b32418f0015df49.png",
+              "label": "开灯态"
+            },
+            {
+              "url": "/img/ad35abfdd43a3391.png",
+              "label": "投喂 2 秒后"
+            },
+            {
+              "url": "/img/80c3eed5dfee222d.png",
+              "label": "关灯态"
+            }
+          ]
+        },
+        {
+          "slot": "C",
+          "images": [
+            {
+              "url": "/img/91901449a543ebce.png",
+              "label": "开灯态"
+            },
+            {
+              "url": "/img/63251527269c8bc9.png",
+              "label": "投喂 2 秒后"
+            },
+            {
+              "url": "/img/7ed71db83fa9cb8c.png",
+              "label": "关灯态"
+            }
+          ]
+        }
+      ]
+    },
+    "OO033": {
+      "trial_id": "OO033",
+      "kind": "odd_one_out",
+      "task_id": "T3",
+      "task_title": "鱼缸（2D Canvas）",
+      "options": [
+        {
+          "slot": "A",
+          "images": [
+            {
+              "url": "/img/13da90f610d155f4.png",
+              "label": "开灯态"
+            },
+            {
+              "url": "/img/f4b551da7c817367.png",
+              "label": "投喂 2 秒后"
+            },
+            {
+              "url": "/img/5f5fb174b0beef4a.png",
+              "label": "关灯态"
+            }
+          ]
+        },
+        {
+          "slot": "B",
+          "images": [
+            {
+              "url": "/img/6b49eb024cf66c1c.png",
+              "label": "开灯态"
+            },
+            {
+              "url": "/img/7674837a21fb7e39.png",
+              "label": "投喂 2 秒后"
+            },
+            {
+              "url": "/img/06dea7ff111d012b.png",
+              "label": "关灯态"
+            }
+          ]
+        },
+        {
+          "slot": "C",
+          "images": [
+            {
+              "url": "/img/3e45e08e6fa4133e.png",
+              "label": "开灯态"
+            },
+            {
+              "url": "/img/bbe769d398bd9b96.png",
+              "label": "投喂 2 秒后"
+            },
+            {
+              "url": "/img/33f91cf071d62f16.png",
+              "label": "关灯态"
+            }
+          ]
+        }
+      ]
+    },
+    "OO034": {
+      "trial_id": "OO034",
+      "kind": "odd_one_out",
+      "task_id": "T3",
+      "task_title": "鱼缸（2D Canvas）",
+      "options": [
+        {
+          "slot": "A",
+          "images": [
+            {
+              "url": "/img/91901449a543ebce.png",
+              "label": "开灯态"
+            },
+            {
+              "url": "/img/63251527269c8bc9.png",
+              "label": "投喂 2 秒后"
+            },
+            {
+              "url": "/img/7ed71db83fa9cb8c.png",
+              "label": "关灯态"
+            }
+          ]
+        },
+        {
+          "slot": "B",
+          "images": [
+            {
+              "url": "/img/87d2d5bc0da0ef13.png",
+              "label": "开灯态"
+            },
+            {
+              "url": "/img/e603d5ce48582fdf.png",
+              "label": "投喂 2 秒后"
+            },
+            {
+              "url": "/img/89792de8501a4d42.png",
+              "label": "关灯态"
+            }
+          ]
+        },
+        {
+          "slot": "C",
+          "images": [
+            {
+              "url": "/img/13da90f610d155f4.png",
+              "label": "开灯态"
+            },
+            {
+              "url": "/img/f4b551da7c817367.png",
+              "label": "投喂 2 秒后"
+            },
+            {
+              "url": "/img/5f5fb174b0beef4a.png",
+              "label": "关灯态"
+            }
+          ]
+        }
+      ]
+    },
+    "OO035": {
+      "trial_id": "OO035",
+      "kind": "odd_one_out",
+      "task_id": "T3",
+      "task_title": "鱼缸（2D Canvas）",
+      "options": [
+        {
+          "slot": "A",
+          "images": [
+            {
+              "url": "/img/8b32418f0015df49.png",
+              "label": "开灯态"
+            },
+            {
+              "url": "/img/ad35abfdd43a3391.png",
+              "label": "投喂 2 秒后"
+            },
+            {
+              "url": "/img/80c3eed5dfee222d.png",
+              "label": "关灯态"
+            }
+          ]
+        },
+        {
+          "slot": "B",
+          "images": [
+            {
+              "url": "/img/91901449a543ebce.png",
+              "label": "开灯态"
+            },
+            {
+              "url": "/img/63251527269c8bc9.png",
+              "label": "投喂 2 秒后"
+            },
+            {
+              "url": "/img/7ed71db83fa9cb8c.png",
+              "label": "关灯态"
+            }
+          ]
+        },
+        {
+          "slot": "C",
+          "images": [
+            {
+              "url": "/img/3e45e08e6fa4133e.png",
+              "label": "开灯态"
+            },
+            {
+              "url": "/img/bbe769d398bd9b96.png",
+              "label": "投喂 2 秒后"
+            },
+            {
+              "url": "/img/33f91cf071d62f16.png",
+              "label": "关灯态"
+            }
+          ]
+        }
+      ]
+    },
+    "OO036": {
+      "trial_id": "OO036",
+      "kind": "odd_one_out",
+      "task_id": "T3",
+      "task_title": "鱼缸（2D Canvas）",
+      "options": [
+        {
+          "slot": "A",
+          "images": [
+            {
+              "url": "/img/3e45e08e6fa4133e.png",
+              "label": "开灯态"
+            },
+            {
+              "url": "/img/bbe769d398bd9b96.png",
+              "label": "投喂 2 秒后"
+            },
+            {
+              "url": "/img/33f91cf071d62f16.png",
+              "label": "关灯态"
+            }
+          ]
+        },
+        {
+          "slot": "B",
+          "images": [
+            {
+              "url": "/img/87d2d5bc0da0ef13.png",
+              "label": "开灯态"
+            },
+            {
+              "url": "/img/e603d5ce48582fdf.png",
+              "label": "投喂 2 秒后"
+            },
+            {
+              "url": "/img/89792de8501a4d42.png",
+              "label": "关灯态"
+            }
+          ]
+        },
+        {
+          "slot": "C",
+          "images": [
+            {
+              "url": "/img/6b49eb024cf66c1c.png",
+              "label": "开灯态"
+            },
+            {
+              "url": "/img/7674837a21fb7e39.png",
+              "label": "投喂 2 秒后"
+            },
+            {
+              "url": "/img/06dea7ff111d012b.png",
+              "label": "关灯态"
+            }
+          ]
+        }
+      ]
+    },
+    "OO037": {
+      "trial_id": "OO037",
+      "kind": "odd_one_out",
+      "task_id": "T4",
+      "task_title": "书房书架（SVG 插画）",
+      "options": [
+        {
+          "slot": "A",
+          "images": [
+            {
+              "url": "/img/06d70f8a3b9b384e.png",
+              "label": "状态一（初始）"
+            },
+            {
+              "url": "/img/43ed3de015a6796a.png",
+              "label": "状态二（切换昼夜与台灯）"
+            },
+            {
+              "url": "/img/e24805ddbb22f7ea.png",
+              "label": "状态三（抽出书本卡片）"
+            }
+          ]
+        },
+        {
+          "slot": "B",
+          "images": [
+            {
+              "url": "/img/0e4f03e1c14a9fcf.png",
+              "label": "状态一（初始）"
+            },
+            {
+              "url": "/img/b94e94e48f7f2578.png",
+              "label": "状态二（切换昼夜与台灯）"
+            },
+            {
+              "url": "/img/fb56fd1ea847e742.png",
+              "label": "状态三（抽出书本卡片）"
+            }
+          ]
+        },
+        {
+          "slot": "C",
+          "images": [
+            {
+              "url": "/img/ef190eb7e9b28f35.png",
+              "label": "状态一（初始）"
+            },
+            {
+              "url": "/img/5ab0fb494f5deadc.png",
+              "label": "状态二（切换昼夜与台灯）"
+            },
+            {
+              "url": "/img/74e6fcfab39c427d.png",
+              "label": "状态三（抽出书本卡片）"
+            }
+          ]
+        }
+      ]
+    },
+    "OO038": {
+      "trial_id": "OO038",
+      "kind": "odd_one_out",
+      "task_id": "T4",
+      "task_title": "书房书架（SVG 插画）",
+      "options": [
+        {
+          "slot": "A",
+          "images": [
+            {
+              "url": "/img/12b4714e6a728455.png",
+              "label": "状态一（初始）"
+            },
+            {
+              "url": "/img/37d7ebb189240b3a.png",
+              "label": "状态二（切换昼夜与台灯）"
+            },
+            {
+              "url": "/img/97df934a860ba7e7.png",
+              "label": "状态三（抽出书本卡片）"
+            }
+          ]
+        },
+        {
+          "slot": "B",
+          "images": [
+            {
+              "url": "/img/0e4f03e1c14a9fcf.png",
+              "label": "状态一（初始）"
+            },
+            {
+              "url": "/img/b94e94e48f7f2578.png",
+              "label": "状态二（切换昼夜与台灯）"
+            },
+            {
+              "url": "/img/fb56fd1ea847e742.png",
+              "label": "状态三（抽出书本卡片）"
+            }
+          ]
+        },
+        {
+          "slot": "C",
+          "images": [
+            {
+              "url": "/img/d6e103db84e7dad8.png",
+              "label": "状态一（初始）"
+            },
+            {
+              "url": "/img/0ab47dc451c6b1d4.png",
+              "label": "状态二（切换昼夜与台灯）"
+            },
+            {
+              "url": "/img/9bcb4648f24c3b07.png",
+              "label": "状态三（抽出书本卡片）"
+            }
+          ]
+        }
+      ]
+    },
+    "OO039": {
+      "trial_id": "OO039",
+      "kind": "odd_one_out",
+      "task_id": "T4",
+      "task_title": "书房书架（SVG 插画）",
+      "options": [
+        {
+          "slot": "A",
+          "images": [
+            {
+              "url": "/img/8ef26870e1031203.png",
+              "label": "状态一（初始）"
+            },
+            {
+              "url": "/img/a177ddcb92e05618.png",
+              "label": "状态二（切换昼夜与台灯）"
+            },
+            {
+              "url": "/img/c903149142d62046.png",
+              "label": "状态三（抽出书本卡片）"
+            }
+          ]
+        },
+        {
+          "slot": "B",
+          "images": [
+            {
+              "url": "/img/12b4714e6a728455.png",
+              "label": "状态一（初始）"
+            },
+            {
+              "url": "/img/37d7ebb189240b3a.png",
+              "label": "状态二（切换昼夜与台灯）"
+            },
+            {
+              "url": "/img/97df934a860ba7e7.png",
+              "label": "状态三（抽出书本卡片）"
+            }
+          ]
+        },
+        {
+          "slot": "C",
+          "images": [
+            {
+              "url": "/img/ef190eb7e9b28f35.png",
+              "label": "状态一（初始）"
+            },
+            {
+              "url": "/img/5ab0fb494f5deadc.png",
+              "label": "状态二（切换昼夜与台灯）"
+            },
+            {
+              "url": "/img/74e6fcfab39c427d.png",
+              "label": "状态三（抽出书本卡片）"
+            }
+          ]
+        }
+      ]
+    },
+    "OO040": {
+      "trial_id": "OO040",
+      "kind": "odd_one_out",
+      "task_id": "T4",
+      "task_title": "书房书架（SVG 插画）",
+      "options": [
+        {
+          "slot": "A",
+          "images": [
+            {
+              "url": "/img/06d70f8a3b9b384e.png",
+              "label": "状态一（初始）"
+            },
+            {
+              "url": "/img/43ed3de015a6796a.png",
+              "label": "状态二（切换昼夜与台灯）"
+            },
+            {
+              "url": "/img/e24805ddbb22f7ea.png",
+              "label": "状态三（抽出书本卡片）"
+            }
+          ]
+        },
+        {
+          "slot": "B",
+          "images": [
+            {
+              "url": "/img/d6e103db84e7dad8.png",
+              "label": "状态一（初始）"
+            },
+            {
+              "url": "/img/0ab47dc451c6b1d4.png",
+              "label": "状态二（切换昼夜与台灯）"
+            },
+            {
+              "url": "/img/9bcb4648f24c3b07.png",
+              "label": "状态三（抽出书本卡片）"
+            }
+          ]
+        },
+        {
+          "slot": "C",
+          "images": [
+            {
+              "url": "/img/ef190eb7e9b28f35.png",
+              "label": "状态一（初始）"
+            },
+            {
+              "url": "/img/5ab0fb494f5deadc.png",
+              "label": "状态二（切换昼夜与台灯）"
+            },
+            {
+              "url": "/img/74e6fcfab39c427d.png",
+              "label": "状态三（抽出书本卡片）"
+            }
+          ]
+        }
+      ]
+    },
+    "OO041": {
+      "trial_id": "OO041",
+      "kind": "odd_one_out",
+      "task_id": "T4",
+      "task_title": "书房书架（SVG 插画）",
+      "options": [
+        {
+          "slot": "A",
+          "images": [
+            {
+              "url": "/img/d6e103db84e7dad8.png",
+              "label": "状态一（初始）"
+            },
+            {
+              "url": "/img/0ab47dc451c6b1d4.png",
+              "label": "状态二（切换昼夜与台灯）"
+            },
+            {
+              "url": "/img/9bcb4648f24c3b07.png",
+              "label": "状态三（抽出书本卡片）"
+            }
+          ]
+        },
+        {
+          "slot": "B",
+          "images": [
+            {
+              "url": "/img/8ef26870e1031203.png",
+              "label": "状态一（初始）"
+            },
+            {
+              "url": "/img/a177ddcb92e05618.png",
+              "label": "状态二（切换昼夜与台灯）"
+            },
+            {
+              "url": "/img/c903149142d62046.png",
+              "label": "状态三（抽出书本卡片）"
+            }
+          ]
+        },
+        {
+          "slot": "C",
+          "images": [
+            {
+              "url": "/img/0e4f03e1c14a9fcf.png",
+              "label": "状态一（初始）"
+            },
+            {
+              "url": "/img/b94e94e48f7f2578.png",
+              "label": "状态二（切换昼夜与台灯）"
+            },
+            {
+              "url": "/img/fb56fd1ea847e742.png",
+              "label": "状态三（抽出书本卡片）"
+            }
+          ]
+        }
+      ]
+    },
+    "OO042": {
+      "trial_id": "OO042",
+      "kind": "odd_one_out",
+      "task_id": "T4",
+      "task_title": "书房书架（SVG 插画）",
+      "options": [
+        {
+          "slot": "A",
+          "images": [
+            {
+              "url": "/img/8ef26870e1031203.png",
+              "label": "状态一（初始）"
+            },
+            {
+              "url": "/img/a177ddcb92e05618.png",
+              "label": "状态二（切换昼夜与台灯）"
+            },
+            {
+              "url": "/img/c903149142d62046.png",
+              "label": "状态三（抽出书本卡片）"
+            }
+          ]
+        },
+        {
+          "slot": "B",
+          "images": [
+            {
+              "url": "/img/12b4714e6a728455.png",
+              "label": "状态一（初始）"
+            },
+            {
+              "url": "/img/37d7ebb189240b3a.png",
+              "label": "状态二（切换昼夜与台灯）"
+            },
+            {
+              "url": "/img/97df934a860ba7e7.png",
+              "label": "状态三（抽出书本卡片）"
+            }
+          ]
+        },
+        {
+          "slot": "C",
+          "images": [
+            {
+              "url": "/img/06d70f8a3b9b384e.png",
+              "label": "状态一（初始）"
+            },
+            {
+              "url": "/img/43ed3de015a6796a.png",
+              "label": "状态二（切换昼夜与台灯）"
+            },
+            {
+              "url": "/img/e24805ddbb22f7ea.png",
+              "label": "状态三（抽出书本卡片）"
+            }
+          ]
+        }
+      ]
+    },
+    "OO043": {
+      "trial_id": "OO043",
+      "kind": "odd_one_out",
+      "task_id": "T4",
+      "task_title": "书房书架（SVG 插画）",
+      "options": [
+        {
+          "slot": "A",
+          "images": [
+            {
+              "url": "/img/ef190eb7e9b28f35.png",
+              "label": "状态一（初始）"
+            },
+            {
+              "url": "/img/5ab0fb494f5deadc.png",
+              "label": "状态二（切换昼夜与台灯）"
+            },
+            {
+              "url": "/img/74e6fcfab39c427d.png",
+              "label": "状态三（抽出书本卡片）"
+            }
+          ]
+        },
+        {
+          "slot": "B",
+          "images": [
+            {
+              "url": "/img/0e4f03e1c14a9fcf.png",
+              "label": "状态一（初始）"
+            },
+            {
+              "url": "/img/b94e94e48f7f2578.png",
+              "label": "状态二（切换昼夜与台灯）"
+            },
+            {
+              "url": "/img/fb56fd1ea847e742.png",
+              "label": "状态三（抽出书本卡片）"
+            }
+          ]
+        },
+        {
+          "slot": "C",
+          "images": [
+            {
+              "url": "/img/8da86eda8a37b147.png",
+              "label": "状态一（初始）"
+            },
+            {
+              "url": "/img/f6b7bc90b85d2825.png",
+              "label": "状态二（切换昼夜与台灯）"
+            },
+            {
+              "url": "/img/0aef64a1fb5b3c84.png",
+              "label": "状态三（抽出书本卡片）"
+            }
+          ]
+        }
+      ]
+    },
+    "OO044": {
+      "trial_id": "OO044",
+      "kind": "odd_one_out",
+      "task_id": "T4",
+      "task_title": "书房书架（SVG 插画）",
+      "options": [
+        {
+          "slot": "A",
+          "images": [
+            {
+              "url": "/img/0e4f03e1c14a9fcf.png",
+              "label": "状态一（初始）"
+            },
+            {
+              "url": "/img/b94e94e48f7f2578.png",
+              "label": "状态二（切换昼夜与台灯）"
+            },
+            {
+              "url": "/img/fb56fd1ea847e742.png",
+              "label": "状态三（抽出书本卡片）"
+            }
+          ]
+        },
+        {
+          "slot": "B",
+          "images": [
+            {
+              "url": "/img/6369ebe96a338157.png",
+              "label": "状态一（初始）"
+            },
+            {
+              "url": "/img/02164d9835b90fab.png",
+              "label": "状态二（切换昼夜与台灯）"
+            },
+            {
+              "url": "/img/95f74d764b418cf9.png",
+              "label": "状态三（抽出书本卡片）"
+            }
+          ]
+        },
+        {
+          "slot": "C",
+          "images": [
+            {
+              "url": "/img/12b4714e6a728455.png",
+              "label": "状态一（初始）"
+            },
+            {
+              "url": "/img/37d7ebb189240b3a.png",
+              "label": "状态二（切换昼夜与台灯）"
+            },
+            {
+              "url": "/img/97df934a860ba7e7.png",
+              "label": "状态三（抽出书本卡片）"
+            }
+          ]
+        }
+      ]
+    },
+    "OO045": {
+      "trial_id": "OO045",
+      "kind": "odd_one_out",
+      "task_id": "T4",
+      "task_title": "书房书架（SVG 插画）",
+      "options": [
+        {
+          "slot": "A",
+          "images": [
+            {
+              "url": "/img/ef190eb7e9b28f35.png",
+              "label": "状态一（初始）"
+            },
+            {
+              "url": "/img/5ab0fb494f5deadc.png",
+              "label": "状态二（切换昼夜与台灯）"
+            },
+            {
+              "url": "/img/74e6fcfab39c427d.png",
+              "label": "状态三（抽出书本卡片）"
+            }
+          ]
+        },
+        {
+          "slot": "B",
+          "images": [
+            {
+              "url": "/img/12b4714e6a728455.png",
+              "label": "状态一（初始）"
+            },
+            {
+              "url": "/img/37d7ebb189240b3a.png",
+              "label": "状态二（切换昼夜与台灯）"
+            },
+            {
+              "url": "/img/97df934a860ba7e7.png",
+              "label": "状态三（抽出书本卡片）"
+            }
+          ]
+        },
+        {
+          "slot": "C",
+          "images": [
+            {
+              "url": "/img/c07e4a432dc53f0a.png",
+              "label": "状态一（初始）"
+            },
+            {
+              "url": "/img/84eacb2cf8e32f58.png",
+              "label": "状态二（切换昼夜与台灯）"
+            },
+            {
+              "url": "/img/29afe374d7623fa8.png",
+              "label": "状态三（抽出书本卡片）"
+            }
+          ]
+        }
+      ]
+    },
+    "OO046": {
+      "trial_id": "OO046",
+      "kind": "odd_one_out",
+      "task_id": "T4",
+      "task_title": "书房书架（SVG 插画）",
+      "options": [
+        {
+          "slot": "A",
+          "images": [
+            {
+              "url": "/img/ef190eb7e9b28f35.png",
+              "label": "状态一（初始）"
+            },
+            {
+              "url": "/img/5ab0fb494f5deadc.png",
+              "label": "状态二（切换昼夜与台灯）"
+            },
+            {
+              "url": "/img/74e6fcfab39c427d.png",
+              "label": "状态三（抽出书本卡片）"
+            }
+          ]
+        },
+        {
+          "slot": "B",
+          "images": [
+            {
+              "url": "/img/8da86eda8a37b147.png",
+              "label": "状态一（初始）"
+            },
+            {
+              "url": "/img/f6b7bc90b85d2825.png",
+              "label": "状态二（切换昼夜与台灯）"
+            },
+            {
+              "url": "/img/0aef64a1fb5b3c84.png",
+              "label": "状态三（抽出书本卡片）"
+            }
+          ]
+        },
+        {
+          "slot": "C",
+          "images": [
+            {
+              "url": "/img/6369ebe96a338157.png",
+              "label": "状态一（初始）"
+            },
+            {
+              "url": "/img/02164d9835b90fab.png",
+              "label": "状态二（切换昼夜与台灯）"
+            },
+            {
+              "url": "/img/95f74d764b418cf9.png",
+              "label": "状态三（抽出书本卡片）"
+            }
+          ]
+        }
+      ]
+    },
+    "OO047": {
+      "trial_id": "OO047",
+      "kind": "odd_one_out",
+      "task_id": "T4",
+      "task_title": "书房书架（SVG 插画）",
+      "options": [
+        {
+          "slot": "A",
+          "images": [
+            {
+              "url": "/img/0e4f03e1c14a9fcf.png",
+              "label": "状态一（初始）"
+            },
+            {
+              "url": "/img/b94e94e48f7f2578.png",
+              "label": "状态二（切换昼夜与台灯）"
+            },
+            {
+              "url": "/img/fb56fd1ea847e742.png",
+              "label": "状态三（抽出书本卡片）"
+            }
+          ]
+        },
+        {
+          "slot": "B",
+          "images": [
+            {
+              "url": "/img/c07e4a432dc53f0a.png",
+              "label": "状态一（初始）"
+            },
+            {
+              "url": "/img/84eacb2cf8e32f58.png",
+              "label": "状态二（切换昼夜与台灯）"
+            },
+            {
+              "url": "/img/29afe374d7623fa8.png",
+              "label": "状态三（抽出书本卡片）"
+            }
+          ]
+        },
+        {
+          "slot": "C",
+          "images": [
+            {
+              "url": "/img/6369ebe96a338157.png",
+              "label": "状态一（初始）"
+            },
+            {
+              "url": "/img/02164d9835b90fab.png",
+              "label": "状态二（切换昼夜与台灯）"
+            },
+            {
+              "url": "/img/95f74d764b418cf9.png",
+              "label": "状态三（抽出书本卡片）"
+            }
+          ]
+        }
+      ]
+    },
+    "OO048": {
+      "trial_id": "OO048",
+      "kind": "odd_one_out",
+      "task_id": "T4",
+      "task_title": "书房书架（SVG 插画）",
+      "options": [
+        {
+          "slot": "A",
+          "images": [
+            {
+              "url": "/img/8da86eda8a37b147.png",
+              "label": "状态一（初始）"
+            },
+            {
+              "url": "/img/f6b7bc90b85d2825.png",
+              "label": "状态二（切换昼夜与台灯）"
+            },
+            {
+              "url": "/img/0aef64a1fb5b3c84.png",
+              "label": "状态三（抽出书本卡片）"
+            }
+          ]
+        },
+        {
+          "slot": "B",
+          "images": [
+            {
+              "url": "/img/c07e4a432dc53f0a.png",
+              "label": "状态一（初始）"
+            },
+            {
+              "url": "/img/84eacb2cf8e32f58.png",
+              "label": "状态二（切换昼夜与台灯）"
+            },
+            {
+              "url": "/img/29afe374d7623fa8.png",
+              "label": "状态三（抽出书本卡片）"
+            }
+          ]
+        },
+        {
+          "slot": "C",
+          "images": [
+            {
+              "url": "/img/12b4714e6a728455.png",
+              "label": "状态一（初始）"
+            },
+            {
+              "url": "/img/37d7ebb189240b3a.png",
+              "label": "状态二（切换昼夜与台灯）"
+            },
+            {
+              "url": "/img/97df934a860ba7e7.png",
+              "label": "状态三（抽出书本卡片）"
+            }
+          ]
+        }
+      ]
+    },
+    "OO049": {
+      "trial_id": "OO049",
+      "kind": "odd_one_out",
+      "task_id": "T5",
+      "task_title": "桌面工作台（Three.js 3D）",
+      "options": [
+        {
+          "slot": "A",
+          "images": [
+            {
+              "url": "/img/44a77bfe0d442b18.png",
+              "label": "默认机位 · 开灯"
+            },
+            {
+              "url": "/img/68ab34cc54f09c82.png",
+              "label": "默认机位 · 关灯"
+            },
+            {
+              "url": "/img/b3b1e89666208f3d.png",
+              "label": "俯视机位 · 开灯"
+            }
+          ]
+        },
+        {
+          "slot": "B",
+          "images": [
+            {
+              "url": "/img/2974409af6f8a7de.png",
+              "label": "默认机位 · 开灯"
+            },
+            {
+              "url": "/img/87e7c558ea1b5aa7.png",
+              "label": "默认机位 · 关灯"
+            },
+            {
+              "url": "/img/f422e0e6d3e8dd0b.png",
+              "label": "俯视机位 · 开灯"
+            }
+          ]
+        },
+        {
+          "slot": "C",
+          "images": [
+            {
+              "url": "/img/cb382fad48980b12.png",
+              "label": "默认机位 · 开灯"
+            },
+            {
+              "url": "/img/a73940bb8a947a5f.png",
+              "label": "默认机位 · 关灯"
+            },
+            {
+              "url": "/img/4c558e0044832236.png",
+              "label": "俯视机位 · 开灯"
+            }
+          ]
+        }
+      ]
+    },
+    "OO050": {
+      "trial_id": "OO050",
+      "kind": "odd_one_out",
+      "task_id": "T5",
+      "task_title": "桌面工作台（Three.js 3D）",
+      "options": [
+        {
+          "slot": "A",
+          "images": [
+            {
+              "url": "/img/44a77bfe0d442b18.png",
+              "label": "默认机位 · 开灯"
+            },
+            {
+              "url": "/img/68ab34cc54f09c82.png",
+              "label": "默认机位 · 关灯"
+            },
+            {
+              "url": "/img/b3b1e89666208f3d.png",
+              "label": "俯视机位 · 开灯"
+            }
+          ]
+        },
+        {
+          "slot": "B",
+          "images": [
+            {
+              "url": "/img/cb382fad48980b12.png",
+              "label": "默认机位 · 开灯"
+            },
+            {
+              "url": "/img/a73940bb8a947a5f.png",
+              "label": "默认机位 · 关灯"
+            },
+            {
+              "url": "/img/4c558e0044832236.png",
+              "label": "俯视机位 · 开灯"
+            }
+          ]
+        },
+        {
+          "slot": "C",
+          "images": [
+            {
+              "url": "/img/cbbc4efbe4adbd36.png",
+              "label": "默认机位 · 开灯"
+            },
+            {
+              "url": "/img/647b524513819555.png",
+              "label": "默认机位 · 关灯"
+            },
+            {
+              "url": "/img/0e93f176b7cf379c.png",
+              "label": "俯视机位 · 开灯"
+            }
+          ]
+        }
+      ]
+    },
+    "OO051": {
+      "trial_id": "OO051",
+      "kind": "odd_one_out",
+      "task_id": "T5",
+      "task_title": "桌面工作台（Three.js 3D）",
+      "options": [
+        {
+          "slot": "A",
+          "images": [
+            {
+              "url": "/img/44a77bfe0d442b18.png",
+              "label": "默认机位 · 开灯"
+            },
+            {
+              "url": "/img/68ab34cc54f09c82.png",
+              "label": "默认机位 · 关灯"
+            },
+            {
+              "url": "/img/b3b1e89666208f3d.png",
+              "label": "俯视机位 · 开灯"
+            }
+          ]
+        },
+        {
+          "slot": "B",
+          "images": [
+            {
+              "url": "/img/82becc84e3a607b9.png",
+              "label": "默认机位 · 开灯"
+            },
+            {
+              "url": "/img/f405e7c9f83ea95f.png",
+              "label": "默认机位 · 关灯"
+            },
+            {
+              "url": "/img/4572ce295528ce22.png",
+              "label": "俯视机位 · 开灯"
+            }
+          ]
+        },
+        {
+          "slot": "C",
+          "images": [
+            {
+              "url": "/img/cb382fad48980b12.png",
+              "label": "默认机位 · 开灯"
+            },
+            {
+              "url": "/img/a73940bb8a947a5f.png",
+              "label": "默认机位 · 关灯"
+            },
+            {
+              "url": "/img/4c558e0044832236.png",
+              "label": "俯视机位 · 开灯"
+            }
+          ]
+        }
+      ]
+    },
+    "OO052": {
+      "trial_id": "OO052",
+      "kind": "odd_one_out",
+      "task_id": "T5",
+      "task_title": "桌面工作台（Three.js 3D）",
+      "options": [
+        {
+          "slot": "A",
+          "images": [
+            {
+              "url": "/img/2974409af6f8a7de.png",
+              "label": "默认机位 · 开灯"
+            },
+            {
+              "url": "/img/87e7c558ea1b5aa7.png",
+              "label": "默认机位 · 关灯"
+            },
+            {
+              "url": "/img/f422e0e6d3e8dd0b.png",
+              "label": "俯视机位 · 开灯"
+            }
+          ]
+        },
+        {
+          "slot": "B",
+          "images": [
+            {
+              "url": "/img/cb382fad48980b12.png",
+              "label": "默认机位 · 开灯"
+            },
+            {
+              "url": "/img/a73940bb8a947a5f.png",
+              "label": "默认机位 · 关灯"
+            },
+            {
+              "url": "/img/4c558e0044832236.png",
+              "label": "俯视机位 · 开灯"
+            }
+          ]
+        },
+        {
+          "slot": "C",
+          "images": [
+            {
+              "url": "/img/cbbc4efbe4adbd36.png",
+              "label": "默认机位 · 开灯"
+            },
+            {
+              "url": "/img/647b524513819555.png",
+              "label": "默认机位 · 关灯"
+            },
+            {
+              "url": "/img/0e93f176b7cf379c.png",
+              "label": "俯视机位 · 开灯"
+            }
+          ]
+        }
+      ]
+    },
+    "OO053": {
+      "trial_id": "OO053",
+      "kind": "odd_one_out",
+      "task_id": "T5",
+      "task_title": "桌面工作台（Three.js 3D）",
+      "options": [
+        {
+          "slot": "A",
+          "images": [
+            {
+              "url": "/img/44a77bfe0d442b18.png",
+              "label": "默认机位 · 开灯"
+            },
+            {
+              "url": "/img/68ab34cc54f09c82.png",
+              "label": "默认机位 · 关灯"
+            },
+            {
+              "url": "/img/b3b1e89666208f3d.png",
+              "label": "俯视机位 · 开灯"
+            }
+          ]
+        },
+        {
+          "slot": "B",
+          "images": [
+            {
+              "url": "/img/82becc84e3a607b9.png",
+              "label": "默认机位 · 开灯"
+            },
+            {
+              "url": "/img/f405e7c9f83ea95f.png",
+              "label": "默认机位 · 关灯"
+            },
+            {
+              "url": "/img/4572ce295528ce22.png",
+              "label": "俯视机位 · 开灯"
+            }
+          ]
+        },
+        {
+          "slot": "C",
+          "images": [
+            {
+              "url": "/img/cbbc4efbe4adbd36.png",
+              "label": "默认机位 · 开灯"
+            },
+            {
+              "url": "/img/647b524513819555.png",
+              "label": "默认机位 · 关灯"
+            },
+            {
+              "url": "/img/0e93f176b7cf379c.png",
+              "label": "俯视机位 · 开灯"
+            }
+          ]
+        }
+      ]
+    },
+    "OO054": {
+      "trial_id": "OO054",
+      "kind": "odd_one_out",
+      "task_id": "T5",
+      "task_title": "桌面工作台（Three.js 3D）",
+      "options": [
+        {
+          "slot": "A",
+          "images": [
+            {
+              "url": "/img/82becc84e3a607b9.png",
+              "label": "默认机位 · 开灯"
+            },
+            {
+              "url": "/img/f405e7c9f83ea95f.png",
+              "label": "默认机位 · 关灯"
+            },
+            {
+              "url": "/img/4572ce295528ce22.png",
+              "label": "俯视机位 · 开灯"
+            }
+          ]
+        },
+        {
+          "slot": "B",
+          "images": [
+            {
+              "url": "/img/2974409af6f8a7de.png",
+              "label": "默认机位 · 开灯"
+            },
+            {
+              "url": "/img/87e7c558ea1b5aa7.png",
+              "label": "默认机位 · 关灯"
+            },
+            {
+              "url": "/img/f422e0e6d3e8dd0b.png",
+              "label": "俯视机位 · 开灯"
+            }
+          ]
+        },
+        {
+          "slot": "C",
+          "images": [
+            {
+              "url": "/img/cb382fad48980b12.png",
+              "label": "默认机位 · 开灯"
+            },
+            {
+              "url": "/img/a73940bb8a947a5f.png",
+              "label": "默认机位 · 关灯"
+            },
+            {
+              "url": "/img/4c558e0044832236.png",
+              "label": "俯视机位 · 开灯"
+            }
+          ]
+        }
+      ]
+    },
+    "OO055": {
+      "trial_id": "OO055",
+      "kind": "odd_one_out",
+      "task_id": "T5",
+      "task_title": "桌面工作台（Three.js 3D）",
+      "options": [
+        {
+          "slot": "A",
+          "images": [
+            {
+              "url": "/img/9b9ead35c61fac63.png",
+              "label": "默认机位 · 开灯"
+            },
+            {
+              "url": "/img/bb169dad45a66936.png",
+              "label": "默认机位 · 关灯"
+            },
+            {
+              "url": "/img/70a06d57deb53af3.png",
+              "label": "俯视机位 · 开灯"
+            }
+          ]
+        },
+        {
+          "slot": "B",
+          "images": [
+            {
+              "url": "/img/cb382fad48980b12.png",
+              "label": "默认机位 · 开灯"
+            },
+            {
+              "url": "/img/a73940bb8a947a5f.png",
+              "label": "默认机位 · 关灯"
+            },
+            {
+              "url": "/img/4c558e0044832236.png",
+              "label": "俯视机位 · 开灯"
+            }
+          ]
+        },
+        {
+          "slot": "C",
+          "images": [
+            {
+              "url": "/img/44a77bfe0d442b18.png",
+              "label": "默认机位 · 开灯"
+            },
+            {
+              "url": "/img/68ab34cc54f09c82.png",
+              "label": "默认机位 · 关灯"
+            },
+            {
+              "url": "/img/b3b1e89666208f3d.png",
+              "label": "俯视机位 · 开灯"
+            }
+          ]
+        }
+      ]
+    },
+    "OO056": {
+      "trial_id": "OO056",
+      "kind": "odd_one_out",
+      "task_id": "T5",
+      "task_title": "桌面工作台（Three.js 3D）",
+      "options": [
+        {
+          "slot": "A",
+          "images": [
+            {
+              "url": "/img/44a77bfe0d442b18.png",
+              "label": "默认机位 · 开灯"
+            },
+            {
+              "url": "/img/68ab34cc54f09c82.png",
+              "label": "默认机位 · 关灯"
+            },
+            {
+              "url": "/img/b3b1e89666208f3d.png",
+              "label": "俯视机位 · 开灯"
+            }
+          ]
+        },
+        {
+          "slot": "B",
+          "images": [
+            {
+              "url": "/img/acc197d712e4657a.png",
+              "label": "默认机位 · 开灯"
+            },
+            {
+              "url": "/img/dac329b1154a116c.png",
+              "label": "默认机位 · 关灯"
+            },
+            {
+              "url": "/img/3cf835ce397b7fe3.png",
+              "label": "俯视机位 · 开灯"
+            }
+          ]
+        },
+        {
+          "slot": "C",
+          "images": [
+            {
+              "url": "/img/cb382fad48980b12.png",
+              "label": "默认机位 · 开灯"
+            },
+            {
+              "url": "/img/a73940bb8a947a5f.png",
+              "label": "默认机位 · 关灯"
+            },
+            {
+              "url": "/img/4c558e0044832236.png",
+              "label": "俯视机位 · 开灯"
+            }
+          ]
+        }
+      ]
+    },
+    "OO057": {
+      "trial_id": "OO057",
+      "kind": "odd_one_out",
+      "task_id": "T5",
+      "task_title": "桌面工作台（Three.js 3D）",
+      "options": [
+        {
+          "slot": "A",
+          "images": [
+            {
+              "url": "/img/44a77bfe0d442b18.png",
+              "label": "默认机位 · 开灯"
+            },
+            {
+              "url": "/img/68ab34cc54f09c82.png",
+              "label": "默认机位 · 关灯"
+            },
+            {
+              "url": "/img/b3b1e89666208f3d.png",
+              "label": "俯视机位 · 开灯"
+            }
+          ]
+        },
+        {
+          "slot": "B",
+          "images": [
+            {
+              "url": "/img/77f555c53238c71e.png",
+              "label": "默认机位 · 开灯"
+            },
+            {
+              "url": "/img/bbac744f13046e6c.png",
+              "label": "默认机位 · 关灯"
+            },
+            {
+              "url": "/img/f332c6f455ff5fb5.png",
+              "label": "俯视机位 · 开灯"
+            }
+          ]
+        },
+        {
+          "slot": "C",
+          "images": [
+            {
+              "url": "/img/cb382fad48980b12.png",
+              "label": "默认机位 · 开灯"
+            },
+            {
+              "url": "/img/a73940bb8a947a5f.png",
+              "label": "默认机位 · 关灯"
+            },
+            {
+              "url": "/img/4c558e0044832236.png",
+              "label": "俯视机位 · 开灯"
+            }
+          ]
+        }
+      ]
+    },
+    "OO058": {
+      "trial_id": "OO058",
+      "kind": "odd_one_out",
+      "task_id": "T5",
+      "task_title": "桌面工作台（Three.js 3D）",
+      "options": [
+        {
+          "slot": "A",
+          "images": [
+            {
+              "url": "/img/cb382fad48980b12.png",
+              "label": "默认机位 · 开灯"
+            },
+            {
+              "url": "/img/a73940bb8a947a5f.png",
+              "label": "默认机位 · 关灯"
+            },
+            {
+              "url": "/img/4c558e0044832236.png",
+              "label": "俯视机位 · 开灯"
+            }
+          ]
+        },
+        {
+          "slot": "B",
+          "images": [
+            {
+              "url": "/img/9b9ead35c61fac63.png",
+              "label": "默认机位 · 开灯"
+            },
+            {
+              "url": "/img/bb169dad45a66936.png",
+              "label": "默认机位 · 关灯"
+            },
+            {
+              "url": "/img/70a06d57deb53af3.png",
+              "label": "俯视机位 · 开灯"
+            }
+          ]
+        },
+        {
+          "slot": "C",
+          "images": [
+            {
+              "url": "/img/acc197d712e4657a.png",
+              "label": "默认机位 · 开灯"
+            },
+            {
+              "url": "/img/dac329b1154a116c.png",
+              "label": "默认机位 · 关灯"
+            },
+            {
+              "url": "/img/3cf835ce397b7fe3.png",
+              "label": "俯视机位 · 开灯"
+            }
+          ]
+        }
+      ]
+    },
+    "OO059": {
+      "trial_id": "OO059",
+      "kind": "odd_one_out",
+      "task_id": "T5",
+      "task_title": "桌面工作台（Three.js 3D）",
+      "options": [
+        {
+          "slot": "A",
+          "images": [
+            {
+              "url": "/img/acc197d712e4657a.png",
+              "label": "默认机位 · 开灯"
+            },
+            {
+              "url": "/img/dac329b1154a116c.png",
+              "label": "默认机位 · 关灯"
+            },
+            {
+              "url": "/img/3cf835ce397b7fe3.png",
+              "label": "俯视机位 · 开灯"
+            }
+          ]
+        },
+        {
+          "slot": "B",
+          "images": [
+            {
+              "url": "/img/44a77bfe0d442b18.png",
+              "label": "默认机位 · 开灯"
+            },
+            {
+              "url": "/img/68ab34cc54f09c82.png",
+              "label": "默认机位 · 关灯"
+            },
+            {
+              "url": "/img/b3b1e89666208f3d.png",
+              "label": "俯视机位 · 开灯"
+            }
+          ]
+        },
+        {
+          "slot": "C",
+          "images": [
+            {
+              "url": "/img/77f555c53238c71e.png",
+              "label": "默认机位 · 开灯"
+            },
+            {
+              "url": "/img/bbac744f13046e6c.png",
+              "label": "默认机位 · 关灯"
+            },
+            {
+              "url": "/img/f332c6f455ff5fb5.png",
+              "label": "俯视机位 · 开灯"
+            }
+          ]
+        }
+      ]
+    },
+    "OO060": {
+      "trial_id": "OO060",
+      "kind": "odd_one_out",
+      "task_id": "T5",
+      "task_title": "桌面工作台（Three.js 3D）",
+      "options": [
+        {
+          "slot": "A",
+          "images": [
+            {
+              "url": "/img/cb382fad48980b12.png",
+              "label": "默认机位 · 开灯"
+            },
+            {
+              "url": "/img/a73940bb8a947a5f.png",
+              "label": "默认机位 · 关灯"
+            },
+            {
+              "url": "/img/4c558e0044832236.png",
+              "label": "俯视机位 · 开灯"
+            }
+          ]
+        },
+        {
+          "slot": "B",
+          "images": [
+            {
+              "url": "/img/9b9ead35c61fac63.png",
+              "label": "默认机位 · 开灯"
+            },
+            {
+              "url": "/img/bb169dad45a66936.png",
+              "label": "默认机位 · 关灯"
+            },
+            {
+              "url": "/img/70a06d57deb53af3.png",
+              "label": "俯视机位 · 开灯"
+            }
+          ]
+        },
+        {
+          "slot": "C",
+          "images": [
+            {
+              "url": "/img/77f555c53238c71e.png",
+              "label": "默认机位 · 开灯"
+            },
+            {
+              "url": "/img/bbac744f13046e6c.png",
+              "label": "默认机位 · 关灯"
+            },
+            {
+              "url": "/img/f332c6f455ff5fb5.png",
+              "label": "俯视机位 · 开灯"
+            }
+          ]
+        }
+      ]
+    },
+    "OO061": {
+      "trial_id": "OO061",
+      "kind": "odd_one_out",
+      "task_id": "T6",
+      "task_title": "地铁站台（Three.js 3D）",
+      "options": [
+        {
+          "slot": "A",
+          "images": [
+            {
+              "url": "/img/20b9356c281434e3.png",
+              "label": "运营中 · 列车停靠"
+            },
+            {
+              "url": "/img/839e9a04f3d01d39.png",
+              "label": "停运态"
+            }
+          ]
+        },
+        {
+          "slot": "B",
+          "images": [
+            {
+              "url": "/img/9ad9df2cc8953fa5.png",
+              "label": "运营中 · 列车停靠"
+            },
+            {
+              "url": "/img/e8bbfeb0a4fb0d4c.png",
+              "label": "停运态"
+            }
+          ]
+        },
+        {
+          "slot": "C",
+          "images": [
+            {
+              "url": "/img/cd2aa783033abf3f.png",
+              "label": "运营中 · 列车停靠"
+            },
+            {
+              "url": "/img/7fb0ef0291d55363.png",
+              "label": "停运态"
+            }
+          ]
+        }
+      ]
+    },
+    "OO062": {
+      "trial_id": "OO062",
+      "kind": "odd_one_out",
+      "task_id": "T6",
+      "task_title": "地铁站台（Three.js 3D）",
+      "options": [
+        {
+          "slot": "A",
+          "images": [
+            {
+              "url": "/img/f2fc661cf3649dc6.png",
+              "label": "运营中 · 列车停靠"
+            },
+            {
+              "url": "/img/d0d30c549797c904.png",
+              "label": "停运态"
+            }
+          ]
+        },
+        {
+          "slot": "B",
+          "images": [
+            {
+              "url": "/img/9ad9df2cc8953fa5.png",
+              "label": "运营中 · 列车停靠"
+            },
+            {
+              "url": "/img/e8bbfeb0a4fb0d4c.png",
+              "label": "停运态"
+            }
+          ]
+        },
+        {
+          "slot": "C",
+          "images": [
+            {
+              "url": "/img/dbc34d82833e255b.png",
+              "label": "运营中 · 列车停靠"
+            },
+            {
+              "url": "/img/15ede382b7cd78f2.png",
+              "label": "停运态"
+            }
+          ]
+        }
+      ]
+    },
+    "OO063": {
+      "trial_id": "OO063",
+      "kind": "odd_one_out",
+      "task_id": "T6",
+      "task_title": "地铁站台（Three.js 3D）",
+      "options": [
+        {
+          "slot": "A",
+          "images": [
+            {
+              "url": "/img/dbc34d82833e255b.png",
+              "label": "运营中 · 列车停靠"
+            },
+            {
+              "url": "/img/15ede382b7cd78f2.png",
+              "label": "停运态"
+            }
+          ]
+        },
+        {
+          "slot": "B",
+          "images": [
+            {
+              "url": "/img/a61e5bef6c6e7b3a.png",
+              "label": "运营中 · 列车停靠"
+            },
+            {
+              "url": "/img/33bae60b3c903d65.png",
+              "label": "停运态"
+            }
+          ]
+        },
+        {
+          "slot": "C",
+          "images": [
+            {
+              "url": "/img/cd2aa783033abf3f.png",
+              "label": "运营中 · 列车停靠"
+            },
+            {
+              "url": "/img/7fb0ef0291d55363.png",
+              "label": "停运态"
+            }
+          ]
+        }
+      ]
+    },
+    "OO064": {
+      "trial_id": "OO064",
+      "kind": "odd_one_out",
+      "task_id": "T6",
+      "task_title": "地铁站台（Three.js 3D）",
+      "options": [
+        {
+          "slot": "A",
+          "images": [
+            {
+              "url": "/img/20b9356c281434e3.png",
+              "label": "运营中 · 列车停靠"
+            },
+            {
+              "url": "/img/839e9a04f3d01d39.png",
+              "label": "停运态"
+            }
+          ]
+        },
+        {
+          "slot": "B",
+          "images": [
+            {
+              "url": "/img/f2fc661cf3649dc6.png",
+              "label": "运营中 · 列车停靠"
+            },
+            {
+              "url": "/img/d0d30c549797c904.png",
+              "label": "停运态"
+            }
+          ]
+        },
+        {
+          "slot": "C",
+          "images": [
+            {
+              "url": "/img/cd2aa783033abf3f.png",
+              "label": "运营中 · 列车停靠"
+            },
+            {
+              "url": "/img/7fb0ef0291d55363.png",
+              "label": "停运态"
+            }
+          ]
+        }
+      ]
+    },
+    "OO065": {
+      "trial_id": "OO065",
+      "kind": "odd_one_out",
+      "task_id": "T6",
+      "task_title": "地铁站台（Three.js 3D）",
+      "options": [
+        {
+          "slot": "A",
+          "images": [
+            {
+              "url": "/img/f2fc661cf3649dc6.png",
+              "label": "运营中 · 列车停靠"
+            },
+            {
+              "url": "/img/d0d30c549797c904.png",
+              "label": "停运态"
+            }
+          ]
+        },
+        {
+          "slot": "B",
+          "images": [
+            {
+              "url": "/img/9ad9df2cc8953fa5.png",
+              "label": "运营中 · 列车停靠"
+            },
+            {
+              "url": "/img/e8bbfeb0a4fb0d4c.png",
+              "label": "停运态"
+            }
+          ]
+        },
+        {
+          "slot": "C",
+          "images": [
+            {
+              "url": "/img/a61e5bef6c6e7b3a.png",
+              "label": "运营中 · 列车停靠"
+            },
+            {
+              "url": "/img/33bae60b3c903d65.png",
+              "label": "停运态"
+            }
+          ]
+        }
+      ]
+    },
+    "OO066": {
+      "trial_id": "OO066",
+      "kind": "odd_one_out",
+      "task_id": "T6",
+      "task_title": "地铁站台（Three.js 3D）",
+      "options": [
+        {
+          "slot": "A",
+          "images": [
+            {
+              "url": "/img/20b9356c281434e3.png",
+              "label": "运营中 · 列车停靠"
+            },
+            {
+              "url": "/img/839e9a04f3d01d39.png",
+              "label": "停运态"
+            }
+          ]
+        },
+        {
+          "slot": "B",
+          "images": [
+            {
+              "url": "/img/dbc34d82833e255b.png",
+              "label": "运营中 · 列车停靠"
+            },
+            {
+              "url": "/img/15ede382b7cd78f2.png",
+              "label": "停运态"
+            }
+          ]
+        },
+        {
+          "slot": "C",
+          "images": [
+            {
+              "url": "/img/a61e5bef6c6e7b3a.png",
+              "label": "运营中 · 列车停靠"
+            },
+            {
+              "url": "/img/33bae60b3c903d65.png",
+              "label": "停运态"
+            }
+          ]
+        }
+      ]
+    },
+    "OO067": {
+      "trial_id": "OO067",
+      "kind": "odd_one_out",
+      "task_id": "T6",
+      "task_title": "地铁站台（Three.js 3D）",
+      "options": [
+        {
+          "slot": "A",
+          "images": [
+            {
+              "url": "/img/9ad9df2cc8953fa5.png",
+              "label": "运营中 · 列车停靠"
+            },
+            {
+              "url": "/img/e8bbfeb0a4fb0d4c.png",
+              "label": "停运态"
+            }
+          ]
+        },
+        {
+          "slot": "B",
+          "images": [
+            {
+              "url": "/img/cd2aa783033abf3f.png",
+              "label": "运营中 · 列车停靠"
+            },
+            {
+              "url": "/img/7fb0ef0291d55363.png",
+              "label": "停运态"
+            }
+          ]
+        },
+        {
+          "slot": "C",
+          "images": [
+            {
+              "url": "/img/a0a4b2dc20c98944.png",
+              "label": "运营中 · 列车停靠"
+            },
+            {
+              "url": "/img/59cf4d5fb71225bc.png",
+              "label": "停运态"
+            }
+          ]
+        }
+      ]
+    },
+    "OO068": {
+      "trial_id": "OO068",
+      "kind": "odd_one_out",
+      "task_id": "T6",
+      "task_title": "地铁站台（Three.js 3D）",
+      "options": [
+        {
+          "slot": "A",
+          "images": [
+            {
+              "url": "/img/dbc34d82833e255b.png",
+              "label": "运营中 · 列车停靠"
+            },
+            {
+              "url": "/img/15ede382b7cd78f2.png",
+              "label": "停运态"
+            }
+          ]
+        },
+        {
+          "slot": "B",
+          "images": [
+            {
+              "url": "/img/0a09e3c6a30d88e8.png",
+              "label": "运营中 · 列车停靠"
+            },
+            {
+              "url": "/img/9212b86093698e26.png",
+              "label": "停运态"
+            }
+          ]
+        },
+        {
+          "slot": "C",
+          "images": [
+            {
+              "url": "/img/9ad9df2cc8953fa5.png",
+              "label": "运营中 · 列车停靠"
+            },
+            {
+              "url": "/img/e8bbfeb0a4fb0d4c.png",
+              "label": "停运态"
+            }
+          ]
+        }
+      ]
+    },
+    "OO069": {
+      "trial_id": "OO069",
+      "kind": "odd_one_out",
+      "task_id": "T6",
+      "task_title": "地铁站台（Three.js 3D）",
+      "options": [
+        {
+          "slot": "A",
+          "images": [
+            {
+              "url": "/img/80a1233f633515ae.png",
+              "label": "运营中 · 列车停靠"
+            },
+            {
+              "url": "/img/6f0afd24e30a0bee.png",
+              "label": "停运态"
+            }
+          ]
+        },
+        {
+          "slot": "B",
+          "images": [
+            {
+              "url": "/img/dbc34d82833e255b.png",
+              "label": "运营中 · 列车停靠"
+            },
+            {
+              "url": "/img/15ede382b7cd78f2.png",
+              "label": "停运态"
+            }
+          ]
+        },
+        {
+          "slot": "C",
+          "images": [
+            {
+              "url": "/img/cd2aa783033abf3f.png",
+              "label": "运营中 · 列车停靠"
+            },
+            {
+              "url": "/img/7fb0ef0291d55363.png",
+              "label": "停运态"
+            }
+          ]
+        }
+      ]
+    },
+    "OO070": {
+      "trial_id": "OO070",
+      "kind": "odd_one_out",
+      "task_id": "T6",
+      "task_title": "地铁站台（Three.js 3D）",
+      "options": [
+        {
+          "slot": "A",
+          "images": [
+            {
+              "url": "/img/cd2aa783033abf3f.png",
+              "label": "运营中 · 列车停靠"
+            },
+            {
+              "url": "/img/7fb0ef0291d55363.png",
+              "label": "停运态"
+            }
+          ]
+        },
+        {
+          "slot": "B",
+          "images": [
+            {
+              "url": "/img/0a09e3c6a30d88e8.png",
+              "label": "运营中 · 列车停靠"
+            },
+            {
+              "url": "/img/9212b86093698e26.png",
+              "label": "停运态"
+            }
+          ]
+        },
+        {
+          "slot": "C",
+          "images": [
+            {
+              "url": "/img/a0a4b2dc20c98944.png",
+              "label": "运营中 · 列车停靠"
+            },
+            {
+              "url": "/img/59cf4d5fb71225bc.png",
+              "label": "停运态"
+            }
+          ]
+        }
+      ]
+    },
+    "OO071": {
+      "trial_id": "OO071",
+      "kind": "odd_one_out",
+      "task_id": "T6",
+      "task_title": "地铁站台（Three.js 3D）",
+      "options": [
+        {
+          "slot": "A",
+          "images": [
+            {
+              "url": "/img/0a09e3c6a30d88e8.png",
+              "label": "运营中 · 列车停靠"
+            },
+            {
+              "url": "/img/9212b86093698e26.png",
+              "label": "停运态"
+            }
+          ]
+        },
+        {
+          "slot": "B",
+          "images": [
+            {
+              "url": "/img/80a1233f633515ae.png",
+              "label": "运营中 · 列车停靠"
+            },
+            {
+              "url": "/img/6f0afd24e30a0bee.png",
+              "label": "停运态"
+            }
+          ]
+        },
+        {
+          "slot": "C",
+          "images": [
+            {
+              "url": "/img/9ad9df2cc8953fa5.png",
+              "label": "运营中 · 列车停靠"
+            },
+            {
+              "url": "/img/e8bbfeb0a4fb0d4c.png",
+              "label": "停运态"
+            }
+          ]
+        }
+      ]
+    },
+    "OO072": {
+      "trial_id": "OO072",
+      "kind": "odd_one_out",
+      "task_id": "T6",
+      "task_title": "地铁站台（Three.js 3D）",
+      "options": [
+        {
+          "slot": "A",
+          "images": [
+            {
+              "url": "/img/dbc34d82833e255b.png",
+              "label": "运营中 · 列车停靠"
+            },
+            {
+              "url": "/img/15ede382b7cd78f2.png",
+              "label": "停运态"
+            }
+          ]
+        },
+        {
+          "slot": "B",
+          "images": [
+            {
+              "url": "/img/80a1233f633515ae.png",
+              "label": "运营中 · 列车停靠"
+            },
+            {
+              "url": "/img/6f0afd24e30a0bee.png",
+              "label": "停运态"
+            }
+          ]
+        },
+        {
+          "slot": "C",
+          "images": [
+            {
+              "url": "/img/a0a4b2dc20c98944.png",
+              "label": "运营中 · 列车停靠"
+            },
+            {
+              "url": "/img/59cf4d5fb71225bc.png",
+              "label": "停运态"
+            }
+          ]
+        }
+      ]
+    },
+    "AC1_1": {
+      "trial_id": "AC1_1",
+      "kind": "odd_one_out",
+      "task_id": "T3",
+      "task_title": "页面一致性检验",
+      "options": [
+        {
+          "slot": "A",
+          "images": [
+            {
+              "url": "/img/87d2d5bc0da0ef13.png",
+              "label": "开灯态"
+            },
+            {
+              "url": "/img/e603d5ce48582fdf.png",
+              "label": "投喂 2 秒后"
+            },
+            {
+              "url": "/img/89792de8501a4d42.png",
+              "label": "关灯态"
+            }
+          ]
+        },
+        {
+          "slot": "B",
+          "images": [
+            {
+              "url": "/img/87d2d5bc0da0ef13.png",
+              "label": "开灯态"
+            },
+            {
+              "url": "/img/e603d5ce48582fdf.png",
+              "label": "投喂 2 秒后"
+            },
+            {
+              "url": "/img/89792de8501a4d42.png",
+              "label": "关灯态"
+            }
+          ]
+        },
+        {
+          "slot": "C",
+          "images": [
+            {
+              "url": "/img/ccf805dd88d05beb.png",
+              "label": "初始状态"
+            },
+            {
+              "url": "/img/9088b9405e9a13e2.png",
+              "label": "运行中 + 3 条任务"
+            }
+          ]
+        }
+      ]
+    },
+    "AC1_2": {
+      "trial_id": "AC1_2",
+      "kind": "odd_one_out",
+      "task_id": "T6",
+      "task_title": "页面一致性检验",
+      "options": [
+        {
+          "slot": "A",
+          "images": [
+            {
+              "url": "/img/b0bbf662ed711524.png",
+              "label": "初始状态"
+            },
+            {
+              "url": "/img/17e32fc08f569246.png",
+              "label": "超支提示态"
+            }
+          ]
+        },
+        {
+          "slot": "B",
+          "images": [
+            {
+              "url": "/img/a0a4b2dc20c98944.png",
+              "label": "运营中 · 列车停靠"
+            },
+            {
+              "url": "/img/59cf4d5fb71225bc.png",
+              "label": "停运态"
+            }
+          ]
+        },
+        {
+          "slot": "C",
+          "images": [
+            {
+              "url": "/img/a0a4b2dc20c98944.png",
+              "label": "运营中 · 列车停靠"
+            },
+            {
+              "url": "/img/59cf4d5fb71225bc.png",
+              "label": "停运态"
+            }
+          ]
+        }
+      ]
+    },
+    "AC2_1": {
+      "trial_id": "AC2_1",
+      "kind": "odd_one_out",
+      "task_id": "T4",
+      "task_title": "页面一致性检验",
+      "options": [
+        {
+          "slot": "A",
+          "images": [
+            {
+              "url": "/img/6369ebe96a338157.png",
+              "label": "状态一（初始）"
+            },
+            {
+              "url": "/img/02164d9835b90fab.png",
+              "label": "状态二（切换昼夜与台灯）"
+            },
+            {
+              "url": "/img/95f74d764b418cf9.png",
+              "label": "状态三（抽出书本卡片）"
+            }
+          ]
+        },
+        {
+          "slot": "B",
+          "images": [
+            {
+              "url": "/img/6369ebe96a338157.png",
+              "label": "状态一（初始）"
+            },
+            {
+              "url": "/img/02164d9835b90fab.png",
+              "label": "状态二（切换昼夜与台灯）"
+            },
+            {
+              "url": "/img/95f74d764b418cf9.png",
+              "label": "状态三（抽出书本卡片）"
+            }
+          ]
+        },
+        {
+          "slot": "C",
+          "images": [
+            {
+              "url": "/img/1d3510b0b3d31c3f.png",
+              "label": "初始状态"
+            },
+            {
+              "url": "/img/522ac6bea65d7e5c.png",
+              "label": "超支提示态"
+            }
+          ]
+        }
+      ]
+    },
+    "AC2_2": {
+      "trial_id": "AC2_2",
+      "kind": "odd_one_out",
+      "task_id": "T3",
+      "task_title": "页面一致性检验",
+      "options": [
+        {
+          "slot": "A",
+          "images": [
+            {
+              "url": "/img/91901449a543ebce.png",
+              "label": "开灯态"
+            },
+            {
+              "url": "/img/63251527269c8bc9.png",
+              "label": "投喂 2 秒后"
+            },
+            {
+              "url": "/img/7ed71db83fa9cb8c.png",
+              "label": "关灯态"
+            }
+          ]
+        },
+        {
+          "slot": "B",
+          "images": [
+            {
+              "url": "/img/91901449a543ebce.png",
+              "label": "开灯态"
+            },
+            {
+              "url": "/img/63251527269c8bc9.png",
+              "label": "投喂 2 秒后"
+            },
+            {
+              "url": "/img/7ed71db83fa9cb8c.png",
+              "label": "关灯态"
+            }
+          ]
+        },
+        {
+          "slot": "C",
+          "images": [
+            {
+              "url": "/img/77f555c53238c71e.png",
+              "label": "默认机位 · 开灯"
+            },
+            {
+              "url": "/img/bbac744f13046e6c.png",
+              "label": "默认机位 · 关灯"
+            },
+            {
+              "url": "/img/f332c6f455ff5fb5.png",
+              "label": "俯视机位 · 开灯"
+            }
+          ]
+        }
+      ]
+    },
+    "AC3_1": {
+      "trial_id": "AC3_1",
+      "kind": "odd_one_out",
+      "task_id": "T5",
+      "task_title": "页面一致性检验",
+      "options": [
+        {
+          "slot": "A",
+          "images": [
+            {
+              "url": "/img/77f555c53238c71e.png",
+              "label": "默认机位 · 开灯"
+            },
+            {
+              "url": "/img/bbac744f13046e6c.png",
+              "label": "默认机位 · 关灯"
+            },
+            {
+              "url": "/img/f332c6f455ff5fb5.png",
+              "label": "俯视机位 · 开灯"
+            }
+          ]
+        },
+        {
+          "slot": "B",
+          "images": [
+            {
+              "url": "/img/9f973d6a33c84d91.png",
+              "label": "初始状态"
+            },
+            {
+              "url": "/img/f9d0ee0f4f3bce29.png",
+              "label": "运行中 + 3 条任务"
+            }
+          ]
+        },
+        {
+          "slot": "C",
+          "images": [
+            {
+              "url": "/img/77f555c53238c71e.png",
+              "label": "默认机位 · 开灯"
+            },
+            {
+              "url": "/img/bbac744f13046e6c.png",
+              "label": "默认机位 · 关灯"
+            },
+            {
+              "url": "/img/f332c6f455ff5fb5.png",
+              "label": "俯视机位 · 开灯"
+            }
+          ]
+        }
+      ]
+    },
+    "AC3_2": {
+      "trial_id": "AC3_2",
+      "kind": "odd_one_out",
+      "task_id": "T4",
+      "task_title": "页面一致性检验",
+      "options": [
+        {
+          "slot": "A",
+          "images": [
+            {
+              "url": "/img/a0a4b2dc20c98944.png",
+              "label": "运营中 · 列车停靠"
+            },
+            {
+              "url": "/img/59cf4d5fb71225bc.png",
+              "label": "停运态"
+            }
+          ]
+        },
+        {
+          "slot": "B",
+          "images": [
+            {
+              "url": "/img/c07e4a432dc53f0a.png",
+              "label": "状态一（初始）"
+            },
+            {
+              "url": "/img/84eacb2cf8e32f58.png",
+              "label": "状态二（切换昼夜与台灯）"
+            },
+            {
+              "url": "/img/29afe374d7623fa8.png",
+              "label": "状态三（抽出书本卡片）"
+            }
+          ]
+        },
+        {
+          "slot": "C",
+          "images": [
+            {
+              "url": "/img/c07e4a432dc53f0a.png",
+              "label": "状态一（初始）"
+            },
+            {
+              "url": "/img/84eacb2cf8e32f58.png",
+              "label": "状态二（切换昼夜与台灯）"
+            },
+            {
+              "url": "/img/29afe374d7623fa8.png",
+              "label": "状态三（抽出书本卡片）"
+            }
+          ]
+        }
+      ]
+    },
+    "AC4_1": {
+      "trial_id": "AC4_1",
+      "kind": "odd_one_out",
+      "task_id": "T6",
+      "task_title": "页面一致性检验",
+      "options": [
+        {
+          "slot": "A",
+          "images": [
+            {
+              "url": "/img/b0bbf662ed711524.png",
+              "label": "初始状态"
+            },
+            {
+              "url": "/img/17e32fc08f569246.png",
+              "label": "超支提示态"
+            }
+          ]
+        },
+        {
+          "slot": "B",
+          "images": [
+            {
+              "url": "/img/a0a4b2dc20c98944.png",
+              "label": "运营中 · 列车停靠"
+            },
+            {
+              "url": "/img/59cf4d5fb71225bc.png",
+              "label": "停运态"
+            }
+          ]
+        },
+        {
+          "slot": "C",
+          "images": [
+            {
+              "url": "/img/a0a4b2dc20c98944.png",
+              "label": "运营中 · 列车停靠"
+            },
+            {
+              "url": "/img/59cf4d5fb71225bc.png",
+              "label": "停运态"
+            }
+          ]
+        }
+      ]
+    },
+    "AC4_2": {
+      "trial_id": "AC4_2",
+      "kind": "odd_one_out",
+      "task_id": "T3",
+      "task_title": "页面一致性检验",
+      "options": [
+        {
+          "slot": "A",
+          "images": [
+            {
+              "url": "/img/87d2d5bc0da0ef13.png",
+              "label": "开灯态"
+            },
+            {
+              "url": "/img/e603d5ce48582fdf.png",
+              "label": "投喂 2 秒后"
+            },
+            {
+              "url": "/img/89792de8501a4d42.png",
+              "label": "关灯态"
+            }
+          ]
+        },
+        {
+          "slot": "B",
+          "images": [
+            {
+              "url": "/img/87d2d5bc0da0ef13.png",
+              "label": "开灯态"
+            },
+            {
+              "url": "/img/e603d5ce48582fdf.png",
+              "label": "投喂 2 秒后"
+            },
+            {
+              "url": "/img/89792de8501a4d42.png",
+              "label": "关灯态"
+            }
+          ]
+        },
+        {
+          "slot": "C",
+          "images": [
+            {
+              "url": "/img/ccf805dd88d05beb.png",
+              "label": "初始状态"
+            },
+            {
+              "url": "/img/9088b9405e9a13e2.png",
+              "label": "运行中 + 3 条任务"
+            }
+          ]
+        }
+      ]
+    },
+    "AC5_1": {
+      "trial_id": "AC5_1",
+      "kind": "odd_one_out",
+      "task_id": "T3",
+      "task_title": "页面一致性检验",
+      "options": [
+        {
+          "slot": "A",
+          "images": [
+            {
+              "url": "/img/77f555c53238c71e.png",
+              "label": "默认机位 · 开灯"
+            },
+            {
+              "url": "/img/bbac744f13046e6c.png",
+              "label": "默认机位 · 关灯"
+            },
+            {
+              "url": "/img/f332c6f455ff5fb5.png",
+              "label": "俯视机位 · 开灯"
+            }
+          ]
+        },
+        {
+          "slot": "B",
+          "images": [
+            {
+              "url": "/img/91901449a543ebce.png",
+              "label": "开灯态"
+            },
+            {
+              "url": "/img/63251527269c8bc9.png",
+              "label": "投喂 2 秒后"
+            },
+            {
+              "url": "/img/7ed71db83fa9cb8c.png",
+              "label": "关灯态"
+            }
+          ]
+        },
+        {
+          "slot": "C",
+          "images": [
+            {
+              "url": "/img/91901449a543ebce.png",
+              "label": "开灯态"
+            },
+            {
+              "url": "/img/63251527269c8bc9.png",
+              "label": "投喂 2 秒后"
+            },
+            {
+              "url": "/img/7ed71db83fa9cb8c.png",
+              "label": "关灯态"
+            }
+          ]
+        }
+      ]
+    },
+    "AC5_2": {
+      "trial_id": "AC5_2",
+      "kind": "odd_one_out",
+      "task_id": "T4",
+      "task_title": "页面一致性检验",
+      "options": [
+        {
+          "slot": "A",
+          "images": [
+            {
+              "url": "/img/1d3510b0b3d31c3f.png",
+              "label": "初始状态"
+            },
+            {
+              "url": "/img/522ac6bea65d7e5c.png",
+              "label": "超支提示态"
+            }
+          ]
+        },
+        {
+          "slot": "B",
+          "images": [
+            {
+              "url": "/img/6369ebe96a338157.png",
+              "label": "状态一（初始）"
+            },
+            {
+              "url": "/img/02164d9835b90fab.png",
+              "label": "状态二（切换昼夜与台灯）"
+            },
+            {
+              "url": "/img/95f74d764b418cf9.png",
+              "label": "状态三（抽出书本卡片）"
+            }
+          ]
+        },
+        {
+          "slot": "C",
+          "images": [
+            {
+              "url": "/img/6369ebe96a338157.png",
+              "label": "状态一（初始）"
+            },
+            {
+              "url": "/img/02164d9835b90fab.png",
+              "label": "状态二（切换昼夜与台灯）"
+            },
+            {
+              "url": "/img/95f74d764b418cf9.png",
+              "label": "状态三（抽出书本卡片）"
+            }
+          ]
+        }
+      ]
+    },
+    "AC6_1": {
+      "trial_id": "AC6_1",
+      "kind": "odd_one_out",
+      "task_id": "T4",
+      "task_title": "页面一致性检验",
+      "options": [
+        {
+          "slot": "A",
+          "images": [
+            {
+              "url": "/img/c07e4a432dc53f0a.png",
+              "label": "状态一（初始）"
+            },
+            {
+              "url": "/img/84eacb2cf8e32f58.png",
+              "label": "状态二（切换昼夜与台灯）"
+            },
+            {
+              "url": "/img/29afe374d7623fa8.png",
+              "label": "状态三（抽出书本卡片）"
+            }
+          ]
+        },
+        {
+          "slot": "B",
+          "images": [
+            {
+              "url": "/img/a0a4b2dc20c98944.png",
+              "label": "运营中 · 列车停靠"
+            },
+            {
+              "url": "/img/59cf4d5fb71225bc.png",
+              "label": "停运态"
+            }
+          ]
+        },
+        {
+          "slot": "C",
+          "images": [
+            {
+              "url": "/img/c07e4a432dc53f0a.png",
+              "label": "状态一（初始）"
+            },
+            {
+              "url": "/img/84eacb2cf8e32f58.png",
+              "label": "状态二（切换昼夜与台灯）"
+            },
+            {
+              "url": "/img/29afe374d7623fa8.png",
+              "label": "状态三（抽出书本卡片）"
+            }
+          ]
+        }
+      ]
+    },
+    "AC6_2": {
+      "trial_id": "AC6_2",
+      "kind": "odd_one_out",
+      "task_id": "T5",
+      "task_title": "页面一致性检验",
+      "options": [
+        {
+          "slot": "A",
+          "images": [
+            {
+              "url": "/img/77f555c53238c71e.png",
+              "label": "默认机位 · 开灯"
+            },
+            {
+              "url": "/img/bbac744f13046e6c.png",
+              "label": "默认机位 · 关灯"
+            },
+            {
+              "url": "/img/f332c6f455ff5fb5.png",
+              "label": "俯视机位 · 开灯"
+            }
+          ]
+        },
+        {
+          "slot": "B",
+          "images": [
+            {
+              "url": "/img/77f555c53238c71e.png",
+              "label": "默认机位 · 开灯"
+            },
+            {
+              "url": "/img/bbac744f13046e6c.png",
+              "label": "默认机位 · 关灯"
+            },
+            {
+              "url": "/img/f332c6f455ff5fb5.png",
+              "label": "俯视机位 · 开灯"
+            }
+          ]
+        },
+        {
+          "slot": "C",
+          "images": [
+            {
+              "url": "/img/9f973d6a33c84d91.png",
+              "label": "初始状态"
+            },
+            {
+              "url": "/img/f9d0ee0f4f3bce29.png",
+              "label": "运行中 + 3 条任务"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}
