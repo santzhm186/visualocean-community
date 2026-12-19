@@ -51,7 +51,8 @@ class WorkspaceTests(unittest.TestCase):
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
-        self.root = Path(temp.name)
+        # Windows runners may expose a short TEMP alias such as RUNNER~1.
+        self.root = Path(temp.name).resolve()
         self.output = self.root / "theme.json"
         allowed = patch.dict(os.environ, VISUALOCEAN_ALLOWED_IO_DIR=str(self.root))
         allowed.start()
@@ -77,15 +78,20 @@ class WorkspaceTests(unittest.TestCase):
 
     def test_preserve_concurrent_creation_and_invalid_json(self):
         original_open = Path.open
+        competing_writes = []
 
         def concurrent_open(path, mode="r", *args, **kwargs):
-            if path == self.output and mode == "x":
-                with original_open(path, "x", encoding="utf-8") as handle:
+            if mode == "x":
+                self.assertTrue(path.parent.samefile(self.root))
+                self.assertEqual(path.name, self.output.name)
+                with original_open(self.output, "x", encoding="utf-8") as handle:
                     handle.write("project notes")
+                competing_writes.append(path.name)
             return original_open(path, mode, *args, **kwargs)
 
         with patch.object(Path, "open", concurrent_open):
             self.assertEqual(self.write()["status"], "existing_file_preserved")
+        self.assertEqual(competing_writes, ["theme.json"])
         self.assertEqual(self.output.read_text(encoding="utf-8"), "project notes")
 
     def test_failed_atomic_replace_preserves_original_and_cleans_temp(self):
