@@ -1,5 +1,37 @@
 # Changelog
 
+## 6.2.3.1 · 2026-12-16
+
+- Added framework-agnostic OKLCH semantic UI/HUD `design_tokens` (`bg_canvas`,
+  `bg_surface`, `border_muted`, `text_primary`, `text_muted`, `accent_primary`,
+  `accent_secondary`, `signal_ok`, `signal_warn`, `signal_danger` — all meeting
+  WCAG contrast floors while locking the character's hue family and non-neon
+  chroma envelope), optional non-clobber brand-free W3C Design Tokens output
+  (`tokens_out_path` / `overwrite_tokens`), stateless multi-character module
+  `scope` + `rev` anchors across `vo_v6_conceive`, `vo_v6_recall_entity`,
+  `vo_v6_spatial_prior`, `vo_v6_layer_step_recall`, and `vo_v6_reflect`, and a
+  universal language-agnostic OKLab code-color drift & cross-scope bleed scanner
+  (`code_paths` on `vo_v6_reflect`, parsing `#hex`, `0xhex`, `rgb/rgba`,
+  `hsl/hsla`, engine `Color()`, and shader color `vec3/vec4`) across the MCP
+  server (`v6/design_tokens.py`, `v6/visualocean_v6_mcp.py`) and all three host
+  plugins (`dsh-visual-ocean`, `antigravity-visualocean`, `pi-visualocean`).
+- Added host workspace I/O auto-allowance (`VISUALOCEAN_WORKSPACE_DIR`) across
+  `v6.security`, `dsh-visual-ocean`, and `pi-visualocean` so `vo_v6_reflect` and
+  `vo_v6_assemble` can inspect screenshots and write assembled scenes in the
+  host's active workspace when `VISUALOCEAN_ROOT` differs from `process.cwd()`,
+  while keeping explicit `VISUALOCEAN_ALLOWED_IO_DIR` allowlists strict.
+- Added behind-the-scenes anti-brand-leakage guidance across MCP `conceive`
+  notes and host plugin instructions so internal tool, bundle, and plugin names
+  do not leak into user-facing titles, UI copy, or watermarks; also silenced
+  `dsh-visual-ocean` system prompt injection completely (`""`) when standby or
+  at `0%` strength for clean A/B baselines.
+- Unified package, MCP server, companion web console (`v6/ui/visualocean_app.html`),
+  and host plugin (`dsh-visual-ocean`, `pi-visualocean`, `antigravity-visualocean`)
+  versions at `6.2.3.1`, and registered the 20-year adolescent growth bundle
+  `B1_20yr_V6.2` (`docs/B1_20yr.md`, `2,391` entity prototypes, `24,000` spatial
+  pairs, 100% L3 childhood retention across 360 dream-consolidated rounds) in
+  `v6.install_bundle` and `docs/CHARACTERS.md`.
+
 ## 6.2.3 · 2026-12-14
 
 - Upgraded all remaining 15 initial character profiles (`B2`–`B8`, `G1`–`G8`)

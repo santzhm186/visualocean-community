@@ -17,7 +17,7 @@ from .bundle_io import SAFE_BUNDLE_FILES
 from .contracts_v6 import ALPHA11_CHARS_V6_DIR
 
 REPO_BASE_URL = "https://github.com/santzhm186/visualocean-community/releases/download"
-RELEASE_TAG = "v6.2.3"
+RELEASE_TAG = "v6.2.3.1"
 
 
 def _bundle_entry(
@@ -42,7 +42,8 @@ def _bundle_entry(
     }
 
 
-# Source-pinned SHA-256 registry for all 16 official V6.2 pickle-free character bundles.
+# Source-pinned SHA-256 registry for all 17 official V6.2 pickle-free character bundles
+# (16 initial 10-year childhood bundles + B1_20yr_V6.2 20-year adolescent growth bundle).
 # B1_V6.2 preserves its exact v6.2.2 release archive and checksum unchanged.
 BUNDLES: dict[str, dict[str, Any]] = {
     entry["character"]: entry
@@ -63,6 +64,7 @@ BUNDLES: dict[str, dict[str, Any]] = {
         _bundle_entry("G6", "v6.2.3", "4759b6f9c933f42359444ce8c3b5b6c1cee1851e64769c80408c2c0f6662dbf5", "Rain Garden", "青瓦园林"),
         _bundle_entry("G7", "v6.2.3", "1f3953a34eab612b196b21cee9bc95b6252a340b278108293cebc454572e92b8", "Stage Lights", "星梦剧场"),
         _bundle_entry("G8", "v6.2.3", "2fd312d956e77ffbc6e1d07861a8be6a2b43707399eb7ea8cdfedf62a5d87082", "Dusk Cinema", "暮夜影院"),
+        _bundle_entry("B1_20yr", "v6.2.3.1", "2ac4593f5112a7d5be625880052a664fca4c01b3197f107c3723b57faceb6419", "Mountain Wind (20yr)", "山野逐风（20岁成长版）"),
     )
 }
 
@@ -219,7 +221,7 @@ def format_bundle_table(root: Path = ALPHA11_CHARS_V6_DIR) -> str:
     for char_id, entry in BUNDLES.items():
         status = "installed" if (resolved_root / char_id).is_dir() else "available"
         lines.append(
-            f"  {entry['id']:<3s}  {char_id:<8s}  [{status:<9s}]  {entry['release_tag']}  "
+            f"  {entry['id']:<7s}  {char_id:<12s}  [{status:<9s}]  {entry['release_tag']:<8s}  "
             f"{entry['name_en']} / {entry['name_zh']}"
         )
     return "\n".join(lines)
@@ -228,23 +230,23 @@ def format_bundle_table(root: Path = ALPHA11_CHARS_V6_DIR) -> str:
 def main(argv: list[str] | None = None) -> int:
     utf8_output()
     parser = argparse.ArgumentParser(
-        description="Install one or all 16 official SHA-256-verified V6.2 character bundles"
+        description="Install one or all official SHA-256-verified V6.2 character bundles"
     )
     parser.add_argument(
         "--list",
         action="store_true",
-        help="List all 16 official character bundles and their local installation status",
+        help="List all official character bundles and their local installation status",
     )
     parser.add_argument(
         "--character",
         "-c",
         default="",
-        help="Official bundle ID to install (e.g. B1..B8, G1..G8, or B2_V6.2; default: B1_V6.2)",
+        help="Official bundle ID to install (e.g. B1..B8, G1..G8, B1_20yr, or B1_20yr_V6.2; default: B1_V6.2)",
     )
     parser.add_argument(
         "--all",
         action="store_true",
-        help="Install all 16 official character bundles (skipping any already installed)",
+        help="Install all official character bundles (skipping any already installed)",
     )
     parser.add_argument(
         "--archive",

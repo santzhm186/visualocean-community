@@ -68,6 +68,14 @@ class PiVisualOceanBridge {
   async ensureStarted(): Promise<void> {
     if (this.proc && !this.proc.killed && this.readyPromise) return this.readyPromise;
     this.readyPromise = new Promise<void>((resolve, reject) => {
+      const wsParts = String(process.env.VISUALOCEAN_WORKSPACE_DIR || "")
+        .split(path.delimiter)
+        .map((p) => p.trim())
+        .filter(Boolean)
+        .map((p) => path.resolve(p));
+      const hostCwd = path.resolve(process.cwd());
+      if (!wsParts.includes(hostCwd)) wsParts.push(hostCwd);
+
       const child = spawn(pythonExecutable(), ["-u", "-m", "v6.visualocean_v6_mcp"], {
         cwd: VISUALOCEAN_ROOT,
         stdio: ["pipe", "pipe", "pipe"],
@@ -76,6 +84,7 @@ class PiVisualOceanBridge {
           ...process.env,
           PYTHONPATH: VISUALOCEAN_ROOT,
           VISUALOCEAN_ROOT,
+          VISUALOCEAN_WORKSPACE_DIR: wsParts.join(path.delimiter),
           PYTHONUNBUFFERED: "1",
           PYTHONIOENCODING: "utf-8",
         },
@@ -111,7 +120,7 @@ class PiVisualOceanBridge {
         this.readyPromise = null;
         for (const [, ent] of this.pending) {
           clearTimeout(ent.timer);
-          ent.reject(new Error("VisualOcean V6.2.1 MCP exited"));
+          ent.reject(new Error("VisualOcean V6.2.3.1 MCP exited"));
         }
         this.pending.clear();
       };
@@ -121,7 +130,7 @@ class PiVisualOceanBridge {
         reject(err);
       });
 
-      this.rpc("initialize", { protocolVersion: "2024-11-05", capabilities: {}, clientInfo: { name: "pi-visualocean", version: "6.2.2" } }, 30000)
+      this.rpc("initialize", { protocolVersion: "2024-11-05", capabilities: {}, clientInfo: { name: "pi-visualocean", version: "6.2.3.1" } }, 30000)
         .then((response) => {
           if (response.error) throw new Error(response.error.message || "VisualOcean initialize failed");
           if (this.proc !== child) throw new Error("VisualOcean service restarted");
@@ -246,14 +255,14 @@ export default function (pi: ExtensionAPI) {
   wrapTool(
     "vo_v6_list_characters",
     "VisualOcean Characters",
-    "List available VisualOcean 6.2.2 character bundles and current sidebar/rheostat settings.",
+    "List available VisualOcean 6.2.3.1 character bundles and current sidebar/rheostat settings.",
     Type.Object({})
   );
 
   wrapTool(
     "vo_v6_conceive",
     "VisualOcean Conceive",
-    "Pass compact=false for interface_schema, scene_params and v6_blueprint. The default returns concise color, HDR and material cues.",
+    "Pass the user's objective task without pre-inventing unrequested style/color words. Returns atmosphere palette, contrast-safe UI/HUD `design_tokens`, HDR lighting, entity PBR cues, and scope `rev` (pass compact=false for interface_schema and v6_blueprint). In multi-file projects, persist `design_tokens` and lighting tokens in a shared theme or constants module early.",
     Type.Object({
       task_prompt: Type.String(),
       character: Type.Optional(Type.String()),
@@ -264,6 +273,9 @@ export default function (pi: ExtensionAPI) {
       max_entities: Type.Optional(Type.Integer()),
       max_layers: Type.Optional(Type.Integer()),
       compact: Type.Optional(Type.Boolean()),
+      scope: Type.Optional(Type.String()),
+      tokens_out_path: Type.Optional(Type.String()),
+      overwrite_tokens: Type.Optional(Type.Boolean()),
     })
   );
 
@@ -276,6 +288,9 @@ export default function (pi: ExtensionAPI) {
       character: Type.Optional(Type.String()),
       top_k: Type.Optional(Type.Integer()),
       include_neighbors: Type.Optional(Type.Boolean()),
+      scope: Type.Optional(Type.String()),
+      strength: Type.Optional(Type.Number()),
+      expected_rev: Type.Optional(Type.String()),
     })
   );
 
@@ -288,6 +303,9 @@ export default function (pi: ExtensionAPI) {
       target_phrase: Type.String(),
       character: Type.Optional(Type.String()),
       rel_kind: Type.Optional(Type.String()),
+      scope: Type.Optional(Type.String()),
+      strength: Type.Optional(Type.Number()),
+      expected_rev: Type.Optional(Type.String()),
     })
   );
 
@@ -302,6 +320,9 @@ export default function (pi: ExtensionAPI) {
       character: Type.Optional(Type.String()),
       already_injected_pids: Type.Optional(Type.Array(Type.Integer())),
       max_new_entities: Type.Optional(Type.Integer()),
+      scope: Type.Optional(Type.String()),
+      strength: Type.Optional(Type.Number()),
+      expected_rev: Type.Optional(Type.String()),
     })
   );
 
@@ -322,18 +343,22 @@ export default function (pi: ExtensionAPI) {
   wrapTool(
     "vo_v6_reflect",
     "VisualOcean Reflect",
-    "Evaluate a rendered screenshot against the active character's visual memory on CPU, returning visual distance metrics and non-coercive Round-1/Round-2 suggestions.",
+    "Evaluate a rendered screenshot (`image_path`) against character memory on CPU and/or scan project files (`code_paths`) in OKLab space for off-palette color drift and cross-scope bleed.",
     Type.Object({
-      image_path: Type.String(),
       task_prompt: Type.String(),
+      image_path: Type.Optional(Type.String()),
+      code_paths: Type.Optional(Type.Array(Type.String())),
       v6_blueprint: Type.Optional(Type.Record(Type.String(), Type.Any())),
       character: Type.Optional(Type.String()),
       round_idx: Type.Optional(Type.Number()),
+      scope: Type.Optional(Type.String()),
+      strength: Type.Optional(Type.Number()),
+      expected_rev: Type.Optional(Type.String()),
     })
   );
 
   pi.registerCommand("visualocean", {
-    description: "VisualOcean V6.2.2 Console: toggle service, switch character bundle, adjust 0–100% rheostat, open Companion UI",
+    description: "VisualOcean V6.2.3.1 Console: toggle service, switch character bundle, adjust 0–100% rheostat, open Companion UI",
     async handler(rawArgs, ctx) {
       const parts = (rawArgs || "").trim().split(/\s+/).filter(Boolean);
       const sub = (parts[0] || "").toLowerCase();
@@ -347,14 +372,14 @@ export default function (pi: ExtensionAPI) {
       if (sub === "start") {
         await bridge.callTool("vo_v6_app_control", { action: "set_service", enabled: true, warm: true });
         syncStatus(ctx);
-        ctx.ui.notify("VisualOcean V6.2.1 CPU service started and warmed", "info");
+        ctx.ui.notify("VisualOcean V6.2.3.1 CPU service started and warmed", "info");
         return;
       }
       if (sub === "stop") {
         await bridge.callTool("vo_v6_app_control", { action: "set_service", enabled: false });
         bridge.stop();
         syncStatus(ctx);
-        ctx.ui.notify("VisualOcean V6.2.1 service stopped (standby)", "info");
+        ctx.ui.notify("VisualOcean V6.2.3.1 service stopped (standby)", "info");
         return;
       }
       if (sub === "char" && character) {
@@ -382,7 +407,7 @@ export default function (pi: ExtensionAPI) {
       const st = readSettings();
       const hdrTag = st.hdr_mode === "on" ? "HDR ON" : st.hdr_mode === "off" ? "SDR" : "HDR Auto";
       const choice = await ctx.ui.select(
-        `VisualOcean V6.2.2 (${st.enabled ? "Running" : "Standby"} · ${st.active_character} · ${st.interference_strength}% · ${hdrTag})`,
+        `VisualOcean V6.2.3.1 (${st.enabled ? "Running" : "Standby"} · ${st.active_character} · ${st.interference_strength}% · ${hdrTag})`,
         [
           "Open Companion UI (Browser)",
           st.enabled ? "Stop VisualOcean Service (Standby)" : "Start & Warm VisualOcean Service",

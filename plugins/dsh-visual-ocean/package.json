@@ -1,7 +1,7 @@
 {
   "name": "dsh-visual-ocean",
-  "version": "6.2.2",
-  "description": "忆海 VisualOcean 6.2.2 DeepSeek Harness 原生插件：纯 CPU 本地视觉记忆、深海星仪实时监控、一键启停服务、角色包切换、0–100% 干涉强度变阻器与 HDR 光比控制（兼容 DSH 0.2.x / 0.3.x）。",
+  "version": "6.2.3.1",
+  "description": "忆海 VisualOcean 6.2.3.1 DeepSeek Harness 原生插件：纯 CPU 本地视觉记忆、深海星仪实时监控、一键启停服务、角色包切换、0–100% 干涉强度变阻器与 HDR 光比控制（兼容 DSH 0.2.x / 0.3.x）。",
   "type": "module",
   "license": "Apache-2.0",
   "private": false,

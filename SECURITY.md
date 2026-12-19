@@ -29,8 +29,9 @@ local logs in public issues.
   before entering agent context. `vo_v6_reflect` and `vo_v6_assemble` validate
   file extensions, reject symlinks, escape `</script>` tags in assembled HTML,
   enforce PIL pixel limits against decompression bombs, and restrict file I/O to
-  allowed roots (default: current working directory and temp dir; override with
-  `VISUALOCEAN_ALLOWED_IO_DIR`).
+  allowed roots (default: current working directory, host workspace
+  `VISUALOCEAN_WORKSPACE_DIR` when passed by a host plugin, `VISUALOCEAN_ROOT`,
+  and temp dir; strictly override with `VISUALOCEAN_ALLOWED_IO_DIR`).
 - **Model downloads & telemetry**: External Hugging Face weights are loaded with
   `trust_remote_code=False` and support pinned commit revisions via
   `VISUALOCEAN_HF_REVISION_*`. Settings and recent events under `~/.visualocean`
@@ -52,7 +53,8 @@ local logs in public issues.
   每次启动随机生成的会话令牌（`X-VisualOcean-Token`）。请勿把端口转发到公网。
 - **工具输入输出防护**：返回给代理上下文的实体标签和色板会经过白名单与长度清洗，缓解间接
   提示注入；`vo_v6_reflect` 与 `vo_v6_assemble` 限制文件后缀、符号链接与读写目录边界
-  （可通过 `VISUALOCEAN_ALLOWED_IO_DIR` 显式指定），并启用 PIL 解压炸弹像素上限与
+  （默认允许当前工作目录、宿主插件传入的 `VISUALOCEAN_WORKSPACE_DIR`、`VISUALOCEAN_ROOT`
+  与系统临时目录；可通过 `VISUALOCEAN_ALLOWED_IO_DIR` 显式收紧），并启用 PIL 解压炸弹像素上限与
   `</script>` 转义。
 - **模型与运行目录**：外部模型加载始终禁用 `trust_remote_code`，支持通过
   `VISUALOCEAN_HF_REVISION_*` 固定 commit 版本。可通过 `VISUALOCEAN_DATA_DIR` 隔离运行记录。

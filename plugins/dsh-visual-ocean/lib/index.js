@@ -17,13 +17,13 @@ export const inject = ["tools"];
 export const Config = Schema.object({
   alpha11Root: Schema.string()
     .default("")
-    .description("VisualOcean 6.2.2 repository root (containing v6/visualocean_v6_mcp.py and characters_v6/)."),
+    .description("VisualOcean 6.2.3.1 repository root (containing v6/visualocean_v6_mcp.py and characters_v6/)."),
   pythonPath: Schema.string()
     .default("")
-    .description("Python executable for VisualOcean 6.2.2 MCP (runs purely on CPU without competing for LLM VRAM)."),
+    .description("Python executable for VisualOcean 6.2.3.1 MCP (runs purely on CPU without competing for LLM VRAM)."),
   prewarmMcp: Schema.boolean()
     .default(true)
-    .description("Auto-start pure-CPU VisualOcean 6.2.2 service in the background on plugin load."),
+    .description("Auto-start pure-CPU VisualOcean 6.2.3.1 service in the background on plugin load."),
 });
 
 function readRequestBody(req, maxBytes = 8 * 1024 * 1024) {
@@ -74,6 +74,8 @@ export function apply(ctx, rawConfig = {}) {
   const mcp = new VisualOceanV6McpClient({
     pythonPath: runtime.pythonPath,
     alpha11Root: runtime.alpha11Root,
+    hfEndpoint: runtime.hfEndpoint,
+    workspaceDir: process.cwd(),
     logger,
   });
 
@@ -90,26 +92,28 @@ export function apply(ctx, rawConfig = {}) {
   if (cfg.prewarmMcp !== false && readSharedSettingsFallback().enabled !== false) {
     mcp.ensureStarted()
       .then((info) => {
-        logger.info?.(`[visual-ocean] V6.2.2 MCP ready in ${info.bootSec}s (${info.toolCount} tools)`);
+        logger.info?.(`[visual-ocean] V6.2.3.1 MCP ready in ${info.bootSec}s (${info.toolCount} tools)`);
         broadcastEvent("state-changed", { ready: true });
       })
       .catch((err) => logger.warn?.(`[visual-ocean] prewarm skipped: ${err.message}`));
   }
 
-  // 1. Non-coercive V6.2.2 System Prompt & Skill Registration
+  // 1. Non-coercive V6.2.3.1 System Prompt & Skill Registration
   const renderSystemPrompt = () => {
     const st = readSharedSettingsFallback();
     if (!st.enabled || Number(st.interference_strength) === 0) {
-      return "[忆海 VisualOcean 6.2.2 当前处于休眠/0%静默态，请自由创作。]";
+      return "";
     }
     const hdrLabel = st.hdr_mode === "on" ? "HDR开" : st.hdr_mode === "off" ? "HDR关" : "HDR自动";
     return [
-      `[忆海 VisualOcean 6.2.2 已就绪 | 角色=${st.active_character || "自动选择"} | 强度=${st.interference_strength}% | 光比=${hdrLabel}（仅供参考，不强迫）]`,
-      "进行网页前端、3D、2D Canvas、SVG 或小游戏等视觉创作时，可按需调用以下工具获取配色、光比、材质与构图参考：",
-      "1. `vo_v6_conceive`：开始设计前调用，获取整体色板、光照比例、镜头视角与基础材质参数（单文件页面保持默认即可；需要多模块装配时传 compact=false）。",
+      `[忆海 VisualOcean 6.2.3.1 已就绪 | 角色=${st.active_character || "自动选择"} | 强度=${st.interference_strength}% | 光比=${hdrLabel}（仅供参考，不强迫）]`,
+      "进行网页前端、3D、2D Canvas、SVG、Godot/游戏引擎或小游戏等视觉创作时，可按需调用以下工具获取配色、光比、材质与构图参考：",
+      "1. `vo_v6_conceive`：开始设计前先调用（在预设任何视觉风格前调用；查询参数只传用户原始客观题材与功能描述，切勿提前脑补用户未指定的风格词或默认霓虹/青橙配色），获取场景主色板、已满足可读对比度的高亮 UI/信号语义色 `design_tokens`（含 `bg_canvas / bg_surface / border_muted / text_primary / text_muted / accent_primary / accent_secondary / signal_ok / signal_warn / signal_danger`）、光照比例、镜头视角与材质参数（多模块用不同角色时可传 `scope` 隔离）。",
       "2. `vo_v6_recall_entity` / `vo_v6_spatial_prior`：构思或写代码过程中，按需查询具体物体/材质的配色与粗糙度，或查询两个物体之间的合理相对位置分布与防重叠间距。",
       "3. `vo_v6_layer_step_recall`：分阶段或分层构建场景时，传入上一层的可见代码或摘要，补充下一层尚未覆盖的视觉细节。",
-      "4. `vo_v6_reflect`：生成渲染截图后可选调用，对画面光色与构图做评估（若做第二版改进，保留两版供用户选择）。",
+      "4. `vo_v6_reflect`：生成后可选传入单视图渲染截图 `image_path` 和/或源码目录 `code_paths`，同时做画面光色构图评估与通用代码色差扫描（若做第二版改进，保留两版供用户选择；修改用户已有文件前先征询用户）。",
+      "5. 多文件工程色彩一致性：若项目包含多个代码、着色器或场景文件（如 Godot、多组件前端工程等），请尽早将 `vo_v6_conceive` 返回的主色板与 `design_tokens`（高对比文字色、强调色与状态信号色）、明暗曝光及材质基调写入共享主题或常量模块（切勿用模型自带的默认青橙/霓虹模板色替换），供世界场景、UI/HUD 与特效统一复用；单文件作品可直接使用 `design_tokens`，无需额外拆分主题文件。",
+      "6. 严禁品牌名泄漏：忆海（VisualOcean）仅是幕后视觉参考工具；除非用户明确要求，切勿将“忆海”、“VisualOcean”或角色包 ID 写入成品的品牌名、页面标题、界面文案或虚构作者/乐队名中。",
     ].join("\n");
   };
   const registerSystemPrompt = (targetCtx) => {
@@ -141,7 +145,7 @@ export function apply(ctx, rawConfig = {}) {
     try {
       const off = skillsSvc.register({
         id: "visual-ocean-v62",
-        name: "忆海 VisualOcean 6.2.2 视觉记忆工作流",
+        name: "忆海 VisualOcean 6.2.3.1 视觉记忆工作流",
         description: "纯 CPU 本地视觉记忆工具：按需查询场景配色、光比、物体材质、相对位置分布，以及可选的渲染截图评估。",
         content: fs.readFileSync(SKILL_MD_PATH, "utf8"),
       });
@@ -149,7 +153,7 @@ export function apply(ctx, rawConfig = {}) {
     } catch {}
   }
 
-  // 2. Native DSH Tools mirroring VisualOcean V6.2.2 MCP
+  // 2. Native DSH Tools mirroring VisualOcean V6.2.3.1 MCP
   const jsonOutput = () => ({
     schema: { type: "json" },
     render: (_args, value) => [{ type: "text", text: JSON.stringify(value) }],
@@ -166,17 +170,20 @@ export function apply(ctx, rawConfig = {}) {
     }),
     defineTool({
       name: "vo_v6_conceive",
-      description: "默认返回色板、光照和材质提示。传 compact=false 可获取装配与反思使用的完整蓝图及动态接口契约。",
+      description: "默认返回场景色板、高对比度可读 UI/HUD 语义色 `design_tokens`、光照与材质提示（多文件工程建议尽早将 `design_tokens` 与光比写入共享主题/常量模块以保持全局视觉统一）。传 compact=false 可获取装配与反思使用的完整蓝图及动态接口契约。",
       parameters: {
-        task_prompt: { type: "string", required: true, description: "创作任务描述" },
+        task_prompt: { type: "string", required: true, description: "用户原始客观创作任务描述（仅保留用户提到的题材、环境与功能，切勿自行脑补未指定的风格词或默认配色）" },
         character: { type: "string", description: "可选角色包 ID（省略则使用侧栏当前角色）" },
         modality: { type: "string", enum: ["three", "canvas", "svg", "pixel", "web"], description: "目标模态" },
         compact: { type: "boolean", description: "默认 true。要获取 interface_schema、scene_params 和 v6_blueprint，请传 false。" },
-        core_scene_query: { type: "string", description: "可选核心场景描述" },
+        core_scene_query: { type: "string", description: "可选客观场景主干短语（仅含题材、环境与物理实体名词，不含预设风格或颜色形容词）" },
         max_entities: { type: "number", description: "实体数上限，默认 8" },
         max_layers: { type: "number", description: "层数上限，默认 5" },
         strength: { type: "number", description: "可选干涉强度 0..100（省略则使用侧栏变阻器）" },
         hdr_mode: { type: "string", enum: ["auto", "on", "off"], description: "可选高动态光比模式：auto(自动识别)/on(强制开启)/off(关闭)" },
+        scope: { type: "string", description: "可选模块作用域名称（如 'module-a'），用于多角色分模块隔离或并发会话防串色" },
+        tokens_out_path: { type: "string", description: "可选工作区内 `.json` 路径，输出零品牌词的 W3C Design Tokens 文件（默认不覆盖已有文件）" },
+        overwrite_tokens: { type: "boolean", description: "仅在用户确认更新已有 tokens 文件时传 true" },
       },
       output: jsonOutput(),
       isConcurrencySafe: () => true,
@@ -188,12 +195,15 @@ export function apply(ctx, rawConfig = {}) {
     }),
     defineTool({
       name: "vo_v6_recall_entity",
-      description: "查询当前角色对某个物体/材质的色板、PBR 与共现记忆。",
+      description: "查询当前或指定作用域角色对某个物体/材质的色板、PBR 与共现记忆。",
       parameters: {
         phrase: { type: "string", required: true, description: "待回忆的物体或材质短语" },
         character: { type: "string", description: "可选角色包 ID" },
         include_neighbors: { type: "boolean", description: "默认包括共现邻居" },
         top_k: { type: "number", description: "返回条数，默认 3" },
+        scope: { type: "string", description: "可选模块作用域名称" },
+        strength: { type: "number", description: "可选干涉强度 0..100" },
+        expected_rev: { type: "string", description: "可选传入 conceive 返回的 rev 以检测中途设置变更" },
       },
       output: jsonOutput(),
       isConcurrencySafe: () => true,
@@ -211,6 +221,9 @@ export function apply(ctx, rawConfig = {}) {
         target_phrase: { type: "string", required: true, description: "目标物短语" },
         character: { type: "string", description: "可选角色包 ID" },
         rel_kind: { type: "string", enum: ["subject_relative", "parent_attachment"], description: "关系类型" },
+        scope: { type: "string", description: "可选模块作用域名称" },
+        strength: { type: "number", description: "可选干涉强度 0..100" },
+        expected_rev: { type: "string", description: "可选传入 conceive 返回的 rev 以检测中途设置变更" },
       },
       output: jsonOutput(),
       isConcurrencySafe: () => true,
@@ -234,6 +247,9 @@ export function apply(ctx, rawConfig = {}) {
           items: { type: "number" },
           description: "已注入实体 PID 列表",
         },
+        scope: { type: "string", description: "可选模块作用域名称" },
+        strength: { type: "number", description: "可选干涉强度 0..100" },
+        expected_rev: { type: "string", description: "可选传入 conceive 返回的 rev 以检测中途设置变更" },
       },
       output: jsonOutput(),
       isConcurrencySafe: () => true,
@@ -285,17 +301,25 @@ export function apply(ctx, rawConfig = {}) {
     }),
     defineTool({
       name: "vo_v6_reflect",
-      description: "在 CPU 上对照当前角色记忆评估渲染截图的光色与构图，返回距离指标与非强迫改进建议（保留两版供用户选择）。",
+      description: "在 CPU 上对照角色记忆评估单视图渲染截图（image_path）的光色构图，并/或在 OKLab 空间扫描工程代码文件（code_paths）检测偏离色板的默认霓虹色与跨作用域串色，返回非强迫改进建议。",
       parameters: {
-        image_path: { type: "string", required: true, description: "渲染图路径" },
+        image_path: { type: "string", description: "可选渲染截图路径（传 image_path 和/或 code_paths）" },
         task_prompt: { type: "string", required: true, description: "任务描述" },
+        code_paths: {
+          type: "array",
+          items: { type: "string" },
+          description: "可选源码/着色器/样式文件或目录路径列表，用于通用色值一致性扫描",
+        },
         v6_blueprint: {
           type: "object",
           additionalProperties: true,
-          description: "来自 vo_v6_conceive(compact=false) 的蓝图，省略时使用最近一次结果",
+          description: "来自 vo_v6_conceive(compact=false) 的蓝图，省略时使用当前作用域最近一次结果",
         },
         character: { type: "string", description: "可选角色包 ID" },
         round_idx: { type: "number", description: "当前轮次（默认 1）" },
+        scope: { type: "string", description: "可选模块作用域名称" },
+        strength: { type: "number", description: "可选干涉强度 0..100" },
+        expected_rev: { type: "string", description: "可选传入 conceive 返回的 rev 以检测中途设置变更" },
       },
       output: jsonOutput(),
       isConcurrencySafe: () => true,
@@ -342,7 +366,7 @@ export function apply(ctx, rawConfig = {}) {
         if (req.method === "GET") {
           return sendJson(res, 200, {
             name: "visualocean-v62-mcp",
-            version: "6.2.2",
+            version: "6.2.3.1",
             protocolVersion: "2024-11-05",
             transport: "http-jsonrpc",
             endpoint: "/visual-ocean/mcp",
@@ -385,7 +409,7 @@ export function apply(ctx, rawConfig = {}) {
           if (!mcp.isReady) {
             return sendJson(res, 200, {
               ok: true,
-              version: "6.2.2",
+              version: "6.2.3.1",
               device: "cpu",
               processRunning: false,
               settings: readSharedSettingsFallback(),
@@ -415,7 +439,7 @@ export function apply(ctx, rawConfig = {}) {
             broadcastEvent("state-changed", { enabled: false });
             return sendJson(res, 200, {
               ok: true,
-              version: "6.2.2",
+              version: "6.2.3.1",
               device: "cpu",
               processRunning: false,
               settings: readSharedSettingsFallback(),

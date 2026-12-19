@@ -47,6 +47,7 @@ python -m v6.install_bundle --all
 | [`G6`](G6.md) | Rain Garden | Courtyards, roof tiles and rainy ponds | 2,375 (1,458) | 24,000 / 27,491 | 43.0 | +0.26 | 0.512 | 79.6 MiB | `v6.2.3` |
 | [`G7`](G7.md) | Stage Lights | Theatre, music and stage lighting | 2,387 (1,458) | 24,000 / 26,559 | 43.2 | +0.25 | 0.513 | 79.1 MiB | `v6.2.3` |
 | [`G8`](G8.md) | Dusk Cinema | Film, prisms and reflected neon | 2,369 (1,458) | 24,000 / 27,033 | 43.2 | +0.26 | 0.511 | 78.8 MiB | `v6.2.3` |
+| [`B1_20yr`](B1_20yr.md) | Mountain Wind (20yr) | 20-year adolescent growth from `B1` (campus, cinema, games, badminton & hyperreal optics) | 2,391 (1,458) | 24,000 / 24,000 | 41.8 | +0.19 | 0.518 | 98.5 MiB | `v6.2.3.1` |
 
 ### Training Image Medium Mix Comparison (Aggregate Provenance)
 
@@ -143,6 +144,7 @@ python -m v6.install_bundle --all
 | [`G6`](G6.md) | 青瓦园林 | 园林、青瓦与雨中的荷塘 | 2,375（1,458） | 24,000 / 27,491 | 43.0 | +0.26 | 0.512 | 79.6 MiB | `v6.2.3` |
 | [`G7`](G7.md) | 星梦剧场 | 剧场、音乐与舞台灯光 | 2,387（1,458） | 24,000 / 26,559 | 43.2 | +0.25 | 0.513 | 79.1 MiB | `v6.2.3` |
 | [`G8`](G8.md) | 暮夜影院 | 胶片、棱镜与霓虹倒影 | 2,369（1,458） | 24,000 / 27,033 | 43.2 | +0.26 | 0.511 | 78.8 MiB | `v6.2.3` |
+| [`B1_20yr`](B1_20yr.md) | 山野逐风（20岁成长版） | 在 `B1` 10 岁基底上跨越 11–20 岁 360 轮成长（日常通勤校园、羽毛球馆、院线影像与游戏经验） | 2,391（1,458） | 24,000 / 24,000 | 41.8 | +0.19 | 0.518 | 98.5 MiB | `v6.2.3.1` |
 
 ### 大致训练图片媒介与来源构成对照说明
 

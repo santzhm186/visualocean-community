@@ -601,7 +601,7 @@ async function boot() {
 
   btnPower.addEventListener("click", () => {
     const nextOn = !(latestSnap?.settings?.enabled ?? true);
-    showToast(nextOn ? "正在启动 V6.2.2 纯 CPU 服务..." : "正在切入休眠待机...");
+    showToast(nextOn ? `正在启动 V${__VISUALOCEAN_VERSION__} 纯 CPU 服务...` : "正在切入休眠待机...");
     sendControl({ action: "set_service", enabled: nextOn, warm: nextOn && Boolean(latestSnap?.characters?.length) }, nextOn ? "忆海服务已就绪" : "服务已休眠");
   });
 

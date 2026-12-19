@@ -13,7 +13,22 @@ from PIL import Image, ImageOps
 
 IMAGE_ALLOWED_EXTS: frozenset[str] = frozenset({".png", ".jpg", ".jpeg", ".webp", ".bmp"})
 HTML_ALLOWED_EXTS: frozenset[str] = frozenset({".html", ".htm"})
+TOKENS_ALLOWED_EXTS: frozenset[str] = frozenset({".json"})
+CODE_SCAN_ALLOWED_EXTS: frozenset[str] = frozenset({
+    ".html", ".htm", ".css", ".scss", ".sass", ".less",
+    ".js", ".mjs", ".cjs", ".ts", ".tsx", ".jsx",
+    ".vue", ".svelte", ".astro",
+    ".gd", ".gdshader", ".tscn", ".tres",
+    ".cs", ".shader", ".glsl", ".wgsl", ".hlsl", ".frag", ".vert",
+    ".py", ".rs", ".json", ".svg", ".xml", ".yaml", ".yml", ".toml",
+})
+CODE_SCAN_SKIP_DIRS: frozenset[str] = frozenset({
+    ".git", "node_modules", ".venv", "venv", "__pycache__", ".godot",
+    "dist", "build", ".next", "target", ".pytest_cache", ".mypy_cache",
+})
 MAX_REFLECT_IMAGE_BYTES: int = 64 * 1024 * 1024
+MAX_CODE_SCAN_FILE_BYTES: int = 512 * 1024
+MAX_CODE_SCAN_FILES: int = 160
 SAFE_MAX_IMAGE_PIXELS: int = 40_000_000
 
 _CTRL_AND_BIDI_RE = re.compile(r"[\x00-\x1f\x7f-\x9f\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff]+")
@@ -117,7 +132,8 @@ def allowed_io_roots() -> list[Path]:
     """Return resolved filesystem roots allowed for MCP file read/write tools.
 
     If `VISUALOCEAN_ALLOWED_IO_DIR` is set (os.pathsep-separated), strictly enforce those roots.
-    Otherwise permit the current working directory and the OS temporary directory.
+    Otherwise permit the current working directory, host workspace roots (`VISUALOCEAN_WORKSPACE_DIR`),
+    the OS temporary directory, and `VISUALOCEAN_ROOT`.
     """
     raw = os.environ.get("VISUALOCEAN_ALLOWED_IO_DIR", "").strip()
     if raw:
@@ -125,6 +141,11 @@ def allowed_io_roots() -> list[Path]:
         if roots:
             return roots
     roots = [Path.cwd().resolve(), Path(tempfile.gettempdir()).resolve()]
+    raw_ws = os.environ.get("VISUALOCEAN_WORKSPACE_DIR", "").strip()
+    if raw_ws:
+        for part in raw_ws.split(os.pathsep):
+            if part.strip():
+                roots.append(Path(part).expanduser().resolve())
     env_root = os.environ.get("VISUALOCEAN_ROOT", "").strip()
     if env_root:
         roots.append(Path(env_root).expanduser().resolve())
@@ -191,6 +212,89 @@ def validate_write_html_path(raw_path: str | Path) -> Path:
         if rel.parts and rel.parts[0] in _PROTECTED_SUBDIRS:
             raise ValueError(f"Refusing to write assembled HTML into protected package directory '{rel.parts[0]}'")
     return resolved
+
+
+def validate_write_tokens_path(raw_path: str | Path) -> Path:
+    """Validate a design-tokens `.json` output path against allowed roots, extension, symlink, and package protection."""
+    cand = _validate_path_chars(raw_path)
+    if cand.suffix.lower() not in TOKENS_ALLOWED_EXTS:
+        raise ValueError(f"Tokens output path must end with .json, got '{cand.suffix}'")
+    if cand.exists() and cand.is_symlink():
+        raise ValueError("Refusing to write design tokens through a symlink")
+    resolved = cand.resolve(strict=False)
+    roots = allowed_io_roots()
+    if not any(_is_within(resolved, root) for root in roots):
+        raise ValueError(
+            "Tokens output path is outside allowed directories. Set VISUALOCEAN_ALLOWED_IO_DIR to permit another folder."
+        )
+    if _is_within(resolved, _PACKAGE_ROOT):
+        rel = resolved.relative_to(_PACKAGE_ROOT)
+        if rel.parts and rel.parts[0] in _PROTECTED_SUBDIRS:
+            raise ValueError(f"Refusing to write design tokens into protected package directory '{rel.parts[0]}'")
+    return resolved
+
+
+def validate_read_code_paths(
+    raw_paths: list[str | Path],
+    *,
+    max_files: int = MAX_CODE_SCAN_FILES,
+    max_file_bytes: int = MAX_CODE_SCAN_FILE_BYTES,
+) -> list[Path]:
+    """Resolve and validate files/directories for universal code-color scanning within allowed roots."""
+    if not isinstance(raw_paths, (list, tuple)) or not raw_paths:
+        raise ValueError("code_paths must be a non-empty list of file or directory paths")
+    roots = allowed_io_roots()
+    collected: list[Path] = []
+    seen: set[Path] = set()
+
+    def _add_file(fp: Path) -> None:
+        if len(collected) >= max_files:
+            return
+        if fp.is_symlink():
+            return
+        resolved_fp = fp.resolve(strict=True)
+        if resolved_fp in seen or not resolved_fp.is_file():
+            return
+        if resolved_fp.suffix.lower() not in CODE_SCAN_ALLOWED_EXTS:
+            return
+        if not any(_is_within(resolved_fp, r) for r in roots):
+            raise ValueError(
+                "Code scan path is outside allowed directories. Set VISUALOCEAN_ALLOWED_IO_DIR to permit another folder."
+            )
+        if resolved_fp.stat().st_size <= max_file_bytes:
+            seen.add(resolved_fp)
+            collected.append(resolved_fp)
+
+    for raw in raw_paths:
+        cand = _validate_path_chars(raw)
+        if cand.is_symlink():
+            raise ValueError("Symlink code paths are not allowed")
+        resolved = cand.resolve(strict=True)
+        if not any(_is_within(resolved, r) for r in roots):
+            raise ValueError(
+                "Code scan path is outside allowed directories. Set VISUALOCEAN_ALLOWED_IO_DIR to permit another folder."
+            )
+        if resolved.is_file():
+            if resolved.suffix.lower() not in CODE_SCAN_ALLOWED_EXTS:
+                raise ValueError(f"Unsupported code file extension '{resolved.suffix}'")
+            _add_file(resolved)
+        elif resolved.is_dir():
+            for dirpath, dirnames, filenames in os.walk(resolved, followlinks=False):
+                dirnames[:] = sorted(
+                    d for d in dirnames
+                    if d not in CODE_SCAN_SKIP_DIRS and not Path(dirpath, d).is_symlink()
+                )
+                for fn in sorted(filenames):
+                    if len(collected) >= max_files:
+                        break
+                    p = Path(dirpath, fn)
+                    if p.suffix.lower() in CODE_SCAN_ALLOWED_EXTS:
+                        _add_file(p)
+                if len(collected) >= max_files:
+                    break
+        else:
+            raise FileNotFoundError(f"Code scan path not found: {cand}")
+    return collected
 
 
 def open_image_rgb_safe(

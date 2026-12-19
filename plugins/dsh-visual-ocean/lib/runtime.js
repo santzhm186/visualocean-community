@@ -21,7 +21,12 @@ export function resolveRuntime(config = {}, env = process.env) {
   const pythonPath = config.pythonPath || env.VISUALOCEAN_PYTHON ||
     (sameRoot && saved.pythonPath) ||
     path.join(alpha11Root, ".venv", process.platform === "win32" ? "Scripts/python.exe" : "bin/python");
-  return { alpha11Root, pythonPath: path.resolve(pythonPath) };
+  const hfEndpoint = String(config.hfEndpoint || env.HF_ENDPOINT || saved.hfEndpoint || "").trim();
+  return {
+    alpha11Root,
+    pythonPath: path.resolve(pythonPath),
+    ...(hfEndpoint ? { hfEndpoint } : {}),
+  };
 }
 
 export function registerWebRoute(web, routePath, handler, logger) {

@@ -1,4 +1,4 @@
-# 忆海 VisualOcean 6.2.2 · DeepSeek Harness
+# 忆海 VisualOcean 6.2.3.1 · DeepSeek Harness
 
 该插件连接本机 Python MCP 服务，兼容 DeepSeek Harness `0.2.x` 与 `0.3.x`。先按[主项目说明](../../README.md)安装运行依赖和可信角色包，运行 `python -m v6.quickstart_probe` 验证召回。脚本需要 PowerShell 7、npm 和 DeepSeek Harness。安装时使用 DSH 的 `desktop` 配置。
 

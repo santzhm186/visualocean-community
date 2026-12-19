@@ -4,7 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 /**
- * Pure Stdio JSON-RPC 2.0 MCP Client for VisualOcean V6.2.1 (`python -u -m v6.visualocean_v6_mcp`).
+ * Pure Stdio JSON-RPC 2.0 MCP Client for VisualOcean V6.2.3.1 (`python -u -m v6.visualocean_v6_mcp`).
  * Pure CPU runtime, zero GPU VRAM theft, supports live start/stop/restart from DSH UI.
  */
 export class VisualOceanV6McpClient extends EventEmitter {
@@ -12,6 +12,8 @@ export class VisualOceanV6McpClient extends EventEmitter {
     super();
     this.pythonPath = options.pythonPath;
     this.alpha11Root = options.alpha11Root;
+    this.workspaceDir = options.workspaceDir ? path.resolve(options.workspaceDir) : process.cwd();
+    this.hfEndpoint = options.hfEndpoint ? String(options.hfEndpoint).trim() : "";
     this.logger = options.logger || console;
 
     this.proc = null;
@@ -29,7 +31,7 @@ export class VisualOceanV6McpClient extends EventEmitter {
   }
 
   async ensureStarted() {
-    if (this.disposed) throw new Error("VisualOcean V6.2.1 MCP client has been disposed");
+    if (this.disposed) throw new Error("VisualOcean V6.2.3.1 MCP client has been disposed");
     if (this.proc && !this.proc.killed && this.readyPromise) {
       return this.readyPromise;
     }
@@ -38,7 +40,18 @@ export class VisualOceanV6McpClient extends EventEmitter {
     }
     const mcpPy = path.join(this.alpha11Root, "v6", "visualocean_v6_mcp.py");
     if (!fs.existsSync(mcpPy)) {
-      throw new Error(`未找到 VisualOcean V6.2.1 MCP 服务: ${mcpPy}`);
+      throw new Error(`未找到 VisualOcean V6.2.3.1 MCP 服务: ${mcpPy}`);
+    }
+
+    const wsParts = [];
+    for (const part of String(process.env.VISUALOCEAN_WORKSPACE_DIR || "").split(path.delimiter)) {
+      if (part.trim()) wsParts.push(path.resolve(part.trim()));
+    }
+    for (const cand of [this.workspaceDir, process.cwd()]) {
+      if (cand) {
+        const res = path.resolve(cand);
+        if (!wsParts.includes(res)) wsParts.push(res);
+      }
     }
 
     const startTs = Date.now();
@@ -46,10 +59,12 @@ export class VisualOceanV6McpClient extends EventEmitter {
     this.readyPromise = new Promise((resolve, reject) => {
       const env = {
         ...process.env,
+        ...(this.hfEndpoint && !process.env.HF_ENDPOINT ? { HF_ENDPOINT: this.hfEndpoint } : {}),
         PYTHONUNBUFFERED: "1",
         PYTHONIOENCODING: "utf-8",
         PYTHONPATH: this.alpha11Root,
         VISUALOCEAN_ROOT: this.alpha11Root,
+        VISUALOCEAN_WORKSPACE_DIR: wsParts.join(path.delimiter),
       };
 
       const child = spawn(this.pythonPath, ["-u", "-m", "v6.visualocean_v6_mcp"], {
@@ -110,7 +125,7 @@ export class VisualOceanV6McpClient extends EventEmitter {
         this.proc = null;
         this.readyPromise = null;
         this.readyInfo = null;
-        failAll(new Error(`无法启动 VisualOcean V6.2.1 MCP: ${err.message}`));
+        failAll(new Error(`无法启动 VisualOcean V6.2.3.1 MCP: ${err.message}`));
       });
 
       child.on("exit", (code, signal) => {
@@ -118,7 +133,7 @@ export class VisualOceanV6McpClient extends EventEmitter {
         this.proc = null;
         this.readyPromise = null;
         this.readyInfo = null;
-        failAll(new Error(`VisualOcean V6.2.1 MCP 已停止 (code=${code}, signal=${signal})`));
+        failAll(new Error(`VisualOcean V6.2.3.1 MCP 已停止 (code=${code}, signal=${signal})`));
       });
 
       (async () => {
@@ -131,7 +146,7 @@ export class VisualOceanV6McpClient extends EventEmitter {
               params: {
                 protocolVersion: "2024-11-05",
                 capabilities: {},
-                clientInfo: { name: "dsh-visual-ocean", version: "6.2.2" },
+                clientInfo: { name: "dsh-visual-ocean", version: "6.2.3.1" },
               },
             },
             30000
@@ -146,7 +161,7 @@ export class VisualOceanV6McpClient extends EventEmitter {
           if (listResp.error) throw new Error(listResp.error.message || "MCP tools/list failed");
           this.cachedTools = listResp.result?.tools || [];
           this.readyInfo = {
-            serverInfo: initResp.result?.serverInfo || { name: "visualocean-v62-mcp", version: "6.2.2" },
+            serverInfo: initResp.result?.serverInfo || { name: "visualocean-v62-mcp", version: "6.2.3.1" },
             protocolVersion: initResp.result?.protocolVersion || "2024-11-05",
             toolCount: this.cachedTools.length,
             bootSec: Number(((Date.now() - startTs) / 1000).toFixed(2)),
@@ -173,7 +188,7 @@ export class VisualOceanV6McpClient extends EventEmitter {
   _sendRaw(payload, timeoutMs = 180000) {
     return new Promise((resolve, reject) => {
       if (!this.proc || this.proc.killed) {
-        reject(new Error("VisualOcean V6.2.1 MCP 进程未运行"));
+        reject(new Error("VisualOcean V6.2.3.1 MCP 进程未运行"));
         return;
       }
       const id = payload.id;

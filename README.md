@@ -6,7 +6,7 @@
 
 **给写代码的 AI 一份视觉记忆。**<br>
 做网页、画插画、搭 3D 场景时，AI 可以向忆海查询配色、布光和物体摆放的建议。<br>
-你可以用自己的图片培养一份记忆，也可以直接安装[全部 16 个官方 V6.2 角色包](docs/CHARACTERS.md)（[Releases](https://github.com/santzhm186/visualocean-community/releases/tag/v6.2.3)）。
+你可以用自己的图片培养一份记忆，也可以直接安装[官方 V6.2 角色包（16 个 10 岁初始包 + 20 岁成长版 `B1_20yr`）](docs/CHARACTERS.md)（[Releases](https://github.com/santzhm186/visualocean-community/releases/tag/v6.2.3.1)）。
 
 Visual memory for AI coding agents. **[Read in English](README.en.md)**
 
@@ -97,7 +97,7 @@ Visual memory for AI coding agents. **[Read in English](README.en.md)**
 
 **想先看看差别**，打开[在线对照](https://hncszqt.art/#compare)，选一个题目，再切换模型。无需安装。
 
-**想在自己的电脑上用**，v6.2.3 已提供全部 **16 个初始角色包（`B1`–`B8`、`G1`–`G8`）**，均采用零 `pickle` 纯数据格式，查询记忆只用 CPU，不用自己训练。默认先装 B1「山野逐风」，也可用 `--character` 或 `--all` 安装其他角色。[查看 16 角色对照与素材构成](docs/CHARACTERS.md) · [路线图](ROADMAP.md)
+**想在自己的电脑上用**，Windows 用户可直接从 [Releases v6.2.3.1](https://github.com/santzhm186/visualocean-community/releases/tag/v6.2.3.1) 下载 `VisualOcean-6.2.3.1-Windows-OneClick.zip` 一键部署（默认内置 20 岁成长版 `B1_20yr_V6.2` 与 DeepSeek Harness 原生插件）；源码版现已提供 **16 个 10 岁初始角色包（`B1`–`B8`、`G1`–`G8`）及 20 岁成长包 `B1_20yr`**，均采用零 `pickle` 纯数据格式，查询记忆只用 CPU，不用自己训练。默认先装 B1「山野逐风」，也可用 `--character B1_20yr` 或 `--all` 安装其他角色。[查看角色对照与素材构成](docs/CHARACTERS.md) · [路线图](ROADMAP.md)
 
 | 你想做什么 | 需要准备什么 |
 |---|---|
@@ -156,8 +156,8 @@ const poleMaterial = new THREE.MeshStandardMaterial({
 <details>
 <summary>手动下载、离线使用和旧版本升级</summary>
 
-- 查看全部 16 个官方角色包：`python -m v6.install_bundle --list`；安装指定角色：`python -m v6.install_bundle --character B2`（或 `G6_V6.2`）；一键安装全部 16 包：`python -m v6.install_bundle --all`。详见 [16 角色包对照](docs/CHARACTERS.md)。
-- 自动下载失败时，可从 [v6.2.2](https://github.com/santzhm186/visualocean-community/releases/tag/v6.2.2)（`B1_V6.2.zip`）或 [v6.2.3](https://github.com/santzhm186/visualocean-community/releases/tag/v6.2.3)（`B2_V6.2.zip`–`G8_V6.2.zip`）手动下载压缩包并保持原样，运行 `python -m v6.install_bundle --character B2 --archive B2_V6.2.zip`（或 `--all --archive-dir <目录>`）。安装器在解压前严格核对源码锚定的 SHA-256，且不会覆盖已有目录。
+- 查看全部官方角色包：`python -m v6.install_bundle --list`；安装指定角色：`python -m v6.install_bundle --character B1_20yr`（或 `B2`、`G6_V6.2`）；一键安装全部官方角色包：`python -m v6.install_bundle --all`。详见 [角色包对照](docs/CHARACTERS.md)。
+- 自动下载失败时，可从 [v6.2.2](https://github.com/santzhm186/visualocean-community/releases/tag/v6.2.2)（`B1_V6.2.zip`）、[v6.2.3](https://github.com/santzhm186/visualocean-community/releases/tag/v6.2.3)（`B2_V6.2.zip`–`G8_V6.2.zip`）或 [v6.2.3.1](https://github.com/santzhm186/visualocean-community/releases/tag/v6.2.3.1)（`B1_20yr_V6.2.zip`）手动下载压缩包并保持原样，运行 `python -m v6.install_bundle --character B1_20yr --archive B1_20yr_V6.2.zip`（或 `--all --archive-dir <目录>`）。安装器在解压前严格核对源码锚定的 SHA-256，且不会覆盖已有目录。
 - 源码版默认读取 `characters_v6/`。如果用 `python -m pip install .` 安装到环境中，在源码目录外运行时默认读取 `~/.visualocean/characters_v6`。可用 `VISUALOCEAN_CHARS_V6_DIR` 指向同一个角色包父目录。
 - 模型缓存完成后，设置 `HF_HUB_OFFLINE=1` 和 `TRANSFORMERS_OFFLINE=1` 即可离线进行文本查询。用 `HF_HUB_CACHE` 指定已有缓存。截图反思和训练需要单独缓存相关模型。
 - v6.2.2 的角色包使用 `safetensors` 和压缩 JSON。v6.2.1 的同名 ZIP 不兼容。官方 B1 可以保留旧包后另选目录重装。只有对自己信任的旧自训包，才使用 `python -m v6.convert_bundle OLD_DIR --out-dir NEW_DIR --allow-legacy-pickle`。[安全说明](SECURITY.md)

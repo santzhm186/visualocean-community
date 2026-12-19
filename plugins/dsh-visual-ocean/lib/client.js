@@ -1,5 +1,5 @@
 /**
- * DeepSeek Harness Web Client Bundle for 忆海 VisualOcean V6.2.2 (`dsh-visual-ocean` v6.2.2).
+ * DeepSeek Harness Web Client Bundle for 忆海 VisualOcean V6.2.3.1 (`dsh-visual-ocean` v6.2.3.1).
  *
  * Mounts cleanly into:
  *  - Left Sidebar Navigation ("忆海") + Main Workspace
@@ -435,7 +435,7 @@ window.__ModuleLoader__.load({
             "div",
             { style: { display: "flex", alignItems: "center", gap: "8px", fontWeight: 700 } },
             h(YihaiIcon, { size: 18 }),
-            h("span", null, "忆海 · VisualOcean V6.2.2")
+            h("span", null, "忆海 · VisualOcean V6.2.3.1")
           ),
           h(
             "div",
@@ -675,7 +675,7 @@ window.__ModuleLoader__.load({
         {
           type: "button",
           onClick: onOpen,
-          title: "打开忆海 VisualOcean V6.2.2 面板",
+          title: "打开忆海 VisualOcean V6.2.3.1 面板",
           style: {
             display: "inline-flex",
             alignItems: "center",

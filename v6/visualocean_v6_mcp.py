@@ -67,6 +67,13 @@ from v6.bchain_v6 import V6UnifiedMemoryTransformer
 from v6.blueprint_v6 import V6SealedEngine
 from v6.bundle_io import SAFE_BCHAIN_TENSORS, SAFE_BUNDLE_FILES
 from v6.contracts_v6 import ALPHA11_CHARS_V6_DIR
+from v6.design_tokens import (
+    compute_scope_rev,
+    derive_semantic_tokens,
+    normalize_scope,
+    scan_code_color_consistency,
+    write_w3c_design_tokens_file,
+)
 from v6.ocean_v6 import PORTABLE_PAIR_LIMIT, VisualOceanV6
 from v6.planner_v6 import (
     build_dynamic_interface_schema,
@@ -81,7 +88,7 @@ from v6.security import (
     validate_write_html_path,
 )
 
-SERVER_VERSION = "6.2.3"
+SERVER_VERSION = "6.2.3.1"
 APP_URI = "ui://visualocean/app.html"
 _BUNDLE_FILES = SAFE_BUNDLE_FILES
 _MANIFESTS = ("v6_manifest.json", "manifest_v6.json")
@@ -255,7 +262,7 @@ def _bundle_counts(meta: dict[str, Any]) -> dict[str, int | None]:
         value = obj.get(key)
         return value if isinstance(value, dict) else {}
 
-    audit = section(section(meta, "bundle_breakdown"), "audit")
+    audit = section(section(meta, "bundle_breakdown"), "audit") or section(meta, "reload_audit")
     counts = section(section(meta, "memory_profile"), "entity_counts")
     entities = number(
         section(audit, "level2_entity_audit").get("total_prototypes"),
@@ -281,9 +288,63 @@ class VisualOceanV62Service:
         self._engines: dict[str, V6SealedEngine] = {}
         self._text_vec_cache: dict[str, np.ndarray] = {}
         self._last_blueprints: dict[str, dict[str, Any]] = {}
+        self._scope_states: dict[str, dict[str, Any]] = {}
         self._events: deque[dict[str, Any]] = deque(read_recent_events(32), maxlen=64)
         self._boot_ts = time.time()
         self._fixed_payload_cache: tuple[str, float, dict[str, Any]] | None = None
+
+    @staticmethod
+    def _effective_strength(
+        strength: int | None,
+        st: dict[str, Any],
+        *,
+        explicit_non_default_scope: bool = False,
+    ) -> int:
+        if strength is None:
+            return int(st["interference_strength"])
+        req_s = max(0, min(100, int(strength)))
+        if req_s == 0 and not explicit_non_default_scope and st["enabled"] and st["interference_strength"] > 0:
+            return int(st["interference_strength"])
+        return req_s
+
+    def _scope_rev_status(
+        self,
+        *,
+        norm_scope: str,
+        cid: str,
+        eff_strength: int,
+        eff_hdr_mode: str,
+        expected_rev: str | None = None,
+    ) -> dict[str, Any]:
+        prev = self._scope_states.get(norm_scope)
+        prev_pal = prev["palette"] if prev else []
+        cur_rev = compute_scope_rev(
+            character=cid,
+            strength=eff_strength,
+            hdr_mode=eff_hdr_mode,
+            scope=norm_scope,
+            palette=prev_pal,
+        )
+        exp = str(expected_rev or "").strip().lower()
+        changed = False
+        prev_rev = None
+        if prev is not None:
+            prev_rev = prev["rev"]
+            if prev["character"] != cid or prev["strength"] != eff_strength or prev["hdr_mode"] != eff_hdr_mode:
+                changed = True
+        if exp and exp != cur_rev:
+            changed = True
+            if prev_rev is None:
+                prev_rev = exp
+        info: dict[str, Any] = {"scope": norm_scope, "rev": cur_rev, "rev_changed": changed}
+        if changed:
+            info["previous_rev"] = prev_rev
+            info["rev_notice"] = (
+                f"Scope '{norm_scope}' visual revision changed ({prev_rev} -> {cur_rev}; "
+                f"character={cid}, strength={eff_strength}%). Apply updated cues only to upcoming steps "
+                "and ask the user before rewriting existing project files."
+            )
+        return info
 
     def _fixed_payload_section(self, section: str) -> dict[str, Any] | None:
         raw_path = os.environ.get("VISUALOCEAN_FIXED_PAYLOAD", "").strip()
@@ -540,6 +601,9 @@ class VisualOceanV62Service:
         strength: int | None = None,
         hdr_mode: str | None = None,
         compact: bool = True,
+        scope: str | None = None,
+        tokens_out_path: str | None = None,
+        overwrite_tokens: bool = False,
         explicit_state_schema: dict[str, list[str]] | None = None,
         explicit_anchors: list[str] | None = None,
     ) -> dict[str, Any]:
@@ -548,31 +612,31 @@ class VisualOceanV62Service:
             self._emit("conceive_fixed", character=fixed.get("character", "FIXED"), strength=fixed.get("strength", 85), summary="FIX 固定载荷返回")
             return fixed
         st = load_shared_settings()
+        norm_scope = normalize_scope(scope)
+        explicit_named_scope = bool(scope and norm_scope != "default")
         cid = self._resolve_character(character)
-        # Guardrail: respect user's sidebar rheostat; prevent small models from accidentally muting an enabled plugin with strength=0
-        if strength is None:
-            eff_strength = st["interference_strength"]
-        else:
-            req_s = max(0, min(100, int(strength)))
-            eff_strength = st["interference_strength"] if (req_s == 0 and st["enabled"] and st["interference_strength"] > 0) else req_s
+        # Guardrail: respect user's sidebar rheostat on default scope; allow explicit named scopes to opt into 0%
+        eff_strength = self._effective_strength(strength, st, explicit_non_default_scope=explicit_named_scope)
         eff_hdr_mode = _normalize_hdr_mode(st.get("hdr_mode", "auto") if hdr_mode is None else hdr_mode)
         mod_map = {"3d": "three", "threejs": "three", "webgl": "three", "2d": "canvas", "html": "web", "game": "canvas"}
         m_low = str(modality or "three").strip().lower()
         modality = mod_map.get(m_low, m_low if m_low in ("three", "canvas", "svg", "pixel", "web") else "three")
 
-        if not st["enabled"] or eff_strength == 0:
-            self._emit("conceive_bypass", character=cid, strength=0, summary=f"忆海静默跳过（开关={st['enabled']}，强度={eff_strength}%）")
+        if (not st["enabled"] and strength is None) or eff_strength == 0:
+            self._emit("conceive_bypass", character=cid, strength=0, summary=f"忆海静默跳过（scope={norm_scope}，开关={st['enabled']}，强度={eff_strength}%）")
             out_bypass: dict[str, Any] = {
                 "character": cid,
+                "scope": norm_scope,
+                "rev": "00000000",
                 "modality": modality,
                 "active": False,
-                "interference_strength": eff_strength,
+                "interference_strength": 0,
                 "soft_guidance": {
                     "round": 1,
                     "strength": 0,
                     "band": "bypass_silent",
                     "hard_binding": False,
-                    "guidance_text": "VisualOcean is currently in standby / 0% strength. Proceed freely without character memory interference.",
+                    "guidance_text": "VisualOcean is currently in standby / 0% strength for this scope. Proceed freely without character memory interference.",
                 },
             }
             if not compact:
@@ -651,8 +715,64 @@ class VisualOceanV62Service:
             summary=f"构思唤起 {cid}（强度 {eff_strength}%{hdr_tag}）：召回 {len(ents)} 实体 · 亮度 {atm.get('mean_luminance')}",
         )
 
+        pal_top = (atm.get("chromatic_palette") or [])[:5]
+        pal_inline = ", ".join(pal_top) if pal_top else "the recalled palette"
+        ent_pals = [(e.get("chromatic_palette") or [])[:3] for e in ents[:6]]
+        design_tokens = derive_semantic_tokens(
+            pal_top,
+            entity_palettes=ent_pals,
+            mean_luma=atm.get("mean_luminance"),
+            warm_cool=float(atm.get("warm_cool_index") or 0.0),
+        )
+        rev = compute_scope_rev(
+            character=cid,
+            strength=eff_strength,
+            hdr_mode=eff_hdr_mode,
+            scope=norm_scope,
+            palette=pal_top,
+        )
+        hdr_summary = {
+            "mode": eff_hdr_mode,
+            "active": bool(hdr_p.get("active")),
+            "reason": hdr_p.get("trigger_reason"),
+            "luma_p02_p99": bp_macro.scene_params.get("lumaP02P99"),
+            "key_fill_ratio": hdr_p.get("key_fill_ratio"),
+            "ambient": bp_macro.scene_params.get("ambientIntensity"),
+            "sun": bp_macro.scene_params.get("sunIntensity"),
+            "point_light": bp_macro.scene_params.get("pointLightIntensity"),
+            "exposure": bp_macro.scene_params.get("exposure"),
+        }
+        self._scope_states[norm_scope] = {
+            "scope": norm_scope,
+            "rev": rev,
+            "character": cid,
+            "strength": eff_strength,
+            "hdr_mode": eff_hdr_mode,
+            "palette": pal_top,
+            "entity_palettes": ent_pals,
+            "design_tokens": design_tokens,
+            "blueprint": bp_v6,
+        }
+        tokens_file_info: dict[str, Any] | None = None
+        if tokens_out_path:
+            tokens_file_info = write_w3c_design_tokens_file(
+                tokens_out_path,
+                scope=norm_scope,
+                rev=rev,
+                design_tokens=design_tokens,
+                recalled_palette=pal_top,
+                hdr=hdr_summary,
+                roughness=atm.get("roughness_mean"),
+                overwrite=bool(overwrite_tokens),
+            )
+        ui_tokens_inline = (
+            f"text_primary={design_tokens['text_primary']}, accent_primary={design_tokens['accent_primary']}, "
+            f"accent_secondary={design_tokens['accent_secondary']}, signal_ok={design_tokens['signal_ok']}, "
+            f"signal_warn={design_tokens['signal_warn']}, signal_danger={design_tokens['signal_danger']}"
+        )
+
         if compact:
-            # 25x slimmed LLM-facing payload (~500-700 tokens instead of 12,000 tokens!)
+            # 25x slimmed LLM-facing payload (~600-750 tokens instead of 12,000 tokens!)
             cam = bp_v6.get("camera_3d") or {}
             compact_ents = []
             for e in ents[:6]:
@@ -674,29 +794,22 @@ class VisualOceanV62Service:
                 elif e.get("pos_3d_world"):
                     item["pos3d"] = e["pos_3d_world"]
                 compact_ents.append(item)
-            return {
+            out_compact: dict[str, Any] = {
                 "character": cid,
+                "scope": norm_scope,
+                "rev": rev,
                 "modality": modality,
                 "active": True,
                 "strength": eff_strength,
-                "hdr": {
-                    "mode": eff_hdr_mode,
-                    "active": bool(hdr_p.get("active")),
-                    "reason": hdr_p.get("trigger_reason"),
-                    "luma_p02_p99": bp_macro.scene_params.get("lumaP02P99"),
-                    "key_fill_ratio": hdr_p.get("key_fill_ratio"),
-                    "ambient": bp_macro.scene_params.get("ambientIntensity"),
-                    "sun": bp_macro.scene_params.get("sunIntensity"),
-                    "point_light": bp_macro.scene_params.get("pointLightIntensity"),
-                    "exposure": bp_macro.scene_params.get("exposure"),
-                },
+                "hdr": hdr_summary,
                 "atmosphere": {
                     "luma": atm.get("mean_luminance"),
                     "warm_cool": atm.get("warm_cool_index"),
                     "rough": atm.get("roughness_mean"),
                     "emis_share": atm.get("emissive_share"),
-                    "palette": (atm.get("chromatic_palette") or [])[:5],
+                    "palette": pal_top,
                 },
+                "design_tokens": design_tokens,
                 "camera": {
                     "fov": cam.get("fov_x_deg"),
                     "horizon_y": cam.get("horizon_y_norm"),
@@ -704,16 +817,33 @@ class VisualOceanV62Service:
                 },
                 "entities": compact_ents,
                 "guidance": soft_r1["guidance_text"],
-                "note": "Write your deliverable directly (vo_v6_assemble is only for explicit multi-module assembly). You may call vo_v6_recall_entity or vo_v6_spatial_prior for specific materials and object placement while coding, and optionally vo_v6_reflect after taking a rendered screenshot.",
+                "note": (
+                    "Write your deliverable directly (vo_v6_assemble is only for explicit multi-module assembly). "
+                    f"For multi-file projects (e.g., Godot, Unity, or multi-module web apps), persist the palette above ([{pal_inline}]) "
+                    f"together with contrast-safe `design_tokens` ({ui_tokens_inline}), "
+                    "lighting/exposure, and material tokens in a shared theme or constants module early — rather than substituting "
+                    "generic default neon/teal-orange palettes that the user did not ask for — so world, UI/HUD, shader, and VFX files "
+                    "stay visually coherent (single-file deliverables can use `design_tokens` directly without extra theme files). "
+                    "You may call vo_v6_recall_entity or vo_v6_spatial_prior for specific materials and object placement "
+                    "while coding, and optionally vo_v6_reflect (passing image_path and/or code_paths) to verify visual and code-color alignment. "
+                    "Keep VisualOcean / 忆海 strictly behind the scenes: never use 'VisualOcean', '忆海', or character "
+                    "bundle IDs as brand names, titles, UI copy, or credits in the user's deliverable unless explicitly requested."
+                ),
             }
+            if tokens_file_info is not None:
+                out_compact["tokens_file"] = tokens_file_info
+            return out_compact
 
-        return {
+        out_full: dict[str, Any] = {
             "character": cid,
+            "scope": norm_scope,
+            "rev": rev,
             "modality": modality,
             "active": True,
             "interference_strength": eff_strength,
             "hdr_mode": eff_hdr_mode,
             "hdr_active": bool(hdr_p.get("active")),
+            "design_tokens": design_tokens,
             "v6_blueprint": bp_v6,
             "interface_schema": schema,
             "elastic_roles": [s.role for s in bp_macro.subdomains],
@@ -721,7 +851,54 @@ class VisualOceanV62Service:
             "soft_guidance": soft_r1,
             "formatted_cues": bp_macro.outer_skin_cues,
             "injected_pids": injected_pids,
+            "note": (
+                f"For multi-file projects (e.g., Godot, Unity, or multi-module web apps), persist the palette above ([{pal_inline}]) "
+                f"together with contrast-safe `design_tokens` ({ui_tokens_inline}), "
+                "lighting/exposure, and material tokens in a shared theme or constants module early — rather than substituting "
+                "generic default neon/teal-orange palettes that the user did not ask for — so world, UI/HUD, shader, and VFX files "
+                "stay visually coherent. "
+                "Keep VisualOcean / 忆海 strictly behind the scenes: never use 'VisualOcean', '忆海', or character "
+                "bundle IDs as brand names, titles, UI copy, or credits in the user's deliverable unless explicitly requested."
+            ),
         }
+        if tokens_file_info is not None:
+            out_full["tokens_file"] = tokens_file_info
+        return out_full
+
+    def _resolve_scoped_context(
+        self,
+        *,
+        character: str | None = None,
+        scope: str | None = None,
+        strength: int | None = None,
+        expected_rev: str | None = None,
+    ) -> tuple[dict[str, Any], str, str, int, dict[str, Any]]:
+        st = load_shared_settings()
+        norm_scope = normalize_scope(scope)
+        explicit_named_scope = bool(scope and norm_scope != "default")
+        bound = self._scope_states.get(norm_scope) if explicit_named_scope else None
+
+        if character is not None or bound is None:
+            cid = self._resolve_character(character)
+        else:
+            cid = self._resolve_character(bound["character"])
+
+        if strength is not None:
+            eff_strength = self._effective_strength(strength, st, explicit_non_default_scope=explicit_named_scope)
+        elif bound is not None:
+            eff_strength = int(bound["strength"])
+        else:
+            eff_strength = int(st["interference_strength"])
+
+        eff_hdr_mode = bound["hdr_mode"] if bound is not None else _normalize_hdr_mode(st.get("hdr_mode", "auto"))
+        rev_info = self._scope_rev_status(
+            norm_scope=norm_scope,
+            cid=cid,
+            eff_strength=eff_strength,
+            eff_hdr_mode=eff_hdr_mode,
+            expected_rev=expected_rev,
+        )
+        return st, norm_scope, cid, eff_strength, rev_info
 
     # ------------------------------------------------------------------
     # Tool 3: MCP Mid-Thought On-Demand Entity Pull
@@ -733,26 +910,41 @@ class VisualOceanV62Service:
         phrase: str,
         top_k: int = 3,
         include_neighbors: bool = True,
+        scope: str | None = None,
+        strength: int | None = None,
+        expected_rev: str | None = None,
     ) -> dict[str, Any]:
         fixed = self._fixed_payload_section("recall_entity")
         if fixed is not None:
             self._emit("recall_entity_fixed", character=fixed.get("character", "FIXED"), summary="FIX 固定实体返回")
             return fixed
-        st = load_shared_settings()
-        cid = self._resolve_character(character)
+        st, norm_scope, cid, eff_strength, rev_info = self._resolve_scoped_context(
+            character=character, scope=scope, strength=strength, expected_rev=expected_rev
+        )
+        if (not st["enabled"] and strength is None) or eff_strength == 0:
+            return {
+                "active": False,
+                "character": cid,
+                "scope": norm_scope,
+                "rev": "00000000",
+                "interference_strength": 0,
+                "matched_entities": [],
+            }
         eng = self._get_engine(cid)
         pvec = self._encode_text_cached(phrase)
         res = eng.recall_entity(phrase, pvec, top_k=top_k, include_neighbors=include_neighbors)
         if isinstance(res.get("matched_entities"), list):
             res["matched_entities"] = [sanitize_entity_dict(m) for m in res["matched_entities"]]
+        res["active"] = True
         res["character"] = cid
-        res["interference_strength"] = st["interference_strength"]
+        res["interference_strength"] = eff_strength
+        res.update(rev_info)
 
         top_m = (res.get("matched_entities") or [{}])[0]
         self._emit(
             "recall_entity",
             character=cid,
-            strength=st["interference_strength"],
+            strength=eff_strength,
             query=phrase,
             nodes=[
                 {
@@ -777,13 +969,26 @@ class VisualOceanV62Service:
         subject_phrase: str,
         target_phrase: str,
         rel_kind: str = "subject_relative",
+        scope: str | None = None,
+        strength: int | None = None,
+        expected_rev: str | None = None,
     ) -> dict[str, Any]:
         fixed = self._fixed_payload_section("spatial_prior")
         if fixed is not None:
             self._emit("spatial_prior_fixed", character=fixed.get("character", "FIXED"), summary="FIX 固定空间返回")
             return fixed
-        st = load_shared_settings()
-        cid = self._resolve_character(character)
+        st, norm_scope, cid, eff_strength, rev_info = self._resolve_scoped_context(
+            character=character, scope=scope, strength=strength, expected_rev=expected_rev
+        )
+        if (not st["enabled"] and strength is None) or eff_strength == 0:
+            return {
+                "active": False,
+                "character": cid,
+                "scope": norm_scope,
+                "rev": "00000000",
+                "interference_strength": 0,
+                "multimodal_peaks": [],
+            }
         eng = self._get_engine(cid)
         s_vec = self._encode_text_cached(subject_phrase)
         t_vec = self._encode_text_cached(target_phrase)
@@ -792,13 +997,15 @@ class VisualOceanV62Service:
         for key in ("subject_matched", "target_matched"):
             if isinstance(res.get(key), dict) and res[key].get("label") is not None:
                 res[key]["label"] = sanitize_label(res[key]["label"], max_len=48, fallback="entity")
+        res["active"] = True
         res["character"] = cid
-        res["interference_strength"] = st["interference_strength"]
+        res["interference_strength"] = eff_strength
+        res.update(rev_info)
 
         self._emit(
             "spatial_prior",
             character=cid,
-            strength=st["interference_strength"],
+            strength=eff_strength,
             link=[res["subject_matched"].get("label") or subject_phrase, res["target_matched"].get("label") or target_phrase],
             peaks=[p.get("rel_xyz") for p in (res.get("multimodal_peaks") or [])[:3]],
             summary=f"空间法则 `{subject_phrase}` ⇄ `{target_phrase}`（{len(res.get('multimodal_peaks') or [])} 个多峰）",
@@ -817,13 +1024,26 @@ class VisualOceanV62Service:
         completed_layer_output: str,
         already_injected_pids: list[int] | None = None,
         max_new_entities: int = 4,
+        scope: str | None = None,
+        strength: int | None = None,
+        expected_rev: str | None = None,
     ) -> dict[str, Any]:
         fixed = self._fixed_payload_section("layer_step_recall")
         if fixed is not None:
             self._emit("layer_delta_fixed", character=fixed.get("character", "FIXED"), summary="FIX 固定层间返回")
             return fixed
-        st = load_shared_settings()
-        cid = self._resolve_character(character)
+        st, norm_scope, cid, eff_strength, rev_info = self._resolve_scoped_context(
+            character=character, scope=scope, strength=strength, expected_rev=expected_rev
+        )
+        if (not st["enabled"] and strength is None) or eff_strength == 0:
+            return {
+                "active": False,
+                "character": cid,
+                "scope": norm_scope,
+                "rev": "00000000",
+                "interference_strength": 0,
+                "delta_entities": [],
+            }
         eng = self._get_engine(cid)
         res = eng.incremental_layer_recall(
             completed_layer_output,
@@ -835,13 +1055,15 @@ class VisualOceanV62Service:
         )
         if isinstance(res.get("delta_entities"), list):
             res["delta_entities"] = [sanitize_entity_dict(e) for e in res["delta_entities"]]
+        res["active"] = True
         res["character"] = cid
-        res["interference_strength"] = st["interference_strength"]
+        res["interference_strength"] = eff_strength
+        res.update(rev_info)
 
         self._emit(
             "layer_delta",
             character=cid,
-            strength=st["interference_strength"],
+            strength=eff_strength,
             completed_role=completed_role,
             next_role=next_role,
             nodes=[
@@ -906,27 +1128,122 @@ class VisualOceanV62Service:
         return assemble_v62_2d_html(bp, mod_objs, interface_schema, out_html=safe_out)
 
     # ------------------------------------------------------------------
-    # Tool 7: Pure CPU Aesthetic Reflection + Two-Tier Soft Guidance (User Chooses)
+    # Tool 7: Pure CPU Aesthetic Reflection + Universal Code-Color Drift Audit (User Chooses)
     # ------------------------------------------------------------------
     def reflect(
         self,
         *,
         character: str | None = None,
-        image_path: str,
-        task_prompt: str,
+        image_path: str | None = None,
+        task_prompt: str = "",
         v6_blueprint: dict[str, Any] | None = None,
         round_idx: int = 1,
+        code_paths: list[str] | None = None,
+        scope: str | None = None,
+        strength: int | None = None,
+        expected_rev: str | None = None,
     ) -> dict[str, Any]:
         fixed = self._fixed_payload_section("reflect")
         if fixed is not None:
             self._emit("reflect_fixed", character=fixed.get("character", "FIXED"), summary="FIX 固定反思返回")
             return fixed
-        safe_img = validate_read_image_path(image_path)
-        st = load_shared_settings()
-        cid = self._resolve_character(character)
-        bp_ref = v6_blueprint if (isinstance(v6_blueprint, dict) and "scene_atmosphere" in v6_blueprint) else (self._last_blueprints.get(cid) or {})
+        if not image_path and not code_paths:
+            raise ValueError("Provide image_path and/or code_paths for vo_v6_reflect")
+        safe_img = validate_read_image_path(image_path) if image_path else None
+        st, norm_scope, cid, eff_strength, rev_info = self._resolve_scoped_context(
+            character=character, scope=scope, strength=strength, expected_rev=expected_rev
+        )
+        if (not st["enabled"] and strength is None) or eff_strength == 0:
+            # Still validate code_paths security boundary even in standby if passed
+            if code_paths:
+                from v6.security import validate_read_code_paths
+                validate_read_code_paths(list(code_paths))
+            return {
+                "active": False,
+                "character": cid,
+                "scope": norm_scope,
+                "rev": "00000000",
+                "round_evaluated": round_idx,
+                "interference_strength": 0,
+                "recommend_candidate_b": False,
+                "decision_owner": "user",
+            }
+
+        scope_state = self._scope_states.get(norm_scope)
+        if isinstance(v6_blueprint, dict) and "scene_atmosphere" in v6_blueprint:
+            bp_ref = v6_blueprint
+        elif scope_state is not None and scope_state["character"] == cid:
+            bp_ref = scope_state.get("blueprint") or {}
+        else:
+            bp_ref = self._last_blueprints.get(cid) or {}
+
+        code_audit: dict[str, Any] | None = None
+        if code_paths:
+            atm_ref = bp_ref.get("scene_atmosphere") or {}
+            ref_pal = sanitize_palette(
+                (scope_state["palette"] if (scope_state and scope_state["character"] == cid) else atm_ref.get("chromatic_palette")) or [],
+                max_items=6,
+            )
+            ref_ent_pals = (
+                scope_state["entity_palettes"]
+                if (scope_state and scope_state["character"] == cid)
+                else [(e.get("chromatic_palette") or [])[:3] for e in (bp_ref.get("entity_inventory") or [])[:6]]
+            )
+            if scope_state and scope_state["character"] == cid and scope_state.get("design_tokens"):
+                ref_tokens = scope_state["design_tokens"]
+            else:
+                ref_tokens = derive_semantic_tokens(
+                    ref_pal,
+                    entity_palettes=ref_ent_pals,
+                    mean_luma=atm_ref.get("mean_luminance"),
+                    warm_cool=float(atm_ref.get("warm_cool_index") or 0.0),
+                )
+            other_scopes_map: dict[str, list[str]] = {}
+            for sc_key, sc_val in self._scope_states.items():
+                if sc_key != norm_scope:
+                    sc_hexes = list(sc_val.get("palette") or []) + [
+                        v for k, v in (sc_val.get("design_tokens") or {}).items() if k != "polarity" and isinstance(v, str)
+                    ]
+                    other_scopes_map[sc_key] = sc_hexes
+
+            code_audit = scan_code_color_consistency(
+                code_paths,
+                design_tokens=ref_tokens,
+                recalled_palette=ref_pal,
+                entity_palettes=ref_ent_pals,
+                scope=norm_scope,
+                other_scopes=other_scopes_map,
+            )
+
+        if safe_img is None:
+            # Fast universal code-only token & drift audit (<10 ms, no image encoder needed)
+            assert code_audit is not None
+            self._emit(
+                "reflect_code",
+                character=cid,
+                strength=eff_strength,
+                scope=norm_scope,
+                alignment_ratio=code_audit["alignment_ratio"],
+                off_palette_count=code_audit["off_palette_count"],
+                summary=(
+                    f"代码色值校验 {cid} [{norm_scope}]：一致率={code_audit['alignment_ratio']:.1%} · "
+                    f"色板外字面量={code_audit['off_palette_count']}"
+                ),
+            )
+            out_code_only: dict[str, Any] = {
+                "active": True,
+                "character": cid,
+                **rev_info,
+                "round_evaluated": round_idx,
+                "interference_strength": eff_strength,
+                "code_color_audit": code_audit,
+                "recommend_candidate_b": bool(round_idx <= 1 and not code_audit["coherent"]),
+                "decision_owner": "user",
+            }
+            return out_code_only
+
         eng = self._get_engine(cid)
-        q_core = task_prompt.split(".")[0].strip()[:260]
+        q_core = (task_prompt or "visual scene").split(".")[0].strip()[:260] or "visual scene"
         task_vec = self._encode_text_cached(q_core)
         vecs_7, phys = self.eyes.encode_image_7eyes_and_layered(safe_img)
         empty_pkt = {
@@ -938,32 +1255,44 @@ class VisualOceanV62Service:
         refl = eng.reflect_3d(empty_pkt, vecs_7, task_vec)
         next_round = 2 if (round_idx <= 1 and not refl["settled"]) else round_idx
         soft_guidance = strength_band_guidance(
-            st["interference_strength"],
+            eff_strength,
             bp_ref,
             round_idx=next_round,
             reflection=refl,
             rendered_phys=phys,
         )
+        if code_audit and code_audit.get("suggestions"):
+            soft_guidance = dict(soft_guidance)
+            soft_guidance["guidance_text"] = (
+                f"{soft_guidance['guidance_text']}\n[Code Token Audit] {' '.join(code_audit['suggestions'])}"
+            )
         self._emit(
             "reflect",
             character=cid,
-            strength=st["interference_strength"],
+            strength=eff_strength,
             gap_rad=refl["mean_gap_rad"],
             eye_gaps=refl["eye_gaps"],
             settled=refl["settled"],
             summary=f"审美反思 {cid} (R{round_idx})：Gap={refl['mean_gap_rad']:.4f} rad · settled={refl['settled']}",
         )
-        return {
+        out_refl: dict[str, Any] = {
+            "active": True,
             "character": cid,
+            **rev_info,
             "round_evaluated": round_idx,
-            "interference_strength": st["interference_strength"],
+            "interference_strength": eff_strength,
             "reflection": refl,
             "rendered_luma": round(float((phys.get("luminance") or {}).get("mean", 50.0)), 1),
             "rendered_warm_cool": round(float(phys.get("warm_cool_index", 0.0)), 3),
-            "recommend_candidate_b": bool(round_idx <= 1 and not refl["settled"]),
+            "recommend_candidate_b": bool(
+                round_idx <= 1 and (not refl["settled"] or (code_audit is not None and not code_audit["coherent"]))
+            ),
             "soft_guidance": soft_guidance,
             "decision_owner": "user",
         }
+        if code_audit is not None:
+            out_refl["code_color_audit"] = code_audit
+        return out_refl
 
 
 # ---------------------------------------------------------------------------
@@ -988,7 +1317,7 @@ TOOL_SCHEMAS: list[dict[str, Any]] = [
     {
         "name": "vo_v6_open_console",
         "title": "忆海 · VisualOcean",
-        "description": "Open the interactive VisualOcean V6.2.3 sidebar console with live thinking graph, one-click CPU service toggle, character bundle selector, and 0–100% interference rheostat.",
+        "description": "Open the interactive VisualOcean V6.2.3.1 sidebar console with live thinking graph, one-click CPU service toggle, character bundle selector, and 0–100% interference rheostat.",
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -1025,26 +1354,29 @@ TOOL_SCHEMAS: list[dict[str, Any]] = [
     },
     {
         "name": "vo_v6_conceive",
-        "description": "Initial scene planning lookup: returns compact atmosphere, HDR lighting ratios, camera prior, key entity palettes/PBR materials, and strength-scaled non-coercive suggestions (~600 tokens). Set compact=false only when you explicitly need the full v6_blueprint and interface_schema for vo_v6_assemble.",
+        "description": "Initial scene planning lookup: returns compact atmosphere, contrast-safe semantic UI/HUD `design_tokens`, HDR lighting ratios, camera prior, key entity palettes/PBR materials, scope revision anchor `rev`, and strength-scaled non-coercive suggestions (~680 tokens). Set compact=false only when you explicitly need the full v6_blueprint and interface_schema for vo_v6_assemble.",
         "inputSchema": {
             "type": "object",
             "properties": {
                 "character": {"type": "string", "description": "Optional character ID; defaults to the user's selected character in the VisualOcean panel."},
-                "task_prompt": {"type": "string"},
+                "task_prompt": {"type": "string", "description": "User's objective task description (pass only the subject, setting, and requirements the user stated; do NOT pre-invent style adjectives or default color schemes before recall)."},
                 "modality": {"type": "string", "enum": ["three", "canvas", "svg", "pixel", "web"], "default": "three"},
-                "core_scene_query": {"type": "string"},
+                "core_scene_query": {"type": "string", "description": "Optional objective scene noun phrase (subject, environment, and physical objects only; do NOT add unrequested style or color adjectives)."},
                 "max_entities": {"type": "integer", "default": 8},
                 "max_layers": {"type": "integer", "default": 5},
                 "strength": {"type": "integer", "minimum": 0, "maximum": 100},
                 "hdr_mode": {"type": "string", "enum": ["auto", "on", "off"], "description": "Optional HDR dynamic-range mode: 'auto' (default, detects high-contrast/point-light/night scenes), 'on' (force HDR contrast), or 'off' (balanced SDR)."},
-                "compact": {"type": "boolean", "default": True, "description": "Return compact LLM-friendly summary (default true, ~600 tokens). Set false only for full raw multi-module blueprint."},
+                "compact": {"type": "boolean", "default": True, "description": "Return compact LLM-friendly summary (default true, ~680 tokens). Set false only for full raw multi-module blueprint."},
+                "scope": {"type": "string", "description": "Optional module/sub-project scope name (e.g. 'module-a') to isolate character/strength settings across multi-character modules or parallel sessions."},
+                "tokens_out_path": {"type": "string", "description": "Optional workspace `.json` path to deterministically emit a brand-free W3C Design Tokens file (preserves existing user files unless overwrite_tokens=true)."},
+                "overwrite_tokens": {"type": "boolean", "default": False, "description": "Set true only after user confirmation to overwrite an existing tokens_out_path file."},
             },
             "required": ["task_prompt"],
         },
     },
     {
         "name": "vo_v6_recall_entity",
-        "description": "Query the active character's entity memory on CPU for palette, luminance, roughness, metallic and emissive properties, 3D scale and co-occurring objects.",
+        "description": "Query the active or scoped character's entity memory on CPU for palette, luminance, roughness, metallic and emissive properties, 3D scale and co-occurring objects.",
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -1052,6 +1384,9 @@ TOOL_SCHEMAS: list[dict[str, Any]] = [
                 "phrase": {"type": "string"},
                 "top_k": {"type": "integer", "default": 3},
                 "include_neighbors": {"type": "boolean", "default": True},
+                "scope": {"type": "string", "description": "Optional module scope name bound in vo_v6_conceive."},
+                "strength": {"type": "integer", "minimum": 0, "maximum": 100},
+                "expected_rev": {"type": "string", "description": "Optional rev handle from vo_v6_conceive to detect mid-session setting changes."},
             },
             "required": ["phrase"],
         },
@@ -1066,6 +1401,9 @@ TOOL_SCHEMAS: list[dict[str, Any]] = [
                 "subject_phrase": {"type": "string"},
                 "target_phrase": {"type": "string"},
                 "rel_kind": {"type": "string", "enum": ["subject_relative", "parent_attachment"], "default": "subject_relative"},
+                "scope": {"type": "string", "description": "Optional module scope name bound in vo_v6_conceive."},
+                "strength": {"type": "integer", "minimum": 0, "maximum": 100},
+                "expected_rev": {"type": "string", "description": "Optional rev handle from vo_v6_conceive to detect mid-session setting changes."},
             },
             "required": ["subject_phrase", "target_phrase"],
         },
@@ -1082,6 +1420,9 @@ TOOL_SCHEMAS: list[dict[str, Any]] = [
                 "completed_layer_output": {"type": "string"},
                 "already_injected_pids": {"type": "array", "items": {"type": "integer"}},
                 "max_new_entities": {"type": "integer", "default": 4},
+                "scope": {"type": "string", "description": "Optional module scope name bound in vo_v6_conceive."},
+                "strength": {"type": "integer", "minimum": 0, "maximum": 100},
+                "expected_rev": {"type": "string", "description": "Optional rev handle from vo_v6_conceive to detect mid-session setting changes."},
             },
             "required": ["completed_role", "next_role", "completed_layer_output"],
         },
@@ -1104,17 +1445,21 @@ TOOL_SCHEMAS: list[dict[str, Any]] = [
     },
     {
         "name": "vo_v6_reflect",
-        "description": "Evaluate a rendered screenshot against the active character's visual memory on CPU. Returns visual distance metrics and non-coercive Round-1/Round-2 suggestions so the user can compare candidates and choose their favorite.",
+        "description": "Evaluate a rendered screenshot (`image_path`) against the active/scoped character's visual memory on CPU, and/or scan project source/shader files (`code_paths`) in OKLab space for off-palette color drift and cross-scope bleed. Returns non-coercive suggestions while keeping final choice with the user.",
         "inputSchema": {
             "type": "object",
             "properties": {
                 "character": {"type": "string"},
-                "image_path": {"type": "string"},
+                "image_path": {"type": "string", "description": "Optional path to a rendered single-view screenshot (provide image_path and/or code_paths)."},
                 "task_prompt": {"type": "string"},
                 "v6_blueprint": {"type": "object", "additionalProperties": True},
                 "round_idx": {"type": "integer", "default": 1},
+                "code_paths": {"type": "array", "items": {"type": "string"}, "description": "Optional file or directory paths to scan for universal color-token alignment (#hex, 0xhex, rgb/hsl, Color(), shader vec3)."},
+                "scope": {"type": "string", "description": "Optional module scope name bound in vo_v6_conceive."},
+                "strength": {"type": "integer", "minimum": 0, "maximum": 100},
+                "expected_rev": {"type": "string", "description": "Optional rev handle from vo_v6_conceive to detect mid-session setting changes."},
             },
-            "required": ["image_path", "task_prompt"],
+            "required": ["task_prompt"],
         },
     },
 ]

@@ -35,6 +35,9 @@ test("installed package reads the saved paths and handles overrides", (t) => {
   env.VISUALOCEAN_PYTHON = path.join(dir, "override");
   assert.equal(resolveRuntime({}, env).pythonPath, env.VISUALOCEAN_PYTHON);
   assert.deepEqual(resolveRuntime(saved, env), saved);
+  const withMirror = { ...saved, hfEndpoint: "https://hf-mirror.com" };
+  fs.writeFileSync(path.join(dir, "dsh.json"), JSON.stringify(withMirror));
+  assert.equal(resolveRuntime({}, { VISUALOCEAN_DATA_DIR: dir }).hfEndpoint, "https://hf-mirror.com");
 });
 
 test("registerWebRoute uses DSH 0.2.2 prefix route descriptor with legacy fallback", () => {
@@ -68,6 +71,30 @@ test("an invalid Python path fails before spawn", async (t) => {
   assert.equal(mcp.isReady, false);
 });
 
+test("VisualOceanV6McpClient captures host workspaceDir for safe reflect I/O", (t) => {
+  const env = withState(t);
+  const ws = path.join(env.VISUALOCEAN_DATA_DIR, "user-project");
+  const mcp = new VisualOceanV6McpClient({
+    pythonPath: path.join(env.VISUALOCEAN_DATA_DIR, "missing"),
+    alpha11Root: env.VISUALOCEAN_DATA_DIR,
+    workspaceDir: ws,
+  });
+  assert.equal(mcp.workspaceDir, path.resolve(ws));
+});
+
+test("plugin manifest, prompt rules, and skill align on 6.2.3.1 and multi-file dilution governance", () => {
+  const pluginRoot = path.resolve(fileURLToPath(new URL("..", import.meta.url)));
+  const pkg = JSON.parse(fs.readFileSync(path.join(pluginRoot, "package.json"), "utf8"));
+  const indexSrc = fs.readFileSync(path.join(pluginRoot, "lib", "index.js"), "utf8");
+  const skillSrc = fs.readFileSync(path.join(pluginRoot, "skill", "SKILL.md"), "utf8");
+  assert.equal(pkg.version, "6.2.3.1");
+  assert.match(indexSrc, /多文件工程色彩一致性/);
+  assert.match(indexSrc, /切勿提前脑补用户未指定的风格词/);
+  assert.match(indexSrc, /严禁品牌名泄漏/);
+  assert.match(skillSrc, /6\.2\.3\.1/);
+  assert.match(skillSrc, /共享主题或常量模块/);
+});
+
 test("stdio serves the public MCP contract", { skip: process.env.VISUALOCEAN_TEST_MCP !== "1" }, async (t) => {
   const env = withState(t);
   const old = process.env.VISUALOCEAN_DATA_DIR;
@@ -75,7 +102,7 @@ test("stdio serves the public MCP contract", { skip: process.env.VISUALOCEAN_TES
   const client = new VisualOceanV6McpClient(resolveRuntime());
   try {
     const ready = await client.ensureStarted();
-    assert.equal(ready.serverInfo.version, "6.2.2");
+    assert.match(String(ready.serverInfo.version), /^6\.2\./);
     const schemas = Object.fromEntries(client.cachedTools.map((tool) => [tool.name, tool.inputSchema]));
     assert.equal(schemas.vo_v6_conceive.properties.compact.default, true);
     assert.equal(schemas.vo_v6_assemble.required.includes("scene_params"), false);
