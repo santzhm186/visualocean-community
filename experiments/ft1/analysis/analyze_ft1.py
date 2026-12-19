@@ -14,17 +14,15 @@ from __future__ import annotations
 import argparse
 import json
 import math
-import random
+import os
 import sqlite3
 from collections import defaultdict
 from contextlib import closing
 from pathlib import Path
 from typing import Any
 
-import numpy as np
-
-EXP_DIR = Path(r"E:\忆海\visualocean-release\experiments\ft1")
-KEY_PATH = EXP_DIR / "blind_review" / "data" / "trials_key.json"
+EXP_DIR = Path(__file__).resolve().parents[1]
+KEY_PATH = Path(os.environ.get("DATA_DIR") or (EXP_DIR / "blind_review" / "data")) / "trials_key.json"
 PHASE3_AGG_PATH = EXP_DIR / "analysis" / "phase3_aggregate_metrics.json"
 
 
@@ -63,46 +61,37 @@ def wilcoxon_signed_rank_two_sided(diffs: list[float]) -> float:
         i = j + 1
     w_plus = sum(r for r, d in zip(ranks, nz) if d > 0)
     if n <= 20:
-        # Exact distribution via DP over 2^n sign flips (exact even with ties!)
-        rng = random.Random(20261214)
-        if n <= 18:
-            ge = 0
-            le = 0
-            total = 1 << n
-            for mask in range(total):
-                s = 0.0
-                for bit in range(n):
-                    if (mask >> bit) & 1:
-                        s += ranks[bit]
-                if s >= w_plus - 1e-9:
-                    ge += 1
-                if s <= w_plus + 1e-9:
-                    le += 1
-            return min(1.0, 2.0 * min(ge, le) / total)
+        # All average ranks are half-integers. Count exact sign patterns by sum.
+        counts = [1] + [0] * (n * (n + 1))
+        for rank in ranks:
+            step = int(2 * rank)
+            for j in range(len(counts) - 1, step - 1, -1):
+                counts[j] += counts[j - step]
+        observed = int(2 * w_plus)
+        tail = min(sum(counts[:observed + 1]), sum(counts[observed:]))
+        return min(1.0, 2.0 * tail / (1 << n))
     # Normal approximation with continuity correction
     mean = n * (n + 1) / 4.0
-    sd = math.sqrt(n * (n + 1) * (2 * n + 1) / 24.0)
-    z = (abs(w_plus - mean) - 0.5) / sd if sd > 0 else 0.0
+    sd = math.sqrt(sum(r * r for r in ranks) / 4.0)
+    z = max(0.0, abs(w_plus - mean) - 0.5) / sd if sd > 0 else 0.0
     return math.erfc(z / math.sqrt(2.0))
 
 
-def stratified_permutation_p(unit_diffs_by_task: dict[str, list[float]], n_perm: int = 10000) -> float:
-    """Two-sided sign-flip permutation test preserving task clustering (flips sign per task or unit)."""
-    all_d = [d for ds in unit_diffs_by_task.values() for d in ds]
-    if not all_d:
-        return 1.0
-    obs = abs(sum(all_d) / len(all_d))
-    rng = random.Random(20261214)
-    # Cluster-level sign flip across tasks (exact if <= 6 tasks = 64 flips) + unit-level permutation
+def stratified_permutation_p(unit_diffs_by_task: dict[str, list[float]]) -> float:
+    """Flip all repetitions of each FT-1 task together (at most 2^6 patterns)."""
+    groups = [sum(ds) for ds in unit_diffs_by_task.values() if ds]
+    observed = abs(sum(groups))
+    patterns = 1 << len(groups)
     ge = 0
-    for _ in range(n_perm):
-        s = sum(d * (1 if rng.random() < 0.5 else -1) for d in all_d) / len(all_d)
-        if abs(s) >= obs - 1e-12:
-            ge += 1
-    return (ge + 1) / (n_perm + 1)
+    for mask in range(patterns):
+        permuted = sum(d if mask & (1 << i) else -d for i, d in enumerate(groups))
+        ge += abs(permuted) >= observed - 1e-12
+    return ge / patterns
 
 
 def analyze(db_path: Path, *, exclude_devs: bool = True, require_att_pass: bool = True, exclude_runs: set[str] | None = None) -> dict[str, Any]:
+    if not KEY_PATH.is_file():
+        raise FileNotFoundError("Set DATA_DIR to the bank containing the matching private trials_key.json")
     key_data = json.loads(KEY_PATH.read_text(encoding="utf-8"))
     tkey = key_data["trials_key"]
     exclude_runs = exclude_runs or set()
@@ -114,6 +103,8 @@ def analyze(db_path: Path, *, exclude_devs: bool = True, require_att_pass: bool 
 
     ans_by_sub: dict[str, list[dict[str, Any]]] = defaultdict(list)
     for a in ans_rows:
+        if a["trial_id"] not in tkey:
+            raise ValueError("Answer data does not match this trial bank. Check DATA_DIR and the database.")
         ans_by_sub[a["submission_id"]].append(a)
 
     # Evaluate attention checks per submission
@@ -128,8 +119,10 @@ def analyze(db_path: Path, *, exclude_devs: bool = True, require_att_pass: bool 
                 att_total += 1
                 if a["q1"] == info["expected_slot"]:
                     att_ok += 1
-        passed_att = (att_total == 0) or (att_ok == att_total)
-        keep = True
+        # v3 permits early exit. Count real responses after the check, never empty sessions.
+        expected = 2 if s["packet_id"] in {"P1", "P2", "P3", "P4", "P5", "P6"} else 1
+        passed_att = att_total >= expected and att_ok == att_total
+        keep = len(ans_by_sub[sid]) > att_total
         if exclude_devs and s["is_dev"]:
             keep = False
         if require_att_pass and not passed_att:
@@ -207,10 +200,10 @@ def analyze(db_path: Path, *, exclude_devs: bool = True, require_att_pass: bool 
                 "majority_wins": maj_wins,
                 "majority_ties": maj_ties,
                 "majority_losses": maj_losses,
-                "majority_win_rate": round(maj_win_rate, 4) if maj_win_rate is not None else None,
+                "majority_win_rate": maj_win_rate,
                 "mean_vote_share": round(mean_vote_share, 4) if mean_vote_share is not None else None,
                 "sign_test_p_two_sided": round(exact_sign_test_two_sided(maj_wins, maj_losses), 4) if n_units else None,
-                "wilcoxon_p_two_sided": round(wilcoxon_signed_rank_two_sided(diffs), 4) if n_units else None,
+                "wilcoxon_p_two_sided": wilcoxon_signed_rank_two_sided(diffs) if n_units else None,
                 "perm_p_two_sided": round(stratified_permutation_p(unit_diffs_by_task), 4) if n_units else None,
             }
 
@@ -237,7 +230,7 @@ def analyze(db_path: Path, *, exclude_devs: bool = True, require_att_pass: bool 
             "n_triplets_rated": len(unit_accs),
             "n_responses": n_total,
             "correct": correct_total,
-            "accuracy": round(acc, 4) if acc is not None else None,
+            "accuracy": acc,
             "binom_p_gt_third": round(exact_binom_ge(correct_total, n_total, 1.0 / 3.0), 4) if n_total else None,
             "by_task": {t: round(v[0] / v[1], 3) if v[1] else None for t, v in sorted(by_task.items())},
         }
@@ -247,9 +240,13 @@ def analyze(db_path: Path, *, exclude_devs: bool = True, require_att_pass: bool 
     h2 = pw_summary["B1_vs_FIX"]["q1"]
     h3_test = oo_summary["test_B1_G7"]
     h3_ctrl = oo_summary["posctrl_B1_OFF"]
+    def passes_pairwise(result: dict[str, Any]) -> bool:
+        rate, p = result["majority_win_rate"], result["wilcoxon_p_two_sided"]
+        return rate is not None and rate >= 0.60 and p is not None and p < 0.10
+
     decisions = {
-        "H1_B1_gt_OFF": bool(h1["majority_win_rate"] is not None and h1["majority_win_rate"] >= 0.60 and (h1["wilcoxon_p_two_sided"] or 1.0) < 0.10),
-        "H2_B1_gt_FIX": bool(h2["majority_win_rate"] is not None and h2["majority_win_rate"] >= 0.60 and (h2["wilcoxon_p_two_sided"] or 1.0) < 0.10),
+        "H1_B1_gt_OFF": passes_pairwise(h1),
+        "H2_B1_gt_FIX": passes_pairwise(h2),
         "H3_B1_vs_G7_distinguishable": bool((h3_test["accuracy"] or 0) >= 0.50 and (h3_ctrl["accuracy"] or 0) >= 0.60),
         "H3_posctrl_valid": bool((h3_ctrl["accuracy"] or 0) >= 0.60),
     }
@@ -272,6 +269,7 @@ def render_report_md(res: dict[str, Any], res_no_r022: dict[str, Any], phase3: d
     oo = res["odd_one_out"]
     st = phase3["main72_arm_stats"]
     sep = phase3["separation_ratios"]
+    function_status = "达标" if st["B1"]["func_pass_rate"] >= st["OFF"]["func_pass_rate"] - 10 else "未达标"
 
     def fmt_pct(x: float | None) -> str:
         return f"{x * 100:.1f}%" if x is not None else "N/A"
@@ -288,7 +286,7 @@ def render_report_md(res: dict[str, Any], res_no_r022: dict[str, Any], phase3: d
         f"| **H1** B1 优于 OFF | B1 vs OFF (Q1) | 单位胜率 {fmt_pct(pw['B1_vs_OFF']['q1']['majority_win_rate'])}（票率 {fmt_pct(pw['B1_vs_OFF']['q1']['mean_vote_share'])}） | {pw['B1_vs_OFF']['q1']['wilcoxon_p_two_sided']} / {pw['B1_vs_OFF']['q1']['sign_test_p_two_sided']} / {pw['B1_vs_OFF']['q1']['perm_p_two_sided']} | **{'成立' if d['H1_B1_gt_OFF'] else '不成立'}** |",
         f"| **H2** 检索优于冻结卡 | B1 vs FIX (Q1) | 单位胜率 {fmt_pct(pw['B1_vs_FIX']['q1']['majority_win_rate'])}（票率 {fmt_pct(pw['B1_vs_FIX']['q1']['mean_vote_share'])}） | {pw['B1_vs_FIX']['q1']['wilcoxon_p_two_sided']} / {pw['B1_vs_FIX']['q1']['sign_test_p_two_sided']} / {pw['B1_vs_FIX']['q1']['perm_p_two_sided']} | **{'成立' if d['H2_B1_gt_FIX'] else '不成立'}** |",
         f"| **H3** 角色可辨认 | B1 vs G7 三选一 | 正确率 {fmt_pct(oo['test_B1_G7']['accuracy'])}（阳性对照 B1/OFF: {fmt_pct(oo['posctrl_B1_OFF']['accuracy'])}） | 二项检验 p={oo['test_B1_G7']['binom_p_gt_third']}（随机 33.3%） | **{'成立' if d['H3_B1_vs_G7_distinguishable'] else '不成立'}** |",
-        f"| **功能无损** | B1 vs OFF | B1 {st['B1']['func_pass_rate']}% vs OFF {st['OFF']['func_pass_rate']}% | — | **达标** |",
+        f"| **功能无损** | B1 vs OFF | B1 {st['B1']['func_pass_rate']}% vs OFF {st['OFF']['func_pass_rate']}% | — | **{function_status}** |",
         "",
         "## 2. 问题 2（更不像 AI 通用模板）与 FIX vs OFF 补充对照",
         "",
@@ -299,7 +297,7 @@ def render_report_md(res: dict[str, Any], res_no_r022: dict[str, Any], phase3: d
         "",
         "## 3. 自动指标与机制摘要（Phase 3）",
         "",
-        f"- 色板采纳率：B1 `{st['B1']['mean_palette_adoption']}%` > G7 `{st['G7']['mean_palette_adoption']}%` > FIX `{st['FIX']['mean_palette_adoption']}%`",
+        f"- 色板采纳率：B1 `{st['B1']['mean_palette_adoption']}%` · G7 `{st['G7']['mean_palette_adoption']}%` · FIX `{st['FIX']['mean_palette_adoption']}%`",
         f"- 截图平均光色（L* / 冷暖 a*+b*）：OFF `{st['OFF']['mean_shot_luma']} / {st['OFF']['mean_shot_warm_ab']}` · FIX `{st['FIX']['mean_shot_luma']} / {st['FIX']['mean_shot_warm_ab']}` · B1 `{st['B1']['mean_shot_luma']} / {st['B1']['mean_shot_warm_ab']}` · G7 `{st['G7']['mean_shot_luma']} / {st['G7']['mean_shot_warm_ab']}`",
         f"- 主色分离比：`B1 vs OFF = {sep['B1_vs_OFF']}` · `B1 vs FIX = {sep['B1_vs_FIX']}` · `B1 vs G7 = {sep['B1_vs_G7']}`",
         "",

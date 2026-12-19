@@ -3,6 +3,26 @@ import EventEmitter from "node:events";
 import fs from "node:fs";
 import path from "node:path";
 
+// Python runs from the installation directory. Resolve only file arguments,
+// leaving ordinary text, empty inputs and schema validation to the server.
+function workspaceArgs(name, args, cwd) {
+  const resolve = (p) => typeof p === "string" && p.trim() && !p.startsWith("~/")
+    ? path.resolve(cwd, p.trim()) : p;
+  if (name === "vo_v6_conceive" && args?.tokens_out_path) {
+    return { ...args, tokens_out_path: resolve(args.tokens_out_path) };
+  }
+  if (name === "vo_v6_assemble" && args?.out_html) {
+    return { ...args, out_html: resolve(args.out_html) };
+  }
+  if (name === "vo_v6_reflect" && args) {
+    const result = { ...args };
+    if (args.image_path) result.image_path = resolve(args.image_path);
+    if (Array.isArray(args.code_paths)) result.code_paths = args.code_paths.map(resolve);
+    return result;
+  }
+  return args;
+}
+
 /**
  * Pure Stdio JSON-RPC 2.0 MCP Client for VisualOcean V6.2.3.1 (`python -u -m v6.visualocean_v6_mcp`).
  * Pure CPU runtime, zero GPU VRAM theft, supports live start/stop/restart from DSH UI.
@@ -47,12 +67,11 @@ export class VisualOceanV6McpClient extends EventEmitter {
     for (const part of String(process.env.VISUALOCEAN_WORKSPACE_DIR || "").split(path.delimiter)) {
       if (part.trim()) wsParts.push(path.resolve(part.trim()));
     }
-    for (const cand of [this.workspaceDir, process.cwd()]) {
-      if (cand) {
-        const res = path.resolve(cand);
-        if (!wsParts.includes(res)) wsParts.push(res);
-      }
+    // A path-list separator inside a directory name would create extra roots.
+    if (this.workspaceDir.includes(path.delimiter)) {
+      throw new Error("Workspace path contains the platform path-list separator");
     }
+    if (!wsParts.includes(this.workspaceDir)) wsParts.push(this.workspaceDir);
 
     const startTs = Date.now();
     this.readyInfo = null;
@@ -214,8 +233,12 @@ export class VisualOceanV6McpClient extends EventEmitter {
       this._notify({ jsonrpc: "2.0", method, params: req.params || {} });
       return null;
     }
+    let params = req?.params || {};
+    if (method === "tools/call" && params.arguments) {
+      params = { ...params, arguments: workspaceArgs(params.name, params.arguments, this.workspaceDir) };
+    }
     const resp = await this._sendRaw(
-      { jsonrpc: "2.0", id: this.nextId++, method, params: req?.params || {} },
+      { jsonrpc: "2.0", id: this.nextId++, method, params },
       timeoutMs
     );
     return { ...resp, id: req?.id ?? null };
@@ -224,7 +247,7 @@ export class VisualOceanV6McpClient extends EventEmitter {
   async callTool(name, args = {}, timeoutMs = 180000) {
     await this.ensureStarted();
     const resp = await this._sendRaw(
-      { jsonrpc: "2.0", id: this.nextId++, method: "tools/call", params: { name, arguments: args } },
+      { jsonrpc: "2.0", id: this.nextId++, method: "tools/call", params: { name, arguments: workspaceArgs(name, args, this.workspaceDir) } },
       timeoutMs
     );
     if (resp.error) throw new Error(resp.error.message || `MCP tool error: ${name}`);

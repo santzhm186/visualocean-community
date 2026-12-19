@@ -10,6 +10,7 @@ Contains:
 from __future__ import annotations
 
 import json
+import os
 import tarfile
 import tempfile
 from pathlib import Path
@@ -17,15 +18,29 @@ from pathlib import Path
 from PIL import Image
 
 HERE = Path(__file__).resolve().parent
-DATA_DIR = HERE / "data"
-OUT_TAR = Path(r"C:\Users\Samst\.gemini\antigravity\brain\73ae90e8-acaf-4a64-afb8-96bad500c965\scratch\ft1-deploy-v3.tar.gz")
+DATA_DIR = Path(os.environ.get("DATA_DIR") or (HERE / "data"))
+OUT_TAR = Path(os.environ.get("FT1_DEPLOY_TAR") or (HERE / "ft1-deploy-v3.tar.gz"))
 
 
 def main() -> None:
     pub_raw = (DATA_DIR / "trials_public.json").read_text(encoding="utf-8")
     pub_webp = pub_raw.replace(".png", ".webp")
-    key_data = json.loads((DATA_DIR / "trials_key.json").read_text(encoding="utf-8"))
-    image_map: dict[str, str] = key_data["image_map"]
+    key_path = DATA_DIR / "trials_key.json"
+    if not key_path.is_file():
+        raise SystemExit("Missing private trials_key.json. Run build_blind_trials.py or set DATA_DIR to the matching bank.")
+    key_data = json.loads(key_path.read_text(encoding="utf-8"))
+    trials = json.loads(pub_raw)["trials"]
+    if set(key_data["trials_key"]) != set(trials):
+        raise SystemExit("The public trials and private key belong to different banks.")
+    # The private map can also contain runs excluded by the leakage audit.
+    referenced = set()
+    for t in trials.values():
+        groups = ([t["left_images"], t["right_images"]] if t["kind"] == "pairwise"
+                  else [o["images"] for o in t["options"]])
+        referenced.update(Path(i["url"]).name for group in groups for i in group)
+    if not referenced or not referenced.issubset(key_data["image_map"]):
+        raise SystemExit("Missing image mapping for the public trial bank.")
+    image_map = {i: key_data["image_map"][i] for i in sorted(referenced)}
 
     with tempfile.TemporaryDirectory(prefix="ft1_pkg_v3_") as td:
         stage = Path(td)

@@ -7,7 +7,7 @@ import os
 from pathlib import Path
 import re
 import tempfile
-from typing import Any
+from typing import Any, Callable
 
 from PIL import Image, ImageOps
 
@@ -219,7 +219,7 @@ def validate_write_tokens_path(raw_path: str | Path) -> Path:
     cand = _validate_path_chars(raw_path)
     if cand.suffix.lower() not in TOKENS_ALLOWED_EXTS:
         raise ValueError(f"Tokens output path must end with .json, got '{cand.suffix}'")
-    if cand.exists() and cand.is_symlink():
+    if cand.is_symlink():
         raise ValueError("Refusing to write design tokens through a symlink")
     resolved = cand.resolve(strict=False)
     roots = allowed_io_roots()
@@ -239,18 +239,27 @@ def validate_read_code_paths(
     *,
     max_files: int = MAX_CODE_SCAN_FILES,
     max_file_bytes: int = MAX_CODE_SCAN_FILE_BYTES,
+    on_skip: Callable[[Path, str], None] | None = None,
 ) -> list[Path]:
-    """Resolve and validate files/directories for universal code-color scanning within allowed roots."""
+    """Validate code scan paths, optionally reporting exclusions without changing the return type."""
     if not isinstance(raw_paths, (list, tuple)) or not raw_paths:
         raise ValueError("code_paths must be a non-empty list of file or directory paths")
     roots = allowed_io_roots()
     collected: list[Path] = []
     seen: set[Path] = set()
+    truncated = False
+
+    def _skip(fp: Path, reason: str) -> None:
+        if on_skip is not None:
+            on_skip(fp, reason)
+
+    def _walk_error(exc: OSError) -> None:
+        _skip(Path(exc.filename or "."), "unreadable")
 
     def _add_file(fp: Path) -> None:
-        if len(collected) >= max_files:
-            return
+        nonlocal truncated
         if fp.is_symlink():
+            _skip(fp, "symlink")
             return
         resolved_fp = fp.resolve(strict=True)
         if resolved_fp in seen or not resolved_fp.is_file():
@@ -261,7 +270,12 @@ def validate_read_code_paths(
             raise ValueError(
                 "Code scan path is outside allowed directories. Set VISUALOCEAN_ALLOWED_IO_DIR to permit another folder."
             )
-        if resolved_fp.stat().st_size <= max_file_bytes:
+        if resolved_fp.stat().st_size > max_file_bytes:
+            _skip(fp, "too_large")
+        elif len(collected) >= max_files:
+            truncated = True
+            _skip(fp, "file_limit")
+        else:
             seen.add(resolved_fp)
             collected.append(resolved_fp)
 
@@ -279,18 +293,29 @@ def validate_read_code_paths(
                 raise ValueError(f"Unsupported code file extension '{resolved.suffix}'")
             _add_file(resolved)
         elif resolved.is_dir():
-            for dirpath, dirnames, filenames in os.walk(resolved, followlinks=False):
-                dirnames[:] = sorted(
-                    d for d in dirnames
-                    if d not in CODE_SCAN_SKIP_DIRS and not Path(dirpath, d).is_symlink()
-                )
+            if truncated:
+                _skip(resolved, "file_limit")
+                continue
+            for dirpath, dirnames, filenames in os.walk(resolved, onerror=_walk_error, followlinks=False):
+                included = []
+                for name in sorted(dirnames):
+                    if name in CODE_SCAN_SKIP_DIRS:
+                        continue
+                    if Path(dirpath, name).is_symlink():
+                        _skip(Path(dirpath, name), "symlink")
+                    else:
+                        included.append(name)
+                dirnames[:] = included
                 for fn in sorted(filenames):
-                    if len(collected) >= max_files:
-                        break
                     p = Path(dirpath, fn)
                     if p.suffix.lower() in CODE_SCAN_ALLOWED_EXTS:
-                        _add_file(p)
-                if len(collected) >= max_files:
+                        try:
+                            _add_file(p)
+                        except OSError:
+                            _skip(p, "unreadable")
+                        if truncated:
+                            break
+                if truncated:
                     break
         else:
             raise FileNotFoundError(f"Code scan path not found: {cand}")

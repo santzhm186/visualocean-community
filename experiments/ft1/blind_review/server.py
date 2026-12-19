@@ -12,7 +12,7 @@ Key features:
       * Background preloads all 10 trials in the batch immediately on question 1.
       * Optimistic async answer queue (instant transitions, 3x background retry).
   - 7-day public guardrails:
-      * Salted IP-hash rate limiting (no plaintext IPs stored; <= 40 answers/min, <= 160 total/IP).
+      * Salted IP-hash rate limiting (45 POSTs/min, 240/hour, 480 distinct answers/IP).
       * Configurable automatic cutoff timestamp (CUTOFF_ISO, e.g. 2026-12-22T23:59:59+08:00).
       * Relative /ft1/ redirects so both https://www.tinxie.art/ft1/ and https://hncszqt.art/ft1/
         share the exact same backend and SQLite database seamlessly.
@@ -27,6 +27,7 @@ import json
 import os
 import random
 import re
+import secrets
 import sqlite3
 import threading
 import time
@@ -36,7 +37,7 @@ from contextlib import closing
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
-from urllib.parse import parse_qs, urlsplit
+from urllib.parse import urlsplit
 
 HERE = Path(__file__).resolve().parent
 DATA_DIR = Path(os.environ.get("DATA_DIR") or (HERE / "data"))
@@ -51,13 +52,20 @@ REAL_PW_IDS = [tid for tid, t in TRIALS.items() if t["kind"] == "pairwise"]
 REAL_OO_IDS = [tid for tid, t in TRIALS.items() if t["kind"] == "odd_one_out" and not tid.startswith("AC")]
 ATT_IDS = [tid for tid in TRIALS if tid.startswith("AC")]
 
-ADMIN_TOKEN = os.environ.get("FT1_ADMIN_TOKEN", "")
-if not ADMIN_TOKEN and os.environ.get("FT1_ADMIN_TOKEN_FILE"):
-    ADMIN_TOKEN = Path(os.environ["FT1_ADMIN_TOKEN_FILE"]).read_text(encoding="utf-8").strip()
-if not ADMIN_TOKEN:
-    ADMIN_TOKEN = "ft1-staff-20261214"
 
-IP_SALT = hashlib.sha256((ADMIN_TOKEN + "|ft1-ip-salt").encode("utf-8")).hexdigest()
+def configured_secret(name: str) -> str:
+    value = os.environ.get(name, "").strip()
+    file = os.environ.get(name + "_FILE")
+    if not value and file:
+        value = Path(file).read_text(encoding="utf-8").strip()
+    return value
+
+
+ADMIN_TOKEN = configured_secret("FT1_ADMIN_TOKEN")
+# Set an independent, persistent salt to preserve per-IP quotas across restarts.
+IP_SALT = configured_secret("FT1_IP_SALT") or secrets.token_hex(32)
+if ADMIN_TOKEN and IP_SALT == ADMIN_TOKEN:
+    raise ValueError("FT1_IP_SALT and FT1_ADMIN_TOKEN must be independent")
 
 
 def parse_cutoff(iso_str: str) -> float | None:
@@ -208,7 +216,7 @@ def start_batch_session(db_path: Path, payload: dict[str, Any], ua: str) -> dict
             seen.add(extra)
 
     rng = random.SystemRandom()
-    n_att = 1 if batch_size >= 5 else 0
+    n_att = 1 if ATT_IDS else 0
     real_target = batch_size - n_att
     n_pw = (real_target + 1) // 2
     n_oo = real_target - n_pw
@@ -226,10 +234,10 @@ def start_batch_session(db_path: Path, payload: dict[str, Any], ua: str) -> dict
         return {"ok": True, "exhausted": True, "message": "您已完成题库中的全部题目，非常感谢您的参与！"}
 
     rng.shuffle(real_picked)
-    if n_att and ATT_IDS:
+    if n_att:
         att_avail = [a for a in ATT_IDS if a not in seen] or list(ATT_IDS)
         att_id = rng.choice(att_avail)
-        insert_pos = min(len(real_picked), rng.randint(2, min(4, len(real_picked))))
+        insert_pos = min(len(real_picked), rng.randint(2, 4))
         real_picked.insert(insert_pos, att_id)
 
     submission_id = str(uuid.uuid4())
@@ -503,6 +511,7 @@ INDEX_HTML_TEMPLATE = r"""<!DOCTYPE html>
       <div id="roleSaved" class="hint" style="color:var(--acc2);"></div>
     </div>
     <div style="margin-top:18px;display:flex;gap:12px;justify-content:center;">
+      <button class="btn hidden" id="retryBtn">重试未保存的答案</button>
       <button class="btn primary" id="moreBtn">再评 10 题（可选）</button>
     </div>
   </section>
@@ -522,9 +531,10 @@ const state = {
   idx: 0,
   imgStateIdx: 0,
   itemStartMs: 0,
-  savedCount: 0,
+  confirmed: new Set(),
   answers: {},
-  pendingQueue: [],
+  pendingQueue: new Map(),
+  unsaved: new Map(),
 };
 localStorage.setItem('ft1_reviewer_id', state.reviewerId);
 
@@ -555,16 +565,24 @@ function preloadAllBatch(trials) {
 
 async function sendAnswerWithRetry(body, retries = 3) {
   for (let attempt = 0; attempt < retries; attempt++) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 15000);
     try {
       const resp = await fetch(BASE + '/api/answer', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
+        signal: controller.signal,
       });
-      if (resp.ok) return true;
+      if (resp.ok) {
+        const data = await resp.json();
+        if (data.ok && data.trial_id === body.trial_id) return true;
+      }
       if (resp.status === 400 || resp.status === 403) return false;
-    } catch {}
-    await new Promise(r => setTimeout(r, 600 * (attempt + 1)));
+    } catch {} finally {
+      clearTimeout(timer);
+    }
+    if (attempt + 1 < retries) await new Promise(r => setTimeout(r, 600 * (attempt + 1)));
   }
   return false;
 }
@@ -576,19 +594,30 @@ function enqueuePersist(t, a) {
     elapsed_ms: a.elapsed_ms || 0,
     ...(t.kind === 'pairwise' ? { q1: a.q1, q2: '' } : { choice: a.choice }),
   };
-  if (!a._counted) {
-    a._counted = true;
-    state.savedCount++;
-    if (!state.seenTrials.includes(t.trial_id)) {
-      state.seenTrials.push(t.trial_id);
-      localStorage.setItem('ft1_seen_trials', JSON.stringify(state.seenTrials));
+  persistAnswer(body);
+}
+
+function persistAnswer(body) {
+  const tid = body.trial_id;
+  state.confirmed.delete(tid);
+  state.unsaved.set(tid, body);
+  $('saveBadge').textContent = '正在保存…';
+  // Serialize edits to the same trial so an older retry cannot replace a later choice.
+  const previous = state.pendingQueue.get(tid) || Promise.resolve();
+  const pending = previous.then(() => sendAnswerWithRetry(body)).then(ok => {
+    if (state.unsaved.get(tid) !== body) return;
+    if (ok) {
+      state.unsaved.delete(tid);
+      state.confirmed.add(tid);
+      if (!state.seenTrials.includes(tid)) {
+        state.seenTrials.push(tid);
+        try { localStorage.setItem('ft1_seen_trials', JSON.stringify(state.seenTrials)); } catch {}
+      }
     }
-  }
-  $('saveBadge').textContent = `已保存 ${state.savedCount} 题`;
-  const p = sendAnswerWithRetry(body).then(ok => {
-    if (!ok) $('saveBadge').textContent = '网络波动，请稍候';
-  });
-  state.pendingQueue.push(p);
+    $('saveBadge').textContent = state.unsaved.size
+      ? `${state.unsaved.size} 题待确认` : `已保存 ${state.confirmed.size} 题`;
+  }).catch(() => { $('saveBadge').textContent = '保存失败，请重试'; });
+  state.pendingQueue.set(tid, pending);
 }
 
 async function startBatch() {
@@ -622,9 +651,11 @@ async function startBatch() {
     state.submissionId = data.submission_id;
     state.trials = data.trials;
     state.idx = 0;
-    state.savedCount = 0;
+    state.confirmed.clear();
     state.answers = {};
-    state.pendingQueue = [];
+    state.pendingQueue.clear();
+    state.unsaved.clear();
+    $('saveBadge').textContent = '每题自动保存';
     $('introSec').classList.add('hidden');
     $('doneSec').classList.add('hidden');
     $('trialSec').classList.remove('hidden');
@@ -751,9 +782,17 @@ function renderQuestions(t) {
 async function showDone() {
   $('trialSec').classList.add('hidden');
   $('doneSec').classList.remove('hidden');
-  $('doneInfo').textContent = `本轮已完成 ${state.savedCount} 题（累计已评 ${state.seenTrials.length} 题），正在确认云端同步...`;
-  await Promise.allSettled(state.pendingQueue);
-  $('doneInfo').textContent = `本轮已完成并保存 ${state.savedCount} 题（累计已评 ${state.seenTrials.length} 题）。7 天后将公开全部统计结果！`;
+  $('moreBtn').disabled = true;
+  $('retryBtn').classList.add('hidden');
+  $('doneInfo').textContent = '正在确认答案保存情况…';
+  await Promise.allSettled(state.pendingQueue.values());
+  if (state.unsaved.size) {
+    $('doneInfo').textContent = `本轮已保存 ${state.confirmed.size} 题，另有 ${state.unsaved.size} 题未确认保存。请保留此页并重试。`;
+    $('retryBtn').classList.remove('hidden');
+    return;
+  }
+  $('moreBtn').disabled = false;
+  $('doneInfo').textContent = `本轮已完成并保存 ${state.confirmed.size} 题（累计已评 ${state.seenTrials.length} 题）。7 天后将公开全部统计结果！`;
   if (state.savedRole !== 'unknown') $('roleBox').classList.add('hidden');
 }
 
@@ -777,6 +816,10 @@ document.querySelectorAll('.role-btn').forEach((btn) => {
 $('startBtn').onclick = () => startBatch();
 $('prevBtn').onclick = () => { if (state.idx > 0) { state.idx--; renderTrial(); } };
 $('finishEarlyBtn').onclick = () => showDone();
+$('retryBtn').onclick = () => {
+  for (const body of state.unsaved.values()) persistAnswer(body);
+  return showDone();
+};
 $('moreBtn').onclick = () => startBatch();
 </script>
 </body>
@@ -909,8 +952,11 @@ def make_handler(
                 return
 
             if sub == "/admin/export":
-                qs = parse_qs(u.query)
-                if qs.get("token", [""])[0] != ADMIN_TOKEN:
+                if not ADMIN_TOKEN:
+                    self._send_json(404, {"error": "not found"})
+                    return
+                auth = self.headers.get("Authorization", "")
+                if u.query or not secrets.compare_digest(auth.encode(), f"Bearer {ADMIN_TOKEN}".encode()):
                     self._send_json(403, {"error": "forbidden"})
                     return
                 with closing(sqlite3.connect(db_path, timeout=10)) as db:

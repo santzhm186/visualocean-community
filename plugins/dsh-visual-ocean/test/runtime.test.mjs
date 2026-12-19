@@ -4,7 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
-import { registerWebRoute, resolveRuntime } from "../lib/runtime.js";
+import { registerWebRoute, resolveRuntime, sessionWorkspace, workspaceClients } from "../lib/runtime.js";
 import { VisualOceanV6McpClient } from "../lib/mcp-client.js";
 
 function withState(t) {
@@ -82,12 +82,56 @@ test("VisualOceanV6McpClient captures host workspaceDir for safe reflect I/O", (
   assert.equal(mcp.workspaceDir, path.resolve(ws));
 });
 
+test("native and forwarded file arguments resolve against the project, not the checkout", async (t) => {
+  const root = withState(t).VISUALOCEAN_DATA_DIR;
+  const cwd = path.join(root, "项目 A");
+  const client = new VisualOceanV6McpClient({ alpha11Root: root, workspaceDir: cwd });
+  client.ensureStarted = async () => {};
+  client._sendRaw = async ({ params }) => ({ result: { structuredContent: params.arguments } });
+  const absolute = path.join(root, "external.css");
+  const args = { image_path: "view.png", code_paths: [".", "src/theme.css", absolute], task_prompt: "view.png" };
+  const expected = { image_path: path.join(cwd, "view.png"), code_paths: [cwd, path.join(cwd, "src/theme.css"), absolute], task_prompt: "view.png" };
+  assert.deepEqual(await client.callTool("vo_v6_reflect", args), expected);
+  const rpc = await client.forwardJsonRpc({ id: 42, method: "tools/call", params: { name: "vo_v6_reflect", arguments: args } });
+  assert.deepEqual(rpc.result.structuredContent, expected);
+  assert.equal(args.code_paths[0], ".");
+  assert.deepEqual(await client.callTool("vo_v6_conceive", { tokens_out_path: "tokens.json" }),
+    { tokens_out_path: path.join(cwd, "tokens.json") });
+  assert.deepEqual(await client.callTool("vo_v6_assemble", { out_html: "web/index.html" }),
+    { out_html: path.join(cwd, "web/index.html") });
+});
+
+test("DSH resolves live session directories and keeps concurrent projects separate", async (t) => {
+  const root = withState(t).VISUALOCEAN_DATA_DIR;
+  const a = path.join(root, "project-a"), b = path.join(root, "project-b");
+  const ctx = { get: () => ({ ensure: async (agent) => agent.session.cwd }) };
+  assert.equal(await sessionWorkspace(ctx, { agent: { session: { cwd: a } } }), a);
+  await assert.rejects(sessionWorkspace(ctx, { agent: { session: { cwd: "." } } }), /absolute/);
+  const disposed = [];
+  const create = (workspaceDir) => ({
+    workspaceDir,
+    async callTool(wait) { await wait; return workspaceDir; },
+    async dispose() { disposed.push(workspaceDir); },
+  });
+  const clients = workspaceClients(create(root), create);
+  let release;
+  const pending = clients.call(a, new Promise((done) => { release = done; }));
+  assert.equal(await clients.call(b), b);
+  assert.deepEqual(disposed, []);
+  release();
+  assert.equal(await pending, a);
+  assert.deepEqual(disposed, [b]);
+  await clients.clear();
+  assert.deepEqual(disposed, [b, a]);
+});
+
 test("plugin manifest, prompt rules, and skill align on 6.2.3.1 and multi-file dilution governance", () => {
   const pluginRoot = path.resolve(fileURLToPath(new URL("..", import.meta.url)));
   const pkg = JSON.parse(fs.readFileSync(path.join(pluginRoot, "package.json"), "utf8"));
   const indexSrc = fs.readFileSync(path.join(pluginRoot, "lib", "index.js"), "utf8");
   const skillSrc = fs.readFileSync(path.join(pluginRoot, "skill", "SKILL.md"), "utf8");
-  assert.equal(pkg.version, "6.2.3.1");
+  assert.equal(pkg.version, "6.2.3-1");
+  assert.equal(pkg.visualoceanVersion, "6.2.3.1");
   assert.match(indexSrc, /多文件工程色彩一致性/);
   assert.match(indexSrc, /切勿提前脑补用户未指定的风格词/);
   assert.match(indexSrc, /严禁品牌名泄漏/);

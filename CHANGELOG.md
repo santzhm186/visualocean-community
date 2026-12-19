@@ -1,5 +1,24 @@
 # Changelog
 
+## 6.2.3.1 · 2026-12-19 · In-place maintenance update
+
+- The Windows installer keeps TLS verification enabled, limits official mode to
+  official indexes, checks installation failures, and tests the engine in an
+  isolated state directory before backing up and writing settings. A default
+  strength of zero now passes the deployment check.
+- Restored Python 3.10 token generation and module isolation for Unicode names.
+  Standby takes priority over explicit tool strengths. An explicit module opt-out
+  persists until the module is re-enabled in the same service process.
+- Token export requires a real boolean, preserves existing files by default,
+  and compares complete documents. Scans now report skipped inputs and empty
+  samples. An explicit blueprint takes precedence over cached colors.
+- DSH and Pi resolve tool paths against the project. The archive name and
+  displayed version stay at 6.2.3.1, with npm manifests using 6.2.3-1.
+- Updated the separate FT1 review service and analysis. Raw export is disabled
+  by default. See [FT1 migration notes](experiments/ft1/README.md) before deploying.
+- Replace previous copies of the Windows installer and DSH archive, then verify
+  them with the refreshed release checksums. B1_20yr and Godot archives are unchanged.
+
 ## 6.2.3.1 · 2026-12-16
 
 - Added framework-agnostic OKLCH semantic UI/HUD `design_tokens` (`bg_canvas`,
@@ -7,7 +26,7 @@
   `accent_secondary`, `signal_ok`, `signal_warn`, `signal_danger` — all meeting
   WCAG contrast floors while locking the character's hue family and non-neon
   chroma envelope), optional non-clobber brand-free W3C Design Tokens output
-  (`tokens_out_path` / `overwrite_tokens`), stateless multi-character module
+  (`tokens_out_path` / `overwrite_tokens`), per-process multi-character module
   `scope` + `rev` anchors across `vo_v6_conceive`, `vo_v6_recall_entity`,
   `vo_v6_spatial_prior`, `vo_v6_layer_step_recall`, and `vo_v6_reflect`, and a
   universal language-agnostic OKLab code-color drift & cross-scope bleed scanner

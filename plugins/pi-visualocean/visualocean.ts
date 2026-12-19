@@ -57,13 +57,54 @@ function openBrowserUrl(url: string): void {
   } catch {}
 }
 
+// This extension ships as a single file. The Python child runs from the checkout
+// while the Pi session owns all relative file arguments.
+export function workspaceArgs(name: string, args: Record<string, unknown>, cwd: string): Record<string, unknown> {
+  const resolve = (p: unknown) => typeof p === "string" && p.trim() && !p.startsWith("~/")
+    ? path.resolve(cwd, p.trim()) : p;
+  const result = { ...args };
+  if (name === "vo_v6_conceive" && args.tokens_out_path) result.tokens_out_path = resolve(args.tokens_out_path);
+  if (name === "vo_v6_assemble" && args.out_html) result.out_html = resolve(args.out_html);
+  if (name === "vo_v6_reflect") {
+    if (args.image_path) result.image_path = resolve(args.image_path);
+    if (Array.isArray(args.code_paths)) result.code_paths = args.code_paths.map(resolve);
+  }
+  return result;
+}
+
+export async function companionReady(url: string): Promise<boolean> {
+  const signal = AbortSignal.timeout(1000);
+  const page = await fetch(url + "/", { signal, redirect: "error" });
+  if (!page.ok) return false;
+  // Use the same session token as the console. Keep it out of URLs, logs and redirects.
+  const token = (await page.text()).match(/<meta name="vo-session-token" content="([A-Za-z0-9_-]+)"\s*\/?>/)?.[1];
+  if (!token) return false;
+  const response = await fetch(url + "/api/state", {
+    signal,
+    redirect: "error",
+    headers: { "X-VisualOcean-Token": token },
+  });
+  if (!response.ok) return false;
+  const state = await response.json();
+  return Boolean(state?.settings && Array.isArray(state.characters));
+}
+
 class PiVisualOceanBridge {
+  private workspaceDir = process.cwd();
   private proc: ChildProcess | null = null;
   private readyPromise: Promise<void> | null = null;
   private companionProc: ChildProcess | null = null;
   private nextId = 1;
   private buf = "";
   private pending = new Map<number, { resolve: (v: any) => void; reject: (e: Error) => void; timer: NodeJS.Timeout }>();
+
+  setWorkspace(cwd: string): void {
+    if (!path.isAbsolute(cwd) || cwd.includes(path.delimiter)) throw new Error("Invalid Pi workspace directory");
+    const workspace = path.resolve(cwd);
+    if (workspace === this.workspaceDir) return;
+    this.stop();
+    this.workspaceDir = workspace;
+  }
 
   async ensureStarted(): Promise<void> {
     if (this.proc && !this.proc.killed && this.readyPromise) return this.readyPromise;
@@ -73,8 +114,7 @@ class PiVisualOceanBridge {
         .map((p) => p.trim())
         .filter(Boolean)
         .map((p) => path.resolve(p));
-      const hostCwd = path.resolve(process.cwd());
-      if (!wsParts.includes(hostCwd)) wsParts.push(hostCwd);
+      if (!wsParts.includes(this.workspaceDir)) wsParts.push(this.workspaceDir);
 
       const child = spawn(pythonExecutable(), ["-u", "-m", "v6.visualocean_v6_mcp"], {
         cwd: VISUALOCEAN_ROOT,
@@ -159,8 +199,9 @@ class PiVisualOceanBridge {
   }
 
   async callTool(name: string, args: Record<string, unknown> = {}): Promise<any> {
+    const resolved = workspaceArgs(name, args, this.workspaceDir);
     await this.ensureStarted();
-    const resp = await this.rpc("tools/call", { name, arguments: args });
+    const resp = await this.rpc("tools/call", { name, arguments: resolved });
     if (resp.error) throw new Error(resp.error.message || `MCP error: ${name}`);
     if (resp.result?.isError) throw new Error(resp.result.content?.[0]?.text || "VisualOcean call failed");
     if (resp.result?.structuredContent) return resp.result.structuredContent;
@@ -204,9 +245,7 @@ class PiVisualOceanBridge {
     const url = `http://127.0.0.1:${COMPANION_PORT}`;
     for (let attempt = 0; attempt < 120; attempt++) {
       try {
-        const response = await fetch(url + "/api/state", { signal: AbortSignal.timeout(1000) });
-        const state = await response.json();
-        if (response.ok && state?.settings && Array.isArray(state.characters)) {
+        if (await companionReady(url)) {
           openBrowserUrl(url);
           return url;
         }
@@ -231,7 +270,10 @@ export default function (pi: ExtensionAPI) {
     ctx.ui.setStatus("visualocean", label);
   };
 
-  pi.on("session_start", async (_ev, ctx) => syncStatus(ctx));
+  pi.on("session_start", async (_ev, ctx) => {
+    bridge.setWorkspace(ctx.cwd);
+    syncStatus(ctx);
+  });
   pi.on("session_shutdown", async () => bridge.stop());
 
   const wrapTool = (name: string, label: string, description: string, parameters: any) => {
@@ -242,6 +284,7 @@ export default function (pi: ExtensionAPI) {
       promptSnippet: `${name}: ${description.slice(0, 120)}`,
       parameters,
       async execute(_id, params, _signal, _onUpdate, ctx) {
+        bridge.setWorkspace(ctx.cwd);
         const res = await bridge.callTool(name, params as Record<string, unknown>);
         syncStatus(ctx);
         return {
@@ -360,6 +403,7 @@ export default function (pi: ExtensionAPI) {
   pi.registerCommand("visualocean", {
     description: "VisualOcean V6.2.3.1 Console: toggle service, switch character bundle, adjust 0–100% rheostat, open Companion UI",
     async handler(rawArgs, ctx) {
+      bridge.setWorkspace(ctx.cwd);
       const parts = (rawArgs || "").trim().split(/\s+/).filter(Boolean);
       const sub = (parts[0] || "").toLowerCase();
       const character = parts.slice(1).join(" ");

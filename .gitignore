@@ -202,4 +202,9 @@ v6/run_v6_jk_2model_lab.py
 !dual_ocean.py
 !memory_v4.py
 *.sqlite3
+*.sqlite3-wal
+*.sqlite3-shm
+*.sqlite3-journal
+trials_key.json
+blind_sheets_reveal_key.json
 experiments/ft1/gallery/dist/

@@ -59,16 +59,35 @@ if (-not $DshCli -or -not (Test-Path -LiteralPath $DshCli -PathType Leaf)) {
 $PkgJson = Get-Content -LiteralPath (Join-Path $PluginRoot 'package.json') -Raw -Encoding UTF8 | ConvertFrom-Json
 $ArtifactsDir = Join-Path $PluginRoot 'artifacts'
 New-Item -ItemType Directory -Force -Path $ArtifactsDir | Out-Null
-$PrebuiltArchive = Join-Path $ArtifactsDir ("{0}-{1}.tgz" -f $PkgJson.name, $PkgJson.version)
+$PrebuiltArchive = Join-Path $ArtifactsDir ("{0}-{1}.tgz" -f $PkgJson.name, $PkgJson.visualoceanVersion)
 
+$UsePrebuilt = $false
 if (-not $Repack -and (Test-Path -LiteralPath $PrebuiltArchive -PathType Leaf)) {
+    # A checkout upgraded in place may still contain the previous four-part npm version.
+    $CheckManifest = @'
+import json, sys, tarfile
+try:
+    with tarfile.open(sys.argv[1], 'r:gz') as archive:
+        manifest = json.loads(archive.extractfile('package/package.json').read(65536))
+    print('ok' if (manifest.get('name'), manifest.get('version')) == tuple(sys.argv[2:]) else 'stale')
+except (OSError, ValueError, KeyError, AttributeError, tarfile.TarError):
+    print('stale')
+'@
+    $UsePrebuilt = (& $PythonPath -I -c $CheckManifest $PrebuiltArchive $PkgJson.name $PkgJson.version) -eq 'ok'
+}
+if ($UsePrebuilt) {
     $Archive = (Resolve-Path -LiteralPath $PrebuiltArchive).Path
 } else {
     Push-Location $PluginRoot
     try {
         $Output = npm pack --json --ignore-scripts --pack-destination $ArtifactsDir
         if ($LASTEXITCODE -ne 0) { throw "npm pack failed ($LASTEXITCODE)." }
-        $Archive = Join-Path $ArtifactsDir ($Output | ConvertFrom-Json)[0].filename
+        $Packed = Join-Path $ArtifactsDir ($Output | ConvertFrom-Json)[0].filename
+        # Use the public release filename even when npm requires a three-part SemVer.
+        if ($Packed -ne $PrebuiltArchive) {
+            Move-Item -LiteralPath $Packed -Destination $PrebuiltArchive -Force
+        }
+        $Archive = $PrebuiltArchive
     } finally {
         Pop-Location
     }

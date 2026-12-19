@@ -12,10 +12,11 @@
 import { execSync, spawn } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import zlib from "node:zlib";
 
 const DSH = "C:\\Users\\Samst\\AppData\\Local\\Programs\\DeepSeek Harness\\resources\\runtime\\cli\\bin\\dsh.cmd";
-const EXP_DIR = "E:\\忆海\\visualocean-release\\experiments\\ft1";
+const EXP_DIR = path.dirname(fileURLToPath(import.meta.url));
 const PATCH_OFF = path.join(EXP_DIR, "ft1_common_patch.yml");
 const PATCH_ON = path.join(EXP_DIR, "ft1_on_patch.yml");
 const FIX_JSON_PATH = path.join(EXP_DIR, "fixed_payload.json");
@@ -23,7 +24,7 @@ const FIX_JSON = JSON.parse(fs.readFileSync(FIX_JSON_PATH, "utf8"));
 const VENDOR_DIR = path.join(EXP_DIR, "vendor");
 const PROMPTS = JSON.parse(fs.readFileSync(path.join(EXP_DIR, "prompts.json"), "utf8"));
 
-const RUN_ROOT = "C:\\Users\\Samst\\ft1_runs";
+const RUN_ROOT = process.env.FT1_RUN_ROOT || path.join(process.env.USERPROFILE || process.env.HOME, "ft1_runs");
 const META_ROOT = path.join(RUN_ROOT, "_meta");
 const STATE_ROOT = path.join(RUN_ROOT, "_state");
 const LOGS_ROOT = path.join(RUN_ROOT, "_logs");
@@ -322,7 +323,7 @@ async function executeAttempt(row, dshVersion, workerId, attempt) {
     PYTHONIOENCODING: "utf-8",
     TEMP: tmpDir,
     TMP: tmpDir,
-    VISUALOCEAN_ROOT: "E:\\忆海\\visualocean-release",
+    VISUALOCEAN_ROOT: path.resolve(EXP_DIR, "../.."),
   };
   delete childEnv.VISUALOCEAN_FIXED_PAYLOAD;
   delete childEnv.VISUALOCEAN_DATA_DIR;
@@ -520,6 +521,19 @@ async function runWithRetry(row, dshVersion, workerId) {
   }
 }
 
+export function selectSchedule(schedule, isPilot, args) {
+  const validId = isPilot ? /^p[0-9]{3}$/ : /^r[0-9]{3}$/;
+  if (schedule.some(row => !validId.test(row.run_id))) throw new Error("Unexpected run ID in schedule");
+  const onlyIdx = args.indexOf("--only");
+  const phase = isPilot ? "phase1_pilot" : "phase2_main";
+  if (onlyIdx < 0) return { rows: schedule, outputPrefix: phase };
+  const id = args[onlyIdx + 1];
+  const rows = schedule.filter(row => row.run_id === id);
+  if (rows.length !== 1) throw new Error("--only requires exactly one known run ID");
+  // A single-run report must never replace the complete data used by Phase 3.
+  return { rows, outputPrefix: `${phase}_${id}` };
+}
+
 async function main() {
   const args = process.argv.slice(2);
   const isPilot = args.includes("--pilot");
@@ -528,15 +542,12 @@ async function main() {
     console.error("Usage: node run_ft1.mjs <--pilot|--main> [--concurrency N] [--only <run_id>] [--force]");
     process.exit(2);
   }
-  const onlyIdx = args.indexOf("--only");
-  const onlyId = onlyIdx >= 0 ? args[onlyIdx + 1] : null;
   const concIdx = args.indexOf("--concurrency");
   const concurrency = Math.max(1, Math.min(6, concIdx >= 0 ? Number(args[concIdx + 1]) || 1 : 1));
   const force = args.includes("--force");
 
   const schedFile = path.join(EXP_DIR, isPilot ? "pilot_schedule.csv" : "schedule.csv");
-  let rows = parseCsv(schedFile);
-  if (onlyId) rows = rows.filter((r) => r.run_id === onlyId);
+  const { rows, outputPrefix } = selectSchedule(parseCsv(schedFile), isPilot, args);
 
   const pending = force ? rows : rows.filter((r) => !isAlreadyDone(r.run_id));
   const skipped = rows.length - pending.length;
@@ -566,7 +577,7 @@ async function main() {
       timeouts: results.filter((r) => r.timed_out).map((r) => r.run_id),
       missing_index: results.filter((r) => !r.index_exists).map((r) => r.run_id),
     };
-    fs.writeFileSync(path.join(META_ROOT, `${isPilot ? "phase1_pilot" : "phase2_main"}_progress.json`), JSON.stringify(prog, null, 2), "utf8");
+    fs.writeFileSync(path.join(META_ROOT, `${outputPrefix}_progress.json`), JSON.stringify(prog, null, 2), "utf8");
   };
   writeProgress();
 
@@ -592,12 +603,14 @@ async function main() {
     const meta = fs.existsSync(mp) ? JSON.parse(fs.readFileSync(mp, "utf8")) : { missing: true };
     return { ...row, ...meta };
   });
-  const sumPath = path.join(META_ROOT, `${isPilot ? "phase1_pilot" : "phase2_main"}_summary.json`);
+  const sumPath = path.join(META_ROOT, `${outputPrefix}_summary.json`);
   fs.writeFileSync(sumPath, JSON.stringify(fullSummary, null, 2), "utf8");
   console.log(`\nALL DONE! Completed ${completedCount}/${rows.length} in ${((Date.now() - batchStart) / 60000).toFixed(1)} min. Summary: ${sumPath}`);
 }
 
-main().catch((err) => {
-  console.error(err);
-  process.exit(1);
-});
+if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
+  main().catch((err) => {
+    console.error(err);
+    process.exit(1);
+  });
+}

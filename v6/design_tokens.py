@@ -18,21 +18,37 @@ import colorsys
 import hashlib
 import json
 import math
+import os
 from pathlib import Path
 import re
+import tempfile
 from typing import Any
+import unicodedata
 
-from v6.security import sanitize_hex_color, sanitize_palette, validate_read_code_paths, validate_write_tokens_path
+from v6.security import (
+    MAX_CODE_SCAN_FILE_BYTES,
+    sanitize_hex_color,
+    sanitize_palette,
+    validate_read_code_paths,
+    validate_write_tokens_path,
+)
 
-_SCOPE_CLEAN_RE = re.compile(r"[^a-zA-Z0-9_.\-]+")
+_SCOPE_CLEAN_RE = re.compile(r"[^\w.\-]+")
+# All LMS inputs below are clamped to nonnegative values. Python 3.10 has no math.cbrt.
+_cbrt = getattr(math, "cbrt", lambda x: x ** (1.0 / 3.0))
 
 
 def normalize_scope(scope: str | None) -> str:
     """Normalize an optional module/sub-project scope identifier."""
-    if not scope:
+    raw = unicodedata.normalize("NFKC", str(scope or "")).strip().lower()
+    if not raw:
         return "default"
-    cleaned = _SCOPE_CLEAN_RE.sub("-", str(scope).strip()).strip("-.")
-    return (cleaned[:32] if cleaned else "default").lower()
+    cleaned = _SCOPE_CLEAN_RE.sub("-", raw).strip("-.")
+    if cleaned == raw and len(cleaned) <= 32:
+        return cleaned
+    # Keep lossy normalization and truncation from merging independent modules.
+    suffix = hashlib.sha256(raw.encode("utf-8")).hexdigest()[:12]
+    return f"{cleaned[:19] or 'scope'}-{suffix}"
 
 
 def compute_scope_rev(
@@ -98,9 +114,9 @@ def rgb01_to_oklab(rgb: tuple[float, float, float]) -> tuple[float, float, float
     l = 0.4122214708 * lr + 0.5363325363 * lg + 0.0514459929 * lb
     m = 0.2119034982 * lr + 0.6806995451 * lg + 0.1073969566 * lb
     s = 0.0883024619 * lr + 0.2817188376 * lg + 0.6299787005 * lb
-    l_ = math.cbrt(max(0.0, l))
-    m_ = math.cbrt(max(0.0, m))
-    s_ = math.cbrt(max(0.0, s))
+    l_ = _cbrt(max(0.0, l))
+    m_ = _cbrt(max(0.0, m))
+    s_ = _cbrt(max(0.0, s))
     L = 0.2104542553 * l_ + 0.7936177850 * m_ - 0.0040720468 * s_
     a = 1.9779984951 * l_ - 2.4285922050 * m_ + 0.4505937099 * s_
     b = 0.0259040371 * l_ + 0.7827717662 * m_ - 0.8086757660 * s_
@@ -560,30 +576,6 @@ def write_w3c_design_tokens_file(
     safe_path = validate_write_tokens_path(raw_out_path)
     norm_scope = normalize_scope(scope)
 
-    if safe_path.exists():
-        existing_rev = None
-        try:
-            existing_obj = json.loads(safe_path.read_text(encoding="utf-8"))
-            if isinstance(existing_obj, dict):
-                existing_rev = ((existing_obj.get("$extensions") or {}).get("theme_meta") or {}).get("rev")
-        except Exception:
-            existing_rev = None
-
-        if existing_rev == rev:
-            return {"written": False, "status": "already_up_to_date", "path": str(safe_path), "rev": rev}
-        if not overwrite:
-            return {
-                "written": False,
-                "status": "existing_file_preserved",
-                "path": str(safe_path),
-                "existing_rev": existing_rev,
-                "new_rev": rev,
-                "notice": (
-                    "Existing tokens file was preserved without modification (project files belong to the user). "
-                    "Ask the user before overwriting with overwrite_tokens=true."
-                ),
-            }
-
     color_group: dict[str, Any] = {}
     for role_key, val in design_tokens.items():
         if role_key == "polarity":
@@ -616,23 +608,79 @@ def write_w3c_design_tokens_file(
             "base_roughness": {"$type": "number", "$value": round(float(roughness), 3)},
         }
 
+    payload = json.dumps(doc, ensure_ascii=False, indent=2, allow_nan=False) + "\n"
+    written = {"written": True, "status": "written", "path": str(safe_path), "rev": rev}
     safe_path.parent.mkdir(parents=True, exist_ok=True)
-    safe_path.write_text(json.dumps(doc, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    return {"written": True, "status": "written", "path": str(safe_path), "rev": rev}
+    if overwrite is not True:
+        # Exclusive creation also preserves files created by another writer after validation.
+        try:
+            with safe_path.open("x", encoding="utf-8") as stream:
+                stream.write(payload)
+            return written
+        except FileExistsError:
+            pass
+
+    # A revision identifies scope settings, but entity colors, lighting, or user edits can differ.
+    existing_rev = None
+    if safe_path.is_symlink():
+        raise ValueError("Refusing to write design tokens through a symlink")
+    if safe_path.is_file():
+        try:
+            # Ordinary token files are a few KiB. Avoid loading arbitrary large project files.
+            with safe_path.open("rb") as stream:
+                raw = stream.read(1024 * 1024 + 1)
+            existing = json.loads(raw) if len(raw) <= 1024 * 1024 else None
+            if existing == doc:
+                return {"written": False, "status": "already_up_to_date", "path": str(safe_path), "rev": rev}
+            if isinstance(existing, dict):
+                extensions = existing.get("$extensions")
+                meta = extensions.get("theme_meta") if isinstance(extensions, dict) else None
+                if isinstance(meta, dict) and isinstance(meta.get("rev"), str):
+                    existing_rev = meta["rev"]
+        except (OSError, ValueError, RecursionError):
+            pass
+    if overwrite is not True:
+        return {
+            "written": False,
+            "status": "existing_file_preserved",
+            "path": str(safe_path),
+            "existing_rev": existing_rev,
+            "new_rev": rev,
+            "notice": (
+                "Existing tokens file was preserved without modification (project files belong to the user). "
+                "Ask the user before overwriting with overwrite_tokens=true."
+            ),
+        }
+
+    # Close the sibling file before replacement for Windows compatibility.
+    temp_path = None
+    try:
+        with tempfile.NamedTemporaryFile(
+            mode="w", encoding="utf-8", dir=safe_path.parent, delete=False
+        ) as stream:
+            temp_path = Path(stream.name)
+            stream.write(payload)
+        os.replace(temp_path, safe_path)
+    finally:
+        if temp_path is not None:
+            temp_path.unlink(missing_ok=True)
+    return written
 
 
 # ---------------------------------------------------------------------------
 # Universal Language-Agnostic Code Color Lexer & OKLab Drift Auditor
 # ---------------------------------------------------------------------------
-_HEX68_RE = re.compile(r"(?<![0-9a-zA-Z_])#([0-9a-fA-F]{8}|[0-9a-fA-F]{6})\b")
-_HEX3_RE = re.compile(r"(?:[:=,\"'(\[\s])#([0-9a-fA-F]{3})\b")
+_HEX_RE = re.compile(r"(?<![0-9a-zA-Z_])#([0-9a-f]{8}|[0-9a-f]{6}|[0-9a-f]{3,4})\b", re.IGNORECASE)
 _0XHEX_RE = re.compile(r"\b0x([0-9a-fA-F]{6})\b")
+_CSS_NUMBER = r"(?:\d+(?:\.\d+)?|\.\d+)"
 _RGB_FN_RE = re.compile(
-    r"\brgba?\(\s*(\d{1,3}%?)\s*[, ]\s*(\d{1,3}%?)\s*[, ]\s*(\d{1,3}%?)(?:\s*[,/]\s*([0-9.]+%?))?\s*\)",
+    rf"\brgba?\(\s*({_CSS_NUMBER}%?)\s*[, ]\s*({_CSS_NUMBER}%?)\s*[, ]\s*({_CSS_NUMBER}%?)"
+    rf"(?:\s*[,/]\s*({_CSS_NUMBER}%?))?\s*\)",
     re.IGNORECASE,
 )
 _HSL_FN_RE = re.compile(
-    r"\bhsla?\(\s*([0-9.]+)(?:deg)?\s*[, ]\s*([0-9.]+)%\s*[, ]\s*([0-9.]+)%(?:\s*[,/]\s*([0-9.]+%?))?\s*\)",
+    rf"\bhsla?\(\s*([+-]?{_CSS_NUMBER})(?:deg)?\s*[, ]\s*({_CSS_NUMBER})%\s*[, ]\s*({_CSS_NUMBER})%"
+    rf"(?:\s*[,/]\s*({_CSS_NUMBER}%?))?\s*\)",
     re.IGNORECASE,
 )
 _ENGINE_COLOR_RE = re.compile(
@@ -662,34 +710,28 @@ def extract_color_literals_from_text(text: str) -> list[dict[str, Any]]:
     for line_no, line in enumerate(text.splitlines(), start=1):
         # Skip pure comment lines quickly if obvious, while keeping inline declarations
         stripped = line.strip()
-        if not stripped:
+        if not stripped or stripped.startswith(("//", "# ")):
             continue
-        spans_seen: list[tuple[int, int]] = []
+        if stripped.startswith("/*") and stripped.find("*/") == len(stripped) - 2:
+            continue
+        if stripped.startswith("<!--") and stripped.find("-->") == len(stripped) - 3:
+            continue
 
-        def _overlaps(a: int, b: int) -> bool:
-            return any(not (b <= s0 or a >= s1) for s0, s1 in spans_seen)
-
-        for m in _HEX68_RE.finditer(line):
-            raw_h = m.group(1)[:6]
-            rgb = hex_to_rgb01(raw_h)
-            spans_seen.append(m.span())
+        for m in _HEX_RE.finditer(line):
+            raw_h = m.group(1)
+            width = 3 if len(raw_h) <= 4 else 6
+            if len(raw_h) > width and int(raw_h[width:], 16) == 0:
+                continue
+            rgb = hex_to_rgb01(raw_h[:width])
             found.append({"line": line_no, "raw": m.group(0), "hex": rgb01_to_hex(*rgb), "rgb": rgb})
 
-        for m in _HEX3_RE.finditer(line):
-            if _overlaps(*m.span(1)):
-                continue
-            rgb = hex_to_rgb01(m.group(1))
-            spans_seen.append(m.span(1))
-            found.append({"line": line_no, "raw": "#" + m.group(1), "hex": rgb01_to_hex(*rgb), "rgb": rgb})
-
         for m in _0XHEX_RE.finditer(line):
-            if _overlaps(*m.span()):
-                continue
             rgb = hex_to_rgb01(m.group(1))
-            spans_seen.append(m.span())
             found.append({"line": line_no, "raw": m.group(0), "hex": rgb01_to_hex(*rgb), "rgb": rgb})
 
         for m in _RGB_FN_RE.finditer(line):
+            if m[4] and float(m[4].rstrip("%")) == 0:
+                continue
             r = _parse_255_or_pct(m.group(1))
             g = _parse_255_or_pct(m.group(2))
             b = _parse_255_or_pct(m.group(3))
@@ -698,7 +740,11 @@ def extract_color_literals_from_text(text: str) -> list[dict[str, Any]]:
                 found.append({"line": line_no, "raw": m.group(0), "hex": rgb01_to_hex(*rgb), "rgb": rgb})
 
         for m in _HSL_FN_RE.finditer(line):
+            if m[4] and float(m[4].rstrip("%")) == 0:
+                continue
             h_deg = (float(m.group(1)) % 360.0) / 360.0
+            if not math.isfinite(h_deg):
+                continue
             s_pct = max(0.0, min(1.0, float(m.group(2)) / 100.0))
             l_pct = max(0.0, min(1.0, float(m.group(3)) / 100.0))
             r, g, b = colorsys.hls_to_rgb(h_deg, l_pct, s_pct)
@@ -729,7 +775,18 @@ def scan_code_color_consistency(
     other_scopes: dict[str, list[str]] | None = None,
 ) -> dict[str, Any]:
     """Scan project source/shader files in OKLab space for token coverage, neon drift, and cross-scope bleed."""
-    files = validate_read_code_paths(list(code_paths))
+    skipped_count = 0
+    skipped_examples: list[dict[str, str]] = []
+    truncated = False
+
+    def _skip(path: Path, reason: str) -> None:
+        nonlocal skipped_count, truncated
+        skipped_count += 1
+        truncated |= reason == "file_limit"
+        if len(skipped_examples) < 12:
+            skipped_examples.append({"file": path.name, "reason": reason})
+
+    files = validate_read_code_paths(list(code_paths), on_skip=_skip)
     norm_scope = normalize_scope(scope)
 
     # Build named reference palette (semantic tokens first, then raw recalled hexes)
@@ -752,10 +809,7 @@ def scan_code_color_consistency(
             if hx not in {t[1] for t in named_targets}:
                 named_targets.append(("entity_recalled", hx, hex_to_rgb01(hx)))
 
-    if not named_targets:
-        return {"files_scanned": len(files), "scope": norm_scope, "ok": True, "total_literals": 0}
-
-    char_max_chroma = max(rgb01_to_oklch(t[2])[1] for t in named_targets)
+    char_max_chroma = max((rgb01_to_oklch(t[2])[1] for t in named_targets), default=0.0)
 
     other_scope_rgbs: dict[str, list[tuple[str, tuple[float, float, float]]]] = {}
     for o_scope, o_hexes in (other_scopes or {}).items():
@@ -784,11 +838,21 @@ def scan_code_color_consistency(
     files_with_colors: list[str] = []
     matched_token_roles: set[str] = set()
 
+    files_scanned = 0
     for fp in files:
+        if not named_targets:
+            break
         try:
-            content = fp.read_text(encoding="utf-8", errors="ignore")
+            with fp.open("rb") as stream:
+                data = stream.read(MAX_CODE_SCAN_FILE_BYTES + 1)
         except OSError:
+            _skip(fp, "unreadable")
             continue
+        if len(data) > MAX_CODE_SCAN_FILE_BYTES:
+            _skip(fp, "too_large")
+            continue
+        content = data.decode("utf-8", errors="ignore")
+        files_scanned += 1
         lits = extract_color_literals_from_text(content)
         if not lits:
             continue
@@ -851,10 +915,20 @@ def scan_code_color_consistency(
     alignment_ratio = (
         round((aligned_count + tonal_variant_count) / chromatic_eval_total, 3)
         if chromatic_eval_total > 0
-        else 1.0
+        else None
     )
 
     suggestions: list[str] = []
+    if skipped_count:
+        suggestions.append(
+            f"Skipped {skipped_count} path(s). See skipped_examples for details."
+            + (" The file limit stopped traversal, so more paths may remain." if truncated else "")
+        )
+    if alignment_ratio is None:
+        suggestions.append(
+            "No reference colors available." if not named_targets else
+            "No evaluable color literals found. Alignment was not assessed."
+        )
     if off_palette_items:
         neon_cnt = sum(1 for x in off_palette_items if x["high_neon_chroma"])
         top_examples = ", ".join(
@@ -881,7 +955,12 @@ def scan_code_color_consistency(
 
     return {
         "scope": norm_scope,
-        "files_scanned": len(files),
+        **({"ok": False, "total_literals": 0} if not named_targets else {}),
+        "files_scanned": files_scanned,
+        "status": "not_evaluated" if alignment_ratio is None else ("partial" if skipped_count else "complete"),
+        "skipped_count": skipped_count,
+        "skipped_examples": skipped_examples,
+        "truncated": truncated,
         "files_with_color_literals": len(files_with_colors),
         "chromatic_literals_evaluated": chromatic_eval_total,
         "aligned_count": aligned_count,
@@ -892,6 +971,6 @@ def scan_code_color_consistency(
         "matched_token_roles": sorted(matched_token_roles),
         "off_palette_examples": off_palette_items[:12],
         "cross_scope_bleed_count": len(cross_scope_bleeds),
-        "coherent": len(off_palette_items) == 0 or alignment_ratio >= 0.80,
+        "coherent": None if alignment_ratio is None else alignment_ratio >= 0.80,
         "suggestions": suggestions,
     }

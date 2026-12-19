@@ -1,5 +1,5 @@
 import fs from "node:fs";
-import { registerWebRoute, resolveRuntime, stateDirectory } from "./runtime.js";
+import { registerWebRoute, resolveRuntime, sessionWorkspace, stateDirectory, workspaceClients } from "./runtime.js";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import Schema from "@deepseek-ai/schemastery";
@@ -71,13 +71,10 @@ export function apply(ctx, rawConfig = {}) {
 
   const runtime = resolveRuntime(cfg);
 
-  const mcp = new VisualOceanV6McpClient({
-    pythonPath: runtime.pythonPath,
-    alpha11Root: runtime.alpha11Root,
-    hfEndpoint: runtime.hfEndpoint,
-    workspaceDir: process.cwd(),
-    logger,
-  });
+  const createClient = (workspaceDir) => new VisualOceanV6McpClient({ ...runtime, workspaceDir, logger });
+  const mcp = createClient(process.cwd());
+  const projects = workspaceClients(mcp, createClient);
+  const callProjectTool = async (exec, ...args) => projects.call(await sessionWorkspace(ctx, exec), ...args);
 
   const sseClients = new Set();
   const broadcastEvent = (eventName, payload = {}) => {
@@ -186,9 +183,9 @@ export function apply(ctx, rawConfig = {}) {
         overwrite_tokens: { type: "boolean", description: "仅在用户确认更新已有 tokens 文件时传 true" },
       },
       output: jsonOutput(),
-      isConcurrencySafe: () => true,
-      async execute(args) {
-        const res = await mcp.callTool("vo_v6_conceive", args, 120000);
+      isConcurrencySafe: () => false,
+      async execute(args, exec) {
+        const res = await callProjectTool(exec, "vo_v6_conceive", args, 120000);
         broadcastEvent("state-changed", { kind: "conceive" });
         return res;
       },
@@ -207,8 +204,8 @@ export function apply(ctx, rawConfig = {}) {
       },
       output: jsonOutput(),
       isConcurrencySafe: () => true,
-      async execute(args) {
-        const res = await mcp.callTool("vo_v6_recall_entity", args, 60000);
+      async execute(args, exec) {
+        const res = await callProjectTool(exec, "vo_v6_recall_entity", args, 60000);
         broadcastEvent("state-changed", { kind: "recall_entity" });
         return res;
       },
@@ -227,8 +224,8 @@ export function apply(ctx, rawConfig = {}) {
       },
       output: jsonOutput(),
       isConcurrencySafe: () => true,
-      async execute(args) {
-        const res = await mcp.callTool("vo_v6_spatial_prior", args, 60000);
+      async execute(args, exec) {
+        const res = await callProjectTool(exec, "vo_v6_spatial_prior", args, 60000);
         broadcastEvent("state-changed", { kind: "spatial_prior" });
         return res;
       },
@@ -253,8 +250,8 @@ export function apply(ctx, rawConfig = {}) {
       },
       output: jsonOutput(),
       isConcurrencySafe: () => true,
-      async execute(args) {
-        const res = await mcp.callTool("vo_v6_layer_step_recall", args, 60000);
+      async execute(args, exec) {
+        const res = await callProjectTool(exec, "vo_v6_layer_step_recall", args, 60000);
         broadcastEvent("state-changed", { kind: "layer_delta" });
         return res;
       },
@@ -286,7 +283,7 @@ export function apply(ctx, rawConfig = {}) {
           },
           description: "待装配的模块列表",
         },
-        out_html: { type: "string", required: true, description: "输出 HTML 绝对路径" },
+        out_html: { type: "string", required: true, description: "输出 HTML 路径（相对路径基于会话工作区）" },
         scene_params: {
           type: "object",
           additionalProperties: true,
@@ -295,8 +292,8 @@ export function apply(ctx, rawConfig = {}) {
       },
       output: jsonOutput(),
       isConcurrencySafe: () => false,
-      async execute(args) {
-        return mcp.callTool("vo_v6_assemble", args, 60000);
+      async execute(args, exec) {
+        return callProjectTool(exec, "vo_v6_assemble", args, 60000);
       },
     }),
     defineTool({
@@ -323,8 +320,8 @@ export function apply(ctx, rawConfig = {}) {
       },
       output: jsonOutput(),
       isConcurrencySafe: () => true,
-      async execute(args) {
-        const res = await mcp.callTool("vo_v6_reflect", args, 120000);
+      async execute(args, exec) {
+        const res = await callProjectTool(exec, "vo_v6_reflect", args, 120000);
         broadcastEvent("state-changed", { kind: "reflect" });
         return res;
       },
@@ -435,6 +432,7 @@ export function apply(ctx, rawConfig = {}) {
                 fs.writeFileSync(p, JSON.stringify({ ...st, enabled: false, updated_at: Date.now() / 1000 }, null, 2), "utf8");
               } catch {}
             }
+            await projects.clear();
             await mcp.stopProcess();
             broadcastEvent("state-changed", { enabled: false });
             return sendJson(res, 200, {
@@ -471,6 +469,7 @@ export function apply(ctx, rawConfig = {}) {
       for (const off of disposers.reverse()) { try { off?.(); } catch {} }
       for (const res of sseClients) { try { res.end(); } catch {} }
       sseClients.clear();
+      projects.clear().catch(() => {});
       mcp.dispose().catch(() => {});
     });
   }

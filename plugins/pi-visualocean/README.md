@@ -23,3 +23,7 @@ pi
 Run `/visualocean` to select an installed bundle or adjust the strength and HDR settings. `/visualocean ui` opens the local browser console on port 17890. To select a different port set `VISUALOCEAN_COMPANION_PORT` before starting Pi. `/visualocean stop` sets shared standby mode and closes processes launched by this extension.
 
 Use `vo_v6_list_characters` to confirm that Pi sees your bundles. `vo_v6_conceive` returns a compact response by default. Pass `compact=false` to obtain `interface_schema`, `scene_params` and `v6_blueprint` for multi-module work.
+
+Relative file arguments resolve against the current Pi session directory. To restrict reads and writes to specific directories, set `VISUALOCEAN_ALLOWED_IO_DIR` before launching Pi. Use absolute paths separated by `;` on Windows or `:` on macOS and Linux.
+
+From the repository root, run `node --test plugins/pi-visualocean/test/bridge.test.mjs` with Node 22.15+ to check project paths and console authentication without starting Pi or the Python service.

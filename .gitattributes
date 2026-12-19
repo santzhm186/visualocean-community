@@ -14,3 +14,5 @@ LICENSE text eol=lf
 *.png binary
 *.gz binary
 *.pt binary
+packaging/windows/**/*.ps1 text eol=crlf
+packaging/windows/*.bat text eol=crlf

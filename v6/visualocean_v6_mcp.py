@@ -287,7 +287,6 @@ class VisualOceanV62Service:
         self.eyes = _Lazy7EyeSuite(device=device)
         self._engines: dict[str, V6SealedEngine] = {}
         self._text_vec_cache: dict[str, np.ndarray] = {}
-        self._last_blueprints: dict[str, dict[str, Any]] = {}
         self._scope_states: dict[str, dict[str, Any]] = {}
         self._events: deque[dict[str, Any]] = deque(read_recent_events(32), maxlen=64)
         self._boot_ts = time.time()
@@ -300,6 +299,8 @@ class VisualOceanV62Service:
         *,
         explicit_non_default_scope: bool = False,
     ) -> int:
+        if not st["enabled"] or st["interference_strength"] == 0:
+            return 0
         if strength is None:
             return int(st["interference_strength"])
         req_s = max(0, min(100, int(strength)))
@@ -334,8 +335,7 @@ class VisualOceanV62Service:
                 changed = True
         if exp and exp != cur_rev:
             changed = True
-            if prev_rev is None:
-                prev_rev = exp
+            prev_rev = exp
         info: dict[str, Any] = {"scope": norm_scope, "rev": cur_rev, "rev_changed": changed}
         if changed:
             info["previous_rev"] = prev_rev
@@ -535,12 +535,14 @@ class VisualOceanV62Service:
 
         if act == "test_pulse":
             st = load_shared_settings()
-            if not st["enabled"]:
-                st = save_shared_settings({"enabled": True})
+            if not st["enabled"] or st["interference_strength"] == 0:
+                snap = self.get_dashboard_snapshot()
+                snap["pulse_result"] = {"active": False, "atmosphere": {}, "entities": []}
+                return snap
             ch = self._resolve_character(character)
             q = (prompt or phrase or "Rainy-night Japanese corner convenience store with glowing signage and wet asphalt").strip()
             res = self.conceive(character=ch, task_prompt=q, modality=st.get("default_modality") or "three",
-                                strength=st["interference_strength"] or DEFAULT_SETTINGS["interference_strength"],
+                                strength=st["interference_strength"],
                                 max_entities=8, compact=False)
             snap = self.get_dashboard_snapshot()
             snap["pulse_result"] = {
@@ -607,22 +609,23 @@ class VisualOceanV62Service:
         explicit_state_schema: dict[str, list[str]] | None = None,
         explicit_anchors: list[str] | None = None,
     ) -> dict[str, Any]:
-        fixed = self._fixed_payload_section("conceive_compact")
-        if fixed is not None:
-            self._emit("conceive_fixed", character=fixed.get("character", "FIXED"), strength=fixed.get("strength", 85), summary="FIX 固定载荷返回")
-            return fixed
-        st = load_shared_settings()
-        norm_scope = normalize_scope(scope)
-        explicit_named_scope = bool(scope and norm_scope != "default")
-        cid = self._resolve_character(character)
-        # Guardrail: respect user's sidebar rheostat on default scope; allow explicit named scopes to opt into 0%
-        eff_strength = self._effective_strength(strength, st, explicit_non_default_scope=explicit_named_scope)
+        if type(overwrite_tokens) is not bool:
+            raise ValueError("overwrite_tokens must be a JSON boolean")
+        st, norm_scope, cid, eff_strength, _ = self._resolve_scoped_context(
+            character=character, scope=scope, strength=strength
+        )
         eff_hdr_mode = _normalize_hdr_mode(st.get("hdr_mode", "auto") if hdr_mode is None else hdr_mode)
         mod_map = {"3d": "three", "threejs": "three", "webgl": "three", "2d": "canvas", "html": "web", "game": "canvas"}
         m_low = str(modality or "three").strip().lower()
         modality = mod_map.get(m_low, m_low if m_low in ("three", "canvas", "svg", "pixel", "web") else "three")
 
-        if (not st["enabled"] and strength is None) or eff_strength == 0:
+        if eff_strength == 0:
+            # A named opt-out replaces the old binding. Global standby only suspends it.
+            if norm_scope != "default" and strength == 0:
+                self._scope_states[norm_scope] = {
+                    "scope": norm_scope, "character": cid, "strength": 0, "hdr_mode": eff_hdr_mode,
+                    "rev": "00000000", "palette": [], "entity_palettes": [], "design_tokens": {}, "blueprint": {},
+                }
             self._emit("conceive_bypass", character=cid, strength=0, summary=f"忆海静默跳过（scope={norm_scope}，开关={st['enabled']}，强度={eff_strength}%）")
             out_bypass: dict[str, Any] = {
                 "character": cid,
@@ -644,6 +647,11 @@ class VisualOceanV62Service:
                     task_prompt, modality=modality, explicit_state_schema=explicit_state_schema, explicit_anchors=explicit_anchors
                 )
             return out_bypass
+
+        fixed = self._fixed_payload_section("conceive_compact")
+        if fixed is not None:
+            self._emit("conceive_fixed", character=fixed.get("character", "FIXED"), strength=fixed.get("strength", 85), summary="FIX 固定载荷返回")
+            return fixed
 
         eng = self._get_engine(cid)
         q_core = (core_scene_query or task_prompt.split(".")[0]).strip()[:260]
@@ -668,7 +676,6 @@ class VisualOceanV62Service:
             )
         if isinstance(bp_v6.get("entity_inventory"), list):
             bp_v6["entity_inventory"] = [sanitize_entity_dict(e) for e in bp_v6["entity_inventory"]]
-        self._last_blueprints[cid] = bp_v6
         soft_r1 = strength_band_guidance(eff_strength, bp_v6, round_idx=1)
         schema = build_dynamic_interface_schema(
             task_prompt,
@@ -763,7 +770,7 @@ class VisualOceanV62Service:
                 recalled_palette=pal_top,
                 hdr=hdr_summary,
                 roughness=atm.get("roughness_mean"),
-                overwrite=bool(overwrite_tokens),
+                overwrite=overwrite_tokens,
             )
         ui_tokens_inline = (
             f"text_primary={design_tokens['text_primary']}, accent_primary={design_tokens['accent_primary']}, "
@@ -883,12 +890,8 @@ class VisualOceanV62Service:
         else:
             cid = self._resolve_character(bound["character"])
 
-        if strength is not None:
-            eff_strength = self._effective_strength(strength, st, explicit_non_default_scope=explicit_named_scope)
-        elif bound is not None:
-            eff_strength = int(bound["strength"])
-        else:
-            eff_strength = int(st["interference_strength"])
+        requested = bound["strength"] if bound is not None and strength is None else strength
+        eff_strength = self._effective_strength(requested, st, explicit_non_default_scope=explicit_named_scope)
 
         eff_hdr_mode = bound["hdr_mode"] if bound is not None else _normalize_hdr_mode(st.get("hdr_mode", "auto"))
         rev_info = self._scope_rev_status(
@@ -914,14 +917,10 @@ class VisualOceanV62Service:
         strength: int | None = None,
         expected_rev: str | None = None,
     ) -> dict[str, Any]:
-        fixed = self._fixed_payload_section("recall_entity")
-        if fixed is not None:
-            self._emit("recall_entity_fixed", character=fixed.get("character", "FIXED"), summary="FIX 固定实体返回")
-            return fixed
         st, norm_scope, cid, eff_strength, rev_info = self._resolve_scoped_context(
             character=character, scope=scope, strength=strength, expected_rev=expected_rev
         )
-        if (not st["enabled"] and strength is None) or eff_strength == 0:
+        if eff_strength == 0:
             return {
                 "active": False,
                 "character": cid,
@@ -930,6 +929,11 @@ class VisualOceanV62Service:
                 "interference_strength": 0,
                 "matched_entities": [],
             }
+        fixed = self._fixed_payload_section("recall_entity")
+        if fixed is not None:
+            self._emit("recall_entity_fixed", character=fixed.get("character", "FIXED"), summary="FIX 固定实体返回")
+            return fixed
+
         eng = self._get_engine(cid)
         pvec = self._encode_text_cached(phrase)
         res = eng.recall_entity(phrase, pvec, top_k=top_k, include_neighbors=include_neighbors)
@@ -973,14 +977,10 @@ class VisualOceanV62Service:
         strength: int | None = None,
         expected_rev: str | None = None,
     ) -> dict[str, Any]:
-        fixed = self._fixed_payload_section("spatial_prior")
-        if fixed is not None:
-            self._emit("spatial_prior_fixed", character=fixed.get("character", "FIXED"), summary="FIX 固定空间返回")
-            return fixed
         st, norm_scope, cid, eff_strength, rev_info = self._resolve_scoped_context(
             character=character, scope=scope, strength=strength, expected_rev=expected_rev
         )
-        if (not st["enabled"] and strength is None) or eff_strength == 0:
+        if eff_strength == 0:
             return {
                 "active": False,
                 "character": cid,
@@ -989,6 +989,11 @@ class VisualOceanV62Service:
                 "interference_strength": 0,
                 "multimodal_peaks": [],
             }
+        fixed = self._fixed_payload_section("spatial_prior")
+        if fixed is not None:
+            self._emit("spatial_prior_fixed", character=fixed.get("character", "FIXED"), summary="FIX 固定空间返回")
+            return fixed
+
         eng = self._get_engine(cid)
         s_vec = self._encode_text_cached(subject_phrase)
         t_vec = self._encode_text_cached(target_phrase)
@@ -1028,14 +1033,10 @@ class VisualOceanV62Service:
         strength: int | None = None,
         expected_rev: str | None = None,
     ) -> dict[str, Any]:
-        fixed = self._fixed_payload_section("layer_step_recall")
-        if fixed is not None:
-            self._emit("layer_delta_fixed", character=fixed.get("character", "FIXED"), summary="FIX 固定层间返回")
-            return fixed
         st, norm_scope, cid, eff_strength, rev_info = self._resolve_scoped_context(
             character=character, scope=scope, strength=strength, expected_rev=expected_rev
         )
-        if (not st["enabled"] and strength is None) or eff_strength == 0:
+        if eff_strength == 0:
             return {
                 "active": False,
                 "character": cid,
@@ -1044,6 +1045,11 @@ class VisualOceanV62Service:
                 "interference_strength": 0,
                 "delta_entities": [],
             }
+        fixed = self._fixed_payload_section("layer_step_recall")
+        if fixed is not None:
+            self._emit("layer_delta_fixed", character=fixed.get("character", "FIXED"), summary="FIX 固定层间返回")
+            return fixed
+
         eng = self._get_engine(cid)
         res = eng.incremental_layer_recall(
             completed_layer_output,
@@ -1143,17 +1149,19 @@ class VisualOceanV62Service:
         strength: int | None = None,
         expected_rev: str | None = None,
     ) -> dict[str, Any]:
-        fixed = self._fixed_payload_section("reflect")
-        if fixed is not None:
-            self._emit("reflect_fixed", character=fixed.get("character", "FIXED"), summary="FIX 固定反思返回")
-            return fixed
-        if not image_path and not code_paths:
-            raise ValueError("Provide image_path and/or code_paths for vo_v6_reflect")
-        safe_img = validate_read_image_path(image_path) if image_path else None
         st, norm_scope, cid, eff_strength, rev_info = self._resolve_scoped_context(
             character=character, scope=scope, strength=strength, expected_rev=expected_rev
         )
-        if (not st["enabled"] and strength is None) or eff_strength == 0:
+        if eff_strength > 0:
+            fixed = self._fixed_payload_section("reflect")
+            if fixed is not None:
+                self._emit("reflect_fixed", character=fixed.get("character", "FIXED"), summary="FIX 固定反思返回")
+                return fixed
+
+        if not image_path and not code_paths:
+            raise ValueError("Provide image_path and/or code_paths for vo_v6_reflect")
+        safe_img = validate_read_image_path(image_path) if image_path else None
+        if eff_strength == 0:
             # Still validate code_paths security boundary even in standby if passed
             if code_paths:
                 from v6.security import validate_read_code_paths
@@ -1172,10 +1180,11 @@ class VisualOceanV62Service:
         scope_state = self._scope_states.get(norm_scope)
         if isinstance(v6_blueprint, dict) and "scene_atmosphere" in v6_blueprint:
             bp_ref = v6_blueprint
+            scope_state = None  # use the explicit blueprint for both image and code evaluation
         elif scope_state is not None and scope_state["character"] == cid:
             bp_ref = scope_state.get("blueprint") or {}
         else:
-            bp_ref = self._last_blueprints.get(cid) or {}
+            bp_ref = {}  # a different module may use the same character
 
         code_audit: dict[str, Any] | None = None
         if code_paths:
@@ -1216,8 +1225,9 @@ class VisualOceanV62Service:
             )
 
         if safe_img is None:
-            # Fast universal code-only token & drift audit (<10 ms, no image encoder needed)
             assert code_audit is not None
+            ratio = code_audit["alignment_ratio"]
+            score = "未评估" if ratio is None else f"{ratio:.1%}"
             self._emit(
                 "reflect_code",
                 character=cid,
@@ -1226,7 +1236,7 @@ class VisualOceanV62Service:
                 alignment_ratio=code_audit["alignment_ratio"],
                 off_palette_count=code_audit["off_palette_count"],
                 summary=(
-                    f"代码色值校验 {cid} [{norm_scope}]：一致率={code_audit['alignment_ratio']:.1%} · "
+                    f"代码色值校验 {cid} [{norm_scope}]：一致率={score} · "
                     f"色板外字面量={code_audit['off_palette_count']}"
                 ),
             )
@@ -1237,7 +1247,7 @@ class VisualOceanV62Service:
                 "round_evaluated": round_idx,
                 "interference_strength": eff_strength,
                 "code_color_audit": code_audit,
-                "recommend_candidate_b": bool(round_idx <= 1 and not code_audit["coherent"]),
+                "recommend_candidate_b": bool(round_idx <= 1 and code_audit["coherent"] is False),
                 "decision_owner": "user",
             }
             return out_code_only
@@ -1285,7 +1295,7 @@ class VisualOceanV62Service:
             "rendered_luma": round(float((phys.get("luminance") or {}).get("mean", 50.0)), 1),
             "rendered_warm_cool": round(float(phys.get("warm_cool_index", 0.0)), 3),
             "recommend_candidate_b": bool(
-                round_idx <= 1 and (not refl["settled"] or (code_audit is not None and not code_audit["coherent"]))
+                round_idx <= 1 and (not refl["settled"] or (code_audit is not None and code_audit["coherent"] is False))
             ),
             "soft_guidance": soft_guidance,
             "decision_owner": "user",

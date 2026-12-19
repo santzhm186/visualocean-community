@@ -14,7 +14,7 @@ if (!notices) throw new Error("Missing console license notices");
 const res = await esbuild.build({
   absWorkingDir: __dirname,
   metafile: true,
-  define: { __VISUALOCEAN_VERSION__: JSON.stringify(manifest.version) },
+  define: { __VISUALOCEAN_VERSION__: JSON.stringify(manifest.visualoceanVersion) },
   entryPoints: [path.join(__dirname, "src", "app.js")],
   bundle: true,
   minify: true,
@@ -49,7 +49,7 @@ const html = `<!doctype html>
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
-<title>忆海 · VisualOcean V${manifest.version}</title>
+<title>忆海 · VisualOcean V${manifest.visualoceanVersion}</title>
 <style>
   :root {
     --bg: var(--color-background-primary, #060912);
@@ -202,7 +202,7 @@ const html = `<!doctype html>
         <circle cx="12" cy="8.5" r="1.8" fill="#f5c27a" stroke="none"/>
       </svg>
       <span>忆海 · VisualOcean</span>
-      <span class="brand-sub">V${manifest.version}</span>
+      <span class="brand-sub">V${manifest.visualoceanVersion}</span>
     </div>
     <div class="status-pill"><span id="vo-status-dot" class="dot on"></span><span id="vo-status-text">连接中...</span></div>
     <div class="actions">

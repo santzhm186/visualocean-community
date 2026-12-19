@@ -483,6 +483,37 @@ class ServiceTests(unittest.TestCase):
                     tokens_out_path=str(self.root / "outside.json"),
                 )
 
+    def test_reject_non_boolean_overwrite_before_loading_engine(self):
+        target = self.root / "keep.json"
+        target.write_text("{}", encoding="utf-8")
+        for value in ("false", "true", 1, None):
+            with self.subTest(value=value), self.assertRaisesRegex(ValueError, "boolean"):
+                self.svc.conceive(task_prompt="desk", tokens_out_path=str(target), overwrite_tokens=value)
+        self.assertEqual(target.read_bytes(), b"{}")
+
+    def test_global_and_named_standby_across_calls(self):
+        self.bundle("CharA")
+        file = self.root / "hud.css"
+        file.write_text("body { color: #ff0000 }", encoding="utf-8")
+        mcp.save_shared_settings({"active_character": "CharA", "interference_strength": 75})
+        calls = [
+            (self.svc.conceive, {"task_prompt": "desk"}),
+            (self.svc.recall_entity, {"phrase": "lamp"}),
+            (self.svc.spatial_prior, {"subject_phrase": "lamp", "target_phrase": "desk"}),
+            (self.svc.layer_step_recall, {"completed_role": "a", "next_role": "b", "completed_layer_output": ""}),
+            (self.svc.reflect, {"code_paths": [str(file)]}),
+        ]
+        with patch.object(self.svc, "_get_engine", side_effect=AssertionError("standby loaded an engine")):
+            self.assertFalse(self.svc.conceive(task_prompt="desk", scope="大厅", strength=0)["active"])
+            for fn, params in calls:
+                self.assertFalse(fn(scope="大厅", **params)["active"])
+            for settings in ({"enabled": False}, {"enabled": True, "interference_strength": 0}):
+                mcp.save_shared_settings(settings)
+                for fn, params in calls:
+                    self.assertFalse(fn(scope="战斗", strength=85, **params)["active"])
+                self.assertFalse(self.svc.app_control(action="test_pulse")["pulse_result"]["active"])
+                self.assertEqual(mcp.load_shared_settings()["enabled"], settings["enabled"])
+
     def test_multi_module_scopes_isolation_and_rev_change_detection(self):
         from unittest.mock import MagicMock
 
@@ -531,6 +562,11 @@ class ServiceTests(unittest.TestCase):
             self.assertTrue(cb["active"])
             self.assertFalse(cc["active"])
             self.assertNotEqual(ca["rev"], cb["rev"])
+            self.svc.conceive(scope="mod-b", strength=0, task_prompt="pause")
+            self.assertFalse(self.svc.recall_entity(scope="mod-b", phrase="lamp")["active"])
+            resumed = self.svc.conceive(scope="mod-b", strength=65, task_prompt="resume")
+            self.assertEqual(resumed["character"], "CharB")
+            self.assertTrue(self.svc.recall_entity(scope="mod-b", phrase="lamp")["active"])
 
             # Switch global active_character to CharB; mod-a must still recall from CharA @ 85%!
             self.svc.app_control(action="set_character", character="CharB")
@@ -612,6 +648,16 @@ class ServiceTests(unittest.TestCase):
             self.assertTrue(any(x["high_neon_chroma"] for x in audit["off_palette_examples"]))
             # Geometry vector `up_axis = vec3(0.0, 1.0, 0.0)` without color hint is NOT false-flagged
             self.assertFalse(any(x["found_hex"] == "#00ff00" for x in audit["off_palette_examples"]))
+
+            explicit = {"scene_atmosphere": {"chromatic_palette": ["#00ff00"]}}
+            css = ws / "theme.css"
+            css.write_text("body { color: #00ff00 }", encoding="utf-8")
+            result = self.svc.reflect(scope="mod-a", code_paths=[str(css)], v6_blueprint=explicit)
+            self.assertEqual(result["code_color_audit"]["off_palette_count"], 0)
+            css.write_text("body {}", encoding="utf-8")
+            skipped = self.svc.reflect(scope="mod-a", code_paths=[str(css)])
+            self.assertIsNone(skipped["code_color_audit"]["coherent"])
+            self.assertFalse(skipped["recommend_candidate_b"])
 
             # 3. Security boundary enforced on code_paths
             outside_file = self.root / "outside.gd"
