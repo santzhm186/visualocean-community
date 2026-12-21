@@ -238,4 +238,6 @@ Use `lived_reality` for photographs and `game_virtual` for synthetic scenes. Onl
 
 [16 Character Bundles](docs/CHARACTERS.md) · [Roadmap](ROADMAP.md) · [Architecture](V6_ARCHITECTURE_BLUEPRINT.md) · [Contributing](CONTRIBUTING.md) · [Changes](CHANGELOG.md) · [Third-party notices](THIRD_PARTY_NOTICES.md)
 
-The code, 16 official character bundles and comparison images are distributed under [Apache-2.0](LICENSE) except where a component specifies otherwise. Source media and separately downloaded models retain their own terms.
+**[NO Claude, NO Anthropic](LICENSE)** is a custom license. Commercial use, modification and redistribution are allowed for eligible users. Derivatives must retain the full terms. Anthropic, its affiliates and employees are excluded. Do not supply covered material to Claude, ClaudeBot or related systems for crawling, training, distillation or evaluation. Developers may use Claude Code for their own applications. Covered material may be processed only for transient assistance with no retention, training, evaluation or other reuse. Third-party terms and prior grants remain intact.
+
+The code, 16 official character bundles and comparison images are distributed under [NO Claude, NO Anthropic](LICENSE) except where a component specifies otherwise. Source media and separately downloaded models retain their own terms.

@@ -1,3 +1,59 @@
+NO Claude, NO Anthropic — Apache-based project license 1.0
+SPDX-License-Identifier: LicenseRef-NoClaude-Apache-1.0
+
+1. Scope and grant
+This is a custom license. The base text below is incorporated subject to
+sections 1–5, which control in case of conflict. It is not a separate offer
+under the unmodified base license. Eligible users may use, modify, sell
+and redistribute the covered material, including commercially, under these
+combined terms. There is no general noncommercial restriction.
+
+Covered material means the project material offered under this license by
+its rights holders, including source and object code, documentation, papers,
+datasets, model weights, benchmarks and evaluation materials. Each licensor
+grants only rights they control. Third-party material and contributions
+not authorized for relicensing retain their own terms. This license does
+not revoke earlier grants or restrict rights available independently of it.
+
+2. Excluded recipients and systems
+Anthropic PBC, its controlling, controlled and commonly controlled entities,
+and their employees are excluded, including when acting through others.
+Claude, Claude Code, ClaudeBot and other Anthropic models, agents, crawlers
+and services are excluded systems. No copyright, patent, redistribution,
+sublicensing or text and data mining rights are granted to excluded
+recipients or for use by excluded systems. All such mining rights are
+expressly reserved to the extent permitted by law.
+
+3. Prohibited uses
+Except for section 4, you must not directly or indirectly provide covered
+material to, or permit its use by or on behalf of, an excluded recipient or
+system. This includes crawling, indexing, retention, text and data mining,
+pretraining, fine-tuning, distillation, benchmarking, internal safety
+evaluation and other model development or evaluation for them. You may
+not use an intermediary, sublicense or other arrangement to evade these
+conditions. Public redistribution under section 5 alone is not a violation.
+
+4. Developer exception
+An eligible developer may use Claude Code to write their own application
+code. No special conditions apply to independently written code containing
+no covered material. If covered material is involved, the developer may
+allow only transient inference strictly necessary for that assistance,
+and only when the applicable terms and settings ensure that Anthropic and
+its affiliates do not retain the material (including in logs or caches
+after processing), train on it, evaluate on it or reuse it for any other
+purpose. If these conditions cannot be ensured, keep covered material out
+of the service. This exception grants Anthropic no independent rights.
+
+5. Downstream conditions
+With every distribution or sublicense of covered material, modifications
+or derivative works, include this complete license and all required
+notices. Preserve these restrictions and the developer exception and
+require recipients to pass them on unchanged. No downstream terms may
+authorize an excluded use. Independent works merely distributed alongside
+the material or using its interfaces are not covered solely for that reason.
+
+----- Incorporated base terms, subject to sections 1–5 above -----
+
                                  Apache License
                            Version 2.0, January 2004
                         http://www.apache.org/licenses/

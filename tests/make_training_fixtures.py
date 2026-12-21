@@ -1,6 +1,6 @@
 """Generate synthetic inputs for train and feed smoke tests.
 
-SPDX-License-Identifier: Apache-2.0
+SPDX-License-Identifier: LicenseRef-NoClaude-Apache-1.0
 All pixel values are computed from constants and geometry below. No input
 images, fonts, downloaded materials, or user data are read.
 """

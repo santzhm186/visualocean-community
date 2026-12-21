@@ -240,4 +240,6 @@ python -m v6.train_cli train --images-dir ./my_corpus --out-name MyChar --cold-r
 
 [16 角色包对照](docs/CHARACTERS.md) · [路线图](ROADMAP.md) · [架构](V6_ARCHITECTURE_BLUEPRINT.md) · [贡献指南](CONTRIBUTING.md) · [更新记录](CHANGELOG.md) · [第三方声明](THIRD_PARTY_NOTICES.md)
 
-除另行标明的组件外，项目代码、官方 16 个初始角色包和对比图按 [Apache-2.0](LICENSE) 分发。原始素材和另行下载的模型各有自己的使用条款。
+**[NO Claude, NO Anthropic](LICENSE)** 为项目自定义许可，允许普通开发者商用、修改和分发。修改版及衍生作品须保留完整条款。Anthropic、关联方及其员工不获授权，禁止向 Claude、ClaudeBot 等提供受许可材料用于抓取、训练、蒸馏或评测。开发者可用 Claude Code 编写自己的业务代码。涉及受许可材料时，仅允许必要的即时推理，且须确保服务方不留存、不训练、不评测、不另作他用。第三方材料和此前已授予的权利不受影响。
+
+除另行标明的组件外，项目代码、官方 16 个初始角色包和对比图按 [NO Claude, NO Anthropic](LICENSE) 分发。原始素材和另行下载的模型各有自己的使用条款。
