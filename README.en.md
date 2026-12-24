@@ -6,7 +6,7 @@
 
 **Visual memory for AI coding agents.**<br>
 When your agent builds a page, draws an illustration or lays out a 3D scene, it can ask VisualOcean about colors, lighting and placement.<br>
-Build a memory from your own images or install any of the [official V6.2 character bundles (16 initial 10yr bundles + 20yr `B1_20yr`)](docs/CHARACTERS.md) ([Releases](https://github.com/santzhm186/visualocean-community/releases/tag/v6.2.3.1)).
+Build a memory from your own images or choose from [16 profiles at age 10](docs/CHARACTERS.md) and [B1 at age 20](docs/B1_20yr.md). [Download v6.2.3.1](https://github.com/santzhm186/visualocean-community/releases/tag/v6.2.3.1)
 
 [简体中文](README.md) · [See the pelican](#pelican) · [DSH 0.3 vinyl A/B](examples/dsh_vinyl_ab/) · [Compare results](https://hncszqt.art/#compare) · [Blind test](https://hncszqt.art/#blind) · [YouTube](https://www.youtube.com/watch?v=4DX3KUbpEUU) · [Bilibili](https://www.bilibili.com/video/BV1DZCCzeEhq/) · [Quickstart](#quickstart)
 
@@ -23,6 +23,19 @@ I was still making all the visual decisions.
 **What if I chose what the program got to see, and left it to work out what it liked?** What would it choose the next time I gave it a new task?
 
 I gave the same program [sixteen different childhoods](https://hncszqt.art/#characters). One grew up looking at ridgelines, clouds and open fields. Another saw clocks and machine parts. Others saw old films and stage lighting. Then I gave them the same assignment.
+
+I kept training one of them, B1 (Mountain Wind). Between ages [10](docs/B1.md) and [20](docs/B1_20yr.md), B1 picked up memories of campus life, badminton courts, films and games.
+
+**V6.4 memory retraining is underway to take B1 from age 20 to 27.** The Google Colab pipeline reuses extracted image and text features and covers **over one million cumulative visual and text impressions** across seven simulated years (2,555 days). The age-27 bundle is in development. The download above links to the published `v6.2.3.1` release.
+
+I want B1 to develop the eye of [a mature young designer](ROADMAP.md#b1-27-en) by studying contemporary game art, graphic design, film and television. Put the same rainy storefront in a game level, on a poster and in a film. What would B1 choose to light up in each one?
+
+## V6.4 architecture
+
+1. **Seven independent feature hierarchies.** The pipeline reuses the V6.3 scene memory and organizes object features by semantics, shape, color and lighting, material, space, composition, and texture. Each hierarchy branches according to differences in its features.
+2. **Four layers of consolidation and links across space and time.** Repeated observations can move from fresh L0 impressions to durable L3 memory over time. Cross-channel co-occurrence and within-image 3D relationships connect features and objects.
+3. **A/B double helix.** System A stores real observations and spatial relationships. System B uses a Transformer for cross-channel associations, completion, and scene reasoning. Dream-generated branches enter at L1 and can reach L2 after validation by real observations.
+4. **Task recall.** The coding agent can follow cross-channel links to retrieve shape, palette, material, and spatial cues for the same subject and use them to plan the scene.
 
 ## How does a picture become a memory?
 
@@ -95,11 +108,14 @@ Recall can also be wrong. In a B1 run, `streetlamp` returned `streetlight`, but 
 
 **Just curious?** [Choose a task and a model](https://hncszqt.art/#compare) in your browser. No installation required.
 
-**Want your own agent to use it?** Windows users can download `VisualOcean-6.2.3.1-Windows-OneClick.zip` from [Releases v6.2.3.1](https://github.com/santzhm186/visualocean-community/releases/tag/v6.2.3.1) (preloaded with `B1_20yr_V6.2` and the DeepSeek Harness plugin). From source, all **16 initial 10-year bundles (`B1`–`B8`, `G1`–`G8`) plus the 20-year growth bundle `B1_20yr`** are available in the pickle-free pure-data format and run on CPU without training. Start with B1 by default, or install any bundle via `--character B1_20yr` / `--all`. [Compare bundles & input provenance](docs/CHARACTERS.md) · [Roadmap](ROADMAP.md).
+**Want your own agent to use it?** All [17 official bundles](docs/CHARACTERS.md) use a pickle-free data format. You can query them on CPU without training.
+
+- **On Windows**, download `VisualOcean-6.2.3.1-Windows-OneClick.zip` from [v6.2.3.1](https://github.com/santzhm186/visualocean-community/releases/tag/v6.2.3.1). It includes **B1 at age 20** (`B1_20yr_V6.2`) and the DeepSeek Harness plugin.
+- **From source**, the commands below install **B1 at age 10** (Mountain Wind) by default. To try the 20-year-old profile, append `--character B1_20yr_V6.2` to both the `v6.install_bundle` and `v6.quickstart_probe` commands.
 
 | What you want to do | What you need |
 |---|---|
-| Query colors, materials and placement from text | Any **~78–80 MiB** bundle archive and a separate **~1.5 GB** SigLIP2 encoder, downloaded on first use, plus PyTorch and the Python dependencies |
+| Query colors, materials and placement from text | An initial bundle (**78–80 MiB**) or B1 at age 20 (**98.5 MiB**), plus PyTorch, the Python dependencies and a **~1.5 GB** SigLIP2 encoder downloaded on first use |
 | Review a rendered screenshot | DINOv2 and Depth Anything V2 in addition to the above |
 | Train or extend a bundle with your images | Extra image processing models and dependencies. A GPU is recommended |
 
@@ -130,7 +146,7 @@ python -m venv .venv
 .\.venv\Scripts\python.exe -m v6.quickstart_probe --prompt "rainy night convenience store Three.js scene" --entity streetlamp
 ```
 
-Look for `active=True`, a palette and a candidate for the lamp. Here is an excerpt from a real B1 run.
+Look for `active=True`, a palette and a candidate for the lamp. This example uses B1 at age 10.
 
 ```text
 Palette hexes : ['#242424', '#24240c', '#3c2424', '#0c0c0c', '#3c3c24']
@@ -236,7 +252,7 @@ Use `lived_reality` for photographs and `game_virtual` for synthetic scenes. Onl
 
 [Share your prompt and both results in Discussions](https://github.com/santzhm186/visualocean-community/discussions). I am particularly interested in **one suggestion you chose to ignore and why**.
 
-[16 Character Bundles](docs/CHARACTERS.md) · [Roadmap](ROADMAP.md) · [Architecture](V6_ARCHITECTURE_BLUEPRINT.md) · [Contributing](CONTRIBUTING.md) · [Changes](CHANGELOG.md) · [Third-party notices](THIRD_PARTY_NOTICES.md)
+[Compare bundles](docs/CHARACTERS.md) · [Roadmap](ROADMAP.md#english) · [Architecture](V6_ARCHITECTURE_BLUEPRINT.md) · [Contributing](CONTRIBUTING.md) · [Changes](CHANGELOG.md) · [Third-party notices](THIRD_PARTY_NOTICES.md)
 
 **[NO Claude, NO Anthropic](LICENSE)** is a custom license. Commercial use, modification and redistribution are allowed for eligible users. Derivatives must retain the full terms. Anthropic, its affiliates and employees are excluded. Do not supply covered material to Claude, ClaudeBot or related systems for crawling, training, distillation or evaluation. Developers may use Claude Code for their own applications. Covered material may be processed only for transient assistance with no retention, training, evaluation or other reuse. Third-party terms and prior grants remain intact.
 

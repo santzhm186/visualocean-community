@@ -2,11 +2,30 @@
 
 [English](#english) · [简体中文](#简体中文)
 
-This roadmap covers releases through `v6.2.3` and plans beyond. Priorities may shift based on community testing and issue reports. No fixed release dates are promised.
+This roadmap covers releases through `v6.2.3.1` and plans beyond. Priorities may shift based on community testing and issue reports. No fixed release dates are promised.
 
 ---
 
 ## English
+
+<a id="b1-27-en"></a>
+### Next · B1 at 27, a mature young designer
+
+V6.4 retraining extends [B1 at age 20](docs/B1_20yr.md) on **Google Colab** for seven simulated years (2,555 days), using **over one million cumulative visual and text impressions**. See the [V6.4 architecture](README.en.md#v64-architecture) for how those features are organized.
+
+Each exposure to an image or text counts as one impression, including rehearsals. Unique source materials count separately.
+
+The goal is to develop the visual judgment of a contemporary designer working across games, graphic design, film and television. Can B1 keep a recognizable style while adapting composition, color and lighting to each medium?
+
+Consider the rainy convenience store from the [README](README.en.md). What should catch your eye first in each medium?
+
+| Medium | Design question |
+|---|---|
+| Game art | Can players spot the entrance from across the street? How can the lighting guide them there while keeping the HUD legible? |
+| Graphic design | On a poster, should the title or the shop sign catch the eye first? Can type size, spacing and contrast preserve that order in a thumbnail? |
+| Film and television | As someone steps out of the store, how can the light shift our attention from the sign to their face? Will the direction of the light match across the cut? |
+
+Once B1 reaches 27, we could run each task with B1 at ages 10, 20 and 27. Keeping the coding model and prompt fixed would let us compare the suggestions at each age and see which ones make it into the final images.
 
 ### Released · `v6.2.1`
 
@@ -56,10 +75,11 @@ This roadmap covers releases through `v6.2.3` and plans beyond. Priorities may s
 | `G7` | Stage Lights | Theatre, music and stage lighting | Released in `v6.2.3` (`G7_V6.2`) |
 | `G8` | Dusk Cinema | Film, prisms and reflected neon | Released in `v6.2.3` (`G8_V6.2`) |
 
-### Following Milestone · New Character Bundle
+### Released · [`v6.2.3.1`](https://github.com/santzhm186/visualocean-community/releases/tag/v6.2.3.1) · B1 at 20, the Academic Arthouse Gamer
 
-- **20-year-old "Academic Arthouse Gamer" aesthetic bundle**
-  - Train a new, more mature persona shaped around academic fine-arts sensibilities, arthouse visual culture, and stylized/authored games—exploring a longer growth arc beyond the 16 initial profiles.
+- [`B1_20yr_V6.2`](docs/B1_20yr.md) builds on Mountain Wind at age 10. Over 360 training rounds covering ages 11–20, B1 retained all 1,458 sealed childhood prototypes. Both ages remain available, bringing the total to [17 official bundles](docs/CHARACTERS.md).
+- The Windows one-click package includes B1 at 20 and the DeepSeek Harness plugin. From source, install the same bundle with `python -m v6.install_bundle --character B1_20yr`.
+- The release also added OKLCH color tokens for UI and HUD elements, separate character settings per module and a code color scanner. See the [changelog](CHANGELOG.md) for details.
 
 ### Longer-Term Directions
 
@@ -70,7 +90,26 @@ This roadmap covers releases through `v6.2.3` and plans beyond. Priorities may s
 
 ## 简体中文
 
-本路线图列出截至 `v6.2.3` 已完成交付的功能和后续方向。具体优先级会随社区实测反馈调整，不预设固定发布日期。
+本路线图列出截至 `v6.2.3.1` 已发布的功能和后续方向。具体优先级会随社区实测反馈调整，不预设固定发布日期。
+
+<a id="b1-27-zh"></a>
+### 下一步 · 27 岁「成熟青年设计师」
+
+V6.4 重训以已发布的 [20 岁成长版 `B1_20yr`](docs/B1_20yr.md) 为起点，在 **Google Colab** 上继续训练七个模拟年（2,555 天），规模超过 **100 万次累计视觉与文本印象**。特征的组织与召回见 [V6.4 工作架构](README.md#v64-工作架构)。
+
+每接触一次图像或文本就计一次印象，复习同一份素材也计入总数。去重后的素材数量单独统计。
+
+我们希望 B1 成长为一名横跨**游戏美术、平面设计和影视创作**的当代设计师。我们想看看，它能否保留自己的审美偏好，同时根据作品的用途调整构图、配色和光线。
+
+拿 [README](README.md) 里的雨夜便利店做例子。同一家店，换一种媒介，最该让人先看到什么？
+
+| 方向 | 想考察的设计判断 |
+|---|---|
+| 游戏美术 | 玩家站在街对面，能一眼找到入口吗？怎样用灯光引路，同时让屏幕上的任务提示清晰可读？ |
+| 平面设计 | 做成海报，先看到标题还是店招？怎样安排字号、留白和对比，让海报缩成小图后仍然主次分明？ |
+| 影视创作 | 人物推门出来时，怎样用光把视线从店招引到人物脸上？切到近景后，光线方向还能接得上吗？ |
+
+等 B1 长到 27 岁，可以让 10 岁、20 岁和 27 岁的 B1 分别做这三道题。每道题固定编程模型和提示词，对照各阶段给出的建议，再看哪些选择真正出现在成品里。
 
 ### 已发布 · `v6.2.1`
 
@@ -119,10 +158,11 @@ This roadmap covers releases through `v6.2.3` and plans beyond. Priorities may s
 | `G7` | 星梦剧场 | 剧场、音乐与舞台灯光 | `v6.2.3` 已发布（`G7_V6.2`） |
 | `G8` | 暮夜影院 | 胶片、棱镜与霓虹倒影 | `v6.2.3` 已发布（`G8_V6.2`） |
 
-### 后续规划 · 新角色养成
+### 已发布 · [`v6.2.3.1`](https://github.com/santzhm186/visualocean-community/releases/tag/v6.2.3.1) · 20 岁「学院派文艺游戏佬」
 
-- **20 岁「学院派文艺游戏佬」审美包**
-  - 在 16 个初始角色包之后，面向更长成长周期定向养成一个 20 岁的新审美角色包，融合学院派美术、文艺影像与风格化游戏视觉经验。
+- [`B1_20yr_V6.2`](docs/B1_20yr.md) 从 10 岁的「山野逐风」起步，完成了 11 至 20 岁的 360 轮训练，保留了童年封存的全部 1,458 个物体原型。两个年龄的 B1 均可安装，现有 [17 个官方角色包](docs/CHARACTERS.md)。
+- Windows 一键部署包内置 20 岁的 B1 和 DeepSeek Harness 原生插件。源码用户可运行 `python -m v6.install_bundle --character B1_20yr` 安装同一角色包。
+- 这一版还增加了 UI 和游戏 HUD 的 OKLCH 语义配色、按模块独立选择角色和代码色差扫描。详见[更新记录](CHANGELOG.md)。
 
 ### 中长期探索方向
 

@@ -6,7 +6,7 @@
 
 **给写代码的 AI 一份视觉记忆。**<br>
 做网页、画插画、搭 3D 场景时，AI 可以向忆海查询配色、布光和物体摆放的建议。<br>
-你可以用自己的图片培养一份记忆，也可以直接安装[官方 V6.2 角色包（16 个 10 岁初始包 + 20 岁成长版 `B1_20yr`）](docs/CHARACTERS.md)（[Releases](https://github.com/santzhm186/visualocean-community/releases/tag/v6.2.3.1)）。
+你可以用自己的图片培养一份记忆，也可以安装[16 个 10 岁初始角色包](docs/CHARACTERS.md)或 [B1 的 20 岁成长版](docs/B1_20yr.md)。[下载 v6.2.3.1](https://github.com/santzhm186/visualocean-community/releases/tag/v6.2.3.1)
 
 Visual memory for AI coding agents. **[Read in English](README.en.md)**
 
@@ -25,6 +25,19 @@ Visual memory for AI coding agents. **[Read in English](README.en.md)**
 我想试试另一种办法。**如果我只决定它看过什么，不告诉它什么叫好看，等它遇到一道新题，它会怎么选？**
 
 于是我给同一个程序安排了[十六种不同的童年](https://hncszqt.art/#characters)。有的常看山脊、云层和旷野，有的看钟表和机械零件，有的看老电影和舞台灯光。然后，让它们做同一道题。
+
+后来，我让其中的 B1「山野逐风」继续长大。从 [10 岁](docs/B1.md)到 [20 岁](docs/B1_20yr.md)，它的记忆里多了校园、羽毛球馆、电影和游戏。
+
+**B1 正在进行 20→27 岁的 V6.4 记忆库重训。** 训练在 Google Colab 复用已提取的图像与文本特征，覆盖七个模拟年（2,555 天）和 **100 万次以上累计视觉与文本印象**。27 岁版仍在开发，当前下载入口对应已发布的 `v6.2.3.1`。
+
+我希望它通过接触当代游戏美术、平面设计和影视作品，逐渐拥有一名[成熟青年设计师](ROADMAP.md#b1-27-zh)的眼光。同一家雨夜便利店，放进游戏关卡、印上海报、拍进电影，它会把画面里最亮的地方留给谁？
+
+## V6.4 工作架构
+
+1. **七眼独立入库**。复用 V6.3 大场景记忆，把物体特征按语义、主体形态、色光、材质、空间、构图和纹理分别组织。每个维度按特征差异形成层级分支。
+2. **四层沉淀与时空叠加**。真实观测经重复与时间验证，从 L0 活跃印象逐步沉淀至 L3 基岩。跨维度共现和同图 3D 拓扑记录同一主体的不同特征及物体之间的空间关系。
+3. **A/B 双螺旋**。A 系统保存真实观测与空间关系，B 系统用 Transformer 做跨维联想、补全与场景推演。梦境生成的分支从 L1 进入，经真实观测验证后最高升至 L2。
+4. **任务召回**。创作代理可沿跨维关系取回同一主体的形态、配色、材质和空间线索，用于规划画面。
 
 ## 它怎么记，又怎么用？
 
@@ -97,11 +110,14 @@ Visual memory for AI coding agents. **[Read in English](README.en.md)**
 
 **想先看看差别**，打开[在线对照](https://hncszqt.art/#compare)，选一个题目，再切换模型。无需安装。
 
-**想在自己的电脑上用**，Windows 用户可直接从 [Releases v6.2.3.1](https://github.com/santzhm186/visualocean-community/releases/tag/v6.2.3.1) 下载 `VisualOcean-6.2.3.1-Windows-OneClick.zip` 一键部署（默认内置 20 岁成长版 `B1_20yr_V6.2` 与 DeepSeek Harness 原生插件）；源码版现已提供 **16 个 10 岁初始角色包（`B1`–`B8`、`G1`–`G8`）及 20 岁成长包 `B1_20yr`**，均采用零 `pickle` 纯数据格式，查询记忆只用 CPU，不用自己训练。默认先装 B1「山野逐风」，也可用 `--character B1_20yr` 或 `--all` 安装其他角色。[查看角色对照与素材构成](docs/CHARACTERS.md) · [路线图](ROADMAP.md)
+**想在自己的电脑上用**，可以从 [17 个官方角色包](docs/CHARACTERS.md)中挑一个。它们都采用无 `pickle` 的纯数据格式，用 CPU 就能查询，无需自己训练。
+
+- **Windows 一键部署**可从 [v6.2.3.1](https://github.com/santzhm186/visualocean-community/releases/tag/v6.2.3.1) 下载 `VisualOcean-6.2.3.1-Windows-OneClick.zip`，内置 **20 岁的 B1**（`B1_20yr_V6.2`）和 DeepSeek Harness 原生插件。
+- **从源码安装**时，下面的命令默认安装 **10 岁的 B1**「山野逐风」。要体验 20 岁版，请在 `v6.install_bundle` 和 `v6.quickstart_probe` 两条命令末尾都加上 `--character B1_20yr_V6.2`。
 
 | 你想做什么 | 需要准备什么 |
 |---|---|
-| 用文字查询配色、材质和位置 | 每个角色包约 **78–80 MiB**。首次查询会按需下载约 **1.5 GB** 的 SigLIP2 编码器，另需 PyTorch 等依赖 |
+| 用文字查询配色、材质和位置 | 10 岁初始包每个约 **78–80 MiB**，20 岁成长包约 **98.5 MiB**。首次查询会按需下载约 **1.5 GB** 的 SigLIP2 编码器，另需 PyTorch 等依赖 |
 | 检查生成的截图 | 还会用到 DINOv2 和 Depth Anything V2 |
 | 用自己的图训练或喂养 | 另装图像解析依赖和模型，建议使用 GPU |
 
@@ -132,7 +148,7 @@ python -m v6.install_bundle
 python -m v6.quickstart_probe --prompt "rainy night convenience store Three.js scene" --entity streetlamp
 ```
 
-看到 `active=True`、色板和路灯候选就说明查询跑通了。下面是一次实际返回的节选。
+看到 `active=True`、色板和路灯候选就说明查询跑通了。下面是 10 岁 B1 的一次实际返回节选。
 
 ```text
 Palette hexes : ['#242424', '#24240c', '#3c2424', '#0c0c0c', '#3c3c24']
@@ -238,7 +254,7 @@ python -m v6.train_cli train --images-dir ./my_corpus --out-name MyChar --cold-r
 
 欢迎在 [Discussions](https://github.com/santzhm186/visualocean-community/discussions) 分享自己的题目和前后对照图。尤其想知道，**哪一条建议你最后没有用？**
 
-[16 角色包对照](docs/CHARACTERS.md) · [路线图](ROADMAP.md) · [架构](V6_ARCHITECTURE_BLUEPRINT.md) · [贡献指南](CONTRIBUTING.md) · [更新记录](CHANGELOG.md) · [第三方声明](THIRD_PARTY_NOTICES.md)
+[角色包对照](docs/CHARACTERS.md) · [路线图](ROADMAP.md#简体中文) · [架构](V6_ARCHITECTURE_BLUEPRINT.md) · [贡献指南](CONTRIBUTING.md) · [更新记录](CHANGELOG.md) · [第三方声明](THIRD_PARTY_NOTICES.md)
 
 **[NO Claude, NO Anthropic](LICENSE)** 为项目自定义许可，允许普通开发者商用、修改和分发。修改版及衍生作品须保留完整条款。Anthropic、关联方及其员工不获授权，禁止向 Claude、ClaudeBot 等提供受许可材料用于抓取、训练、蒸馏或评测。开发者可用 Claude Code 编写自己的业务代码。涉及受许可材料时，仅允许必要的即时推理，且须确保服务方不留存、不训练、不评测、不另作他用。第三方材料和此前已授予的权利不受影响。
 
