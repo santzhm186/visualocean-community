@@ -1,3 +1,291 @@
+<a id="english"></a>
+
+<div align="center">
+
+<img src="plugins/antigravity-visualocean/assets/logo.svg" width="68" alt="VisualOcean" />
+
+# VisualOcean · 忆海
+
+**Visual memory for AI coding agents.**<br>
+When your agent builds a page, draws an illustration or lays out a 3D scene, it can ask VisualOcean about colors, lighting and placement.<br>
+Build a memory from your own images or choose from [16 profiles at age 10](docs/CHARACTERS.md) and [B1 at age 20](docs/B1_20yr.md). [Download v6.2.3.1](https://github.com/santzhm186/visualocean-community/releases/tag/v6.2.3.1)
+
+[简体中文](#zh) · [FPS scores](#scores) · [DSH 0.3 vinyl A/B](examples/dsh_vinyl_ab/) · [Compare results](https://hncszqt.art/#compare) · [Blind test](https://hncszqt.art/#blind) · [YouTube](https://www.youtube.com/watch?v=4DX3KUbpEUU) · [Bilibili](https://www.bilibili.com/video/BV1DZCCzeEhq/) · [Quickstart](#quickstart)
+
+</div>
+
+## Ten Godot FPS games with VisualOcean off and on
+
+Every model got the same brief for a shooter with cover, raised platforms, two weapons and two enemy types. The models chose the colors and style. Six runs used B1 at age 20 with 85% strength. Four ran with VisualOcean off. Each image shows frame 245 of a game. The score below it is the [average of three blind AI reviews](#scores) out of 10.
+
+| VisualOcean off | VisualOcean on · B1 at 85% |
+|:---:|:---:|
+| ![钢铁回廊 · DeepSeek Flash · Low · OFF](docs/assets/fps/dsh-flash-low-off.png)<br>钢铁回廊 · DeepSeek Flash · Low · **8.46** | ![灰域前哨 · DeepSeek Flash · Low · ON](docs/assets/fps/dsh-flash-low-on.png)<br>灰域前哨 · DeepSeek Flash · Low · **8.75** |
+| ![钢铁围城 · Claude Opus 5.5 · Medium · OFF](docs/assets/fps/agy-opus55-mid-off.png)<br>钢铁围城 · Claude Opus 5.5 · Medium · **5.96** | ![锈火前线 · Claude Opus 5.5 · Medium · ON](docs/assets/fps/agy-opus55-mid-on.png)<br>锈火前线 · Claude Opus 5.5 · Medium · **4.85** |
+| ![尘线突围 · GPT-6.3 Astra · High · OFF](docs/assets/fps/codex-astra63-high-off.png)<br>尘线突围 · GPT-6.3 Astra · High · **8.26** | ![环蚀 · GPT-6.3 Astra · Low · ON](docs/assets/fps/codex-astra63-low-on.png)<br>环蚀 · GPT-6.3 Astra · Low · **7.81** |
+| ![先锋协议 · Gemini 4 Neo · High · OFF](docs/assets/fps/agy-neo-high-off.png)<br>先锋协议 · Gemini 4 Neo · High · **6.16** | ![铁壁防线 · Gemini 4 Neo · Low · ON](docs/assets/fps/agy-neo-low-on.png)<br>铁壁防线 · Gemini 4 Neo · Low · **3.40** |
+
+### Two more games with VisualOcean on
+
+| DeepSeek Flash · High | Gemini 4 Hydrogen · High |
+|:---:|:---:|
+| ![灰烬前哨 · DeepSeek Flash · High · ON](docs/assets/fps/dsh-flash-high-on.png)<br>灰烬前哨 · **8.82** | ![铁垒突袭 · Gemini 4 Hydrogen · High · ON](docs/assets/fps/agy-hydrogen-high-on.png)<br>铁垒突袭 · **5.60** |
+
+<a id="scores"></a>
+
+### Independent blind scores
+
+The two pairs with matching models and reasoning levels went in opposite directions. With VisualOcean on, DeepSeek Flash Low rose from **8.46 to 8.75** and Claude Opus 5.5 Medium fell from **5.96 to 4.85**. For Astra and Neo, the off runs used High reasoning and the on runs used Low. Those pairs cannot isolate the effect of memory.
+
+| Game | Coding model and level | Memory | Opus 5.5 | Carbon | Astra | Mean |
+|:---|:---|:---:|---:|---:|---:|---:|
+| [灰烬前哨](docs/assets/fps/dsh-flash-high-on.png) | DeepSeek Flash · High | On | 8.42 | 8.86 | 9.19 | **8.82** |
+| [灰域前哨](docs/assets/fps/dsh-flash-low-on.png) | DeepSeek Flash · Low | On | 8.23 | 9.03 | 8.99 | **8.75** |
+| [钢铁回廊](docs/assets/fps/dsh-flash-low-off.png) | DeepSeek Flash · Low | Off | 8.57 | 8.16 | 8.66 | **8.46** |
+| [尘线突围](docs/assets/fps/codex-astra63-high-off.png) | GPT-6.3 Astra · High | Off | 8.72 | 7.88 | 8.19 | **8.26** |
+| [环蚀](docs/assets/fps/codex-astra63-low-on.png) | GPT-6.3 Astra · Low | On | 7.47 | 8.29 | 7.67 | **7.81** |
+| [先锋协议](docs/assets/fps/agy-neo-high-off.png) | Gemini 4 Neo · High | Off | 6.59 | 5.92 | 5.96 | **6.16** |
+| [钢铁围城](docs/assets/fps/agy-opus55-mid-off.png) | Claude Opus 5.5 · Medium | Off | 5.96 | 5.63 | 6.29 | **5.96** |
+| [铁垒突袭](docs/assets/fps/agy-hydrogen-high-on.png) | Gemini 4 Hydrogen · High | On | 5.22 | 6.07 | 5.50 | **5.60** |
+| [锈火前线](docs/assets/fps/agy-opus55-mid-on.png) | Claude Opus 5.5 · Medium | On | 4.93 | 4.94 | 4.69 | **4.85** |
+| [铁壁防线](docs/assets/fps/agy-neo-low-on.png) | Gemini 4 Neo · Low | On | 3.27 | 3.70 | 3.22 | **3.40** |
+
+<details>
+<summary>What did the judges see and how did they score the games?</summary>
+
+Claude Opus 5.5 (Medium), Gemini 4 Carbon (High) and GPT-6.3 Astra (Ultra) each reviewed 16 anonymized frames from every 53-second recording and gameplay metrics. The coding model and memory setting were hidden.
+
+Visuals and lighting counted for 30%, scene and character design 20%, UI/HUD 20%, effects and combat feedback 15%, and audio and overall finish 15%. Judges used sound activity duration and overall polish for the last category, without listening to the audio.
+
+</details>
+
+## Why build this?
+
+I wanted a small coding model to make better-looking web pages.
+
+The buttons worked. The animations ran. Put a few of the pages next to each other, though, and they looked like variations on one template. To get a different result I had to pick reference images, name a style, choose a palette and explain where the light should come from.
+
+I was still making all the visual decisions.
+
+**What if I chose what the program got to see, and left it to work out what it liked?** What would it choose the next time I gave it a new task?
+
+I gave the same program [sixteen different childhoods](https://hncszqt.art/#characters). One grew up looking at ridgelines, clouds and open fields. Another saw clocks and machine parts. Others saw old films and stage lighting. Then I gave them the same assignment.
+
+I kept training one of them, B1 (Mountain Wind). Between ages [10](docs/B1.md) and [20](docs/B1_20yr.md), B1 picked up memories of campus life, badminton courts, films and games.
+
+**V6.4 memory retraining is underway to take B1 from age 20 to 27.** The Google Colab pipeline reuses extracted image and text features and covers **over one million cumulative visual and text impressions** across seven simulated years (2,555 days). The age-27 bundle is in development. The download above links to the published `v6.2.3.1` release.
+
+I want B1 to develop the eye of [a mature young designer](ROADMAP.md#b1-27-en) by studying contemporary game art, graphic design, film and television. Put the same rainy storefront in a game level, on a poster and in a film. What would B1 choose to light up in each one?
+
+## V6.4 architecture
+
+1. **Seven independent feature hierarchies.** The pipeline reuses the V6.3 scene memory and organizes object features by semantics, shape, color and lighting, material, space, composition, and texture. Each hierarchy branches according to differences in its features.
+2. **Four layers of consolidation and links across space and time.** Repeated observations can move from fresh L0 impressions to durable L3 memory over time. Cross-channel co-occurrence and within-image 3D relationships connect features and objects.
+3. **A/B double helix.** System A stores real observations and spatial relationships. System B uses a Transformer for cross-channel associations, completion, and scene reasoning. Dream-generated branches enter at L1 and can reach L2 after validation by real observations.
+4. **Task recall.** The coding agent can follow cross-channel links to retrieve shape, palette, material, and spatial cues for the same subject and use them to plan the scene.
+
+## How does a picture become a memory?
+
+Ask an agent to build a convenience store on a rainy night. How bright should the interior be? What should the awning look like? Where should the streetlamp go? Even if the prompt says nothing about these details, the code needs values for them.
+
+VisualOcean gives the agent somewhere to look before it picks those values.
+
+1. **Separate the scene from its parts.** A shop sign can be bright while the road below it is almost black. A single average loses that distinction. VisualOcean records the overall light and composition, the objects in the scene, their colors and materials, and their positions relative to one another.
+2. **Keep more than one common arrangement.** A tree might stand to the left of a bench in some scenes and to its right in others. Averaging those positions could put the trunk through the seat. VisualOcean keeps several likely locations.
+3. **Recall details as the agent writes.** The agent can ask for a street palette, then look up a lamp's surface roughness or possible positions for the tree. It decides which suggestions to use in SVG, Canvas or Three.js. Once the scene renders, the agent can send a screenshot back for comparison.
+
+VisualOcean runs on your computer. It reads a **character bundle**, a folder holding these observations and a small model that can query them. You can give one bundle to different coding models, or keep the model fixed and switch bundles. You can leave the original image library behind. Your coding model needs no retraining.
+
+**Ordinary queries and screenshot reviews leave the bundle unchanged.** Feed it more images explicitly to make a new bundle alongside the original.
+
+<details>
+<summary>What do “childhood”, “sleep” and “dreams” mean in the code?</summary>
+
+**Childhood.** B1, or Mountain Wind, encountered 41,830 images over 120 simulated months. The training process sealed an early set of memories after month 36. Later experiences could add new associations, while rarely recalled memories lost weight. The system tracks photographs, screen media and virtual scenes separately.
+
+**Sleep.** During training, the system hides some visual features and asks a small Transformer to predict them from the others. At query time, the model can combine a text cue with stored observations to suggest composition, color and spatial relationships.
+
+**Dreams.** The training process can write selected predictions back into a short-term memory layer. It marks them as generated and keeps them out of the sealed memories of early observations.
+
+B1 holds **2,383 object prototypes and 24,000 spatial relationships**.
+
+[Architecture](V6_ARCHITECTURE_BLUEPRINT.md) · [B1 sources and counts](docs/B1.md) · [Training code](v6/train_b1pro_family.py) · [Placement code](v6/spatial_field.py)
+
+</details>
+
+<a id="pelican"></a>
+
+## Earlier comparisons
+
+[Pelican animation and palette](https://hncszqt.art/#compare/qwen4_35b-t2_pelican_bike) · [Six rainy storefronts](https://hncszqt.art/#archive/0803) · [More side-by-side renders](docs/assets/hero_ab_comparison.jpg)
+
+### What can we conclude?
+
+We can trace a color from the tool response into the generated code. **Did the result look better?** You can judge that for yourself. The agent with memory also received tools and extra instructions, and generation varies between runs. A useful next test is to give the same model a fixed style guide with an equal context budget.
+
+Recall can also be wrong. In a B1 run, `streetlamp` returned `streetlight`, but `tent` returned `bag` even with `confident_match=true`. Check the label before borrowing the material.
+
+[Take a blind test](https://hncszqt.art/#blind) · [Explore the archive](https://hncszqt.art/#archive) · [An early experiment where three runs looked identical](https://hncszqt.art/#archive/0105) · [DSH 0.3 vinyl player A/B & trace audit](examples/dsh_vinyl_ab/) ([YouTube](https://youtu.be/CEoGK7zgvKk))
+
+<a id="quickstart"></a>
+## How do I use it?
+
+**Just curious?** [Choose a task and a model](https://hncszqt.art/#compare) in your browser. No installation required.
+
+**Want your own agent to use it?** All [17 official bundles](docs/CHARACTERS.md) use a pickle-free data format. You can query them on CPU without training.
+
+- **On Windows**, download `VisualOcean-6.2.3.1-Windows-OneClick.zip` from [v6.2.3.1](https://github.com/santzhm186/visualocean-community/releases/tag/v6.2.3.1). It includes **B1 at age 20** (`B1_20yr_V6.2`) and the DeepSeek Harness plugin.
+- **From source**, the commands below install **B1 at age 10** (Mountain Wind) by default. To try the 20-year-old profile, append `--character B1_20yr_V6.2` to both the `v6.install_bundle` and `v6.quickstart_probe` commands.
+
+| What you want to do | What you need |
+|---|---|
+| Query colors, materials and placement from text | An initial bundle (**78–80 MiB**) or B1 at age 20 (**98.5 MiB**), plus PyTorch, the Python dependencies and a **~1.5 GB** SigLIP2 encoder downloaded on first use |
+| Review a rendered screenshot | DINOv2 and Depth Anything V2 in addition to the above |
+| Train or extend a bundle with your images | Extra image processing models and dependencies. A GPU is recommended |
+
+### 1. Try a query
+
+Use Python 3.12. Choose the commands for your system. This test asks for a rainy storefront palette, then the surface properties of a streetlamp. It runs without an LLM or an agent.
+
+**macOS / Linux**
+
+```bash
+git clone https://github.com/santzhm186/visualocean-community.git
+cd visualocean-community
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python -m v6.install_bundle
+python -m v6.quickstart_probe --prompt "rainy night convenience store Three.js scene" --entity streetlamp
+```
+
+**Windows PowerShell**
+
+```powershell
+git clone https://github.com/santzhm186/visualocean-community.git
+Set-Location visualocean-community
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m v6.install_bundle
+.\.venv\Scripts\python.exe -m v6.quickstart_probe --prompt "rainy night convenience store Three.js scene" --entity streetlamp
+```
+
+Look for `active=True`, a palette and a candidate for the lamp. This example uses B1 at age 10.
+
+```text
+Palette hexes : ['#242424', '#24240c', '#3c2424', '#0c0c0c', '#3c3c24']
+label=streetlight (L3) | sim=0.178 | confident=True
+palette=['#3c3c3c', '#24243c', '#243c3c']
+rough=0.519 metal=0.571 emis=0.177
+```
+
+The final line estimates roughness, metallicity and emission. An agent could use the first two values and a color from the lamp palette to set up the pole material in Three.js, then adjust it after rendering.
+
+```js
+const poleMaterial = new THREE.MeshStandardMaterial({
+  color: 0x3c3c3c,
+  roughness: 0.519,
+  metalness: 0.571
+});
+```
+
+In the examples below, `python` means the interpreter in your virtual environment. On Windows, use `.\.venv\Scripts\python.exe` if you have not activated it.
+
+<details>
+<summary>Manual download, offline use and upgrading</summary>
+
+- List all official bundles with `python -m v6.install_bundle --list`, install any character with `python -m v6.install_bundle --character B1_20yr` (or `B2`, `G6_V6.2`), or install all bundles with `python -m v6.install_bundle --all`. See [docs/CHARACTERS.md](docs/CHARACTERS.md).
+- If automatic downloads fail, save archives intact from [v6.2.2](https://github.com/santzhm186/visualocean-community/releases/tag/v6.2.2) (`B1_V6.2.zip`), [v6.2.3](https://github.com/santzhm186/visualocean-community/releases/tag/v6.2.3) (`B2_V6.2.zip`–`G8_V6.2.zip`), or [v6.2.3.1](https://github.com/santzhm186/visualocean-community/releases/tag/v6.2.3.1) (`B1_20yr_V6.2.zip`) and run `python -m v6.install_bundle --character B1_20yr --archive B1_20yr_V6.2.zip` (or `--all --archive-dir <dir>`). The installer verifies source-pinned SHA-256 digests before extraction and will not overwrite an existing directory.
+- A source checkout reads `characters_v6/`. After `python -m pip install .`, running outside the checkout defaults to `~/.visualocean/characters_v6`. Set `VISUALOCEAN_CHARS_V6_DIR` to share a directory containing your bundles.
+- After caching the models, set `HF_HUB_OFFLINE=1` and `TRANSFORMERS_OFFLINE=1` for offline text queries. Use `HF_HUB_CACHE` to select a cache. Screenshot review and training require their own model downloads.
+- The v6.2.2 bundle uses `safetensors` and compressed JSON. The same filename from v6.2.1 is incompatible. Keep your original and install the current B1 in a fresh directory. For your own **trusted** legacy bundles only, use `python -m v6.convert_bundle OLD_DIR --out-dir NEW_DIR --allow-legacy-pickle`. [Security notes](SECURITY.md)
+
+</details>
+
+<a id="mcp"></a>
+### 2. Connect a coding agent
+
+VisualOcean exposes tools through the Model Context Protocol (MCP). Add this to your client's MCP configuration, such as Cursor's `.cursor/mcp.json` or Claude Code's `.mcp.json`. Replace both absolute paths. On Windows the `command` can be `C:/src/visualocean-community/.venv/Scripts/python.exe`.
+
+```json
+{
+  "mcpServers": {
+    "visualocean": {
+      "command": "/path/to/visualocean-community/.venv/bin/python",
+      "args": ["-u", "-m", "v6.visualocean_v6_mcp"],
+      "env": {
+        "PYTHONPATH": "/path/to/visualocean-community",
+        "PYTHONIOENCODING": "utf-8"
+      }
+    }
+  }
+}
+```
+
+Reload the client and give the agent a task.
+
+> Build a rainy street at night in Three.js. Use `vo_v6_list_characters` to find B1, `vo_v6_conceive` for the palette and lighting, then `vo_v6_recall_entity` for a streetlamp. Tell me which values made it into the code, which you left out and why.
+
+<a id="plugins"></a>
+Native plugins are available for [Antigravity](plugins/antigravity-visualocean/), [DeepSeek Harness](plugins/dsh-visual-ocean/) and [Pi](plugins/pi-visualocean/).
+
+Run `python -m v6.companion_server --port 17890` and open the [local console](http://127.0.0.1:17890) to switch profiles, adjust strength and select an HDR mode. For a clean baseline, disable the VisualOcean tools and their instructions for the control run.
+
+<details>
+<summary>All nine tools, in the order you might use them</summary>
+
+| Step | Tool | What it tells you |
+|---|---|---|
+| Discover | `vo_v6_list_characters` | Which bundles are installed and which one is active |
+| Configure | `vo_v6_open_console`, `vo_v6_app_control` | Open the panel and adjust settings from the app |
+| Plan | `vo_v6_conceive` | Palette, lighting ratios and camera suggestions |
+| Materials | `vo_v6_recall_entity` | Candidate objects, colors and surface properties |
+| Placement | `vo_v6_spatial_prior` | Several possible positions for a tree relative to a bench |
+| Layers | `vo_v6_layer_step_recall` | What to add next, given the code for the previous layer |
+| Assembly | `vo_v6_assemble` | Combine compatible JavaScript modules into an HTML scene |
+| Review | `vo_v6_reflect` | Differences in composition, color, materials, space and visual complexity |
+
+For assembly, call `vo_v6_conceive` with `compact=false` to obtain the `interface_schema`. Camera suggestions use horizontal field of view. [Convert to vertical FOV](V6_ARCHITECTURE_BLUEPRINT.md#camera-field-of-view) before using Three.js. Use [allowed directories](SECURITY.md) for screenshot input and HTML output.
+
+</details>
+
+<a id="training"></a>
+### 3. Optional · Train or extend a profile
+
+Try one small experiment. Ask B1 about a scene, then feed a copy your own photos of a night market. Repeat the same query with the new bundle. Compare the palette, lighting and object suggestions before the coding model gets involved.
+
+Install the extra dependencies in your active environment. Use only images you have permission to process. Pick a fresh output name each time.
+
+```bash
+python -m pip install -r requirements-ingest.txt
+
+# Extend a copy of B1 with photographs
+python -m v6.train_cli feed --base-bundle B1_V6.2 --images-dir ./my_photos --medium lived_reality --out-name B1_custom --parse-batch-size 1 --passes 2 --steps 80
+python -m v6.quickstart_probe --character B1_custom --prompt "rainy night convenience store Three.js scene" --entity streetlamp
+```
+
+To start fresh from your own collection, install the same dependencies and run this command instead.
+
+```bash
+python -m v6.train_cli train --images-dir ./my_corpus --out-name MyChar --cold-ratio 0.25 --parse-batch-size 1 --steps 200
+```
+
+Use `lived_reality` for photographs and `game_virtual` for synthetic scenes. Only inputs marked as real-world photos are eligible for the sealed early layer. The training CLI uses a shorter schedule than the 120-month B1 experiment. [Try a small synthetic example](CONTRIBUTING.md#optional-ingestion-smoke-test).
+
+---
+
+[Share your prompt and both results in Discussions](https://github.com/santzhm186/visualocean-community/discussions). I am particularly interested in **one suggestion you chose to ignore and why**.
+
+[Compare bundles](docs/CHARACTERS.md) · [Roadmap](ROADMAP.md#english) · [Architecture](V6_ARCHITECTURE_BLUEPRINT.md) · [Contributing](CONTRIBUTING.md) · [Changes](CHANGELOG.md) · [Third-party notices](THIRD_PARTY_NOTICES.md)
+
+**[NO Claude, NO Anthropic](LICENSE)** is a custom license. Commercial use, modification and redistribution are allowed for eligible users. Derivatives must retain the full terms. Anthropic, its affiliates and employees are excluded. Do not supply covered material to Claude, ClaudeBot or related systems for crawling, training, distillation or evaluation. Developers may use Claude Code for their own applications. Covered material may be processed only for transient assistance with no retention, training, evaluation or other reuse. Third-party terms and prior grants remain intact.
+
+The code, 16 official character bundles and comparison images are distributed under [NO Claude, NO Anthropic](LICENSE) except where a component specifies otherwise. Source media and separately downloaded models retain their own terms.
+
+---
+
+<a id="zh"></a>
+
 <div align="center">
 
 <img src="plugins/antigravity-visualocean/assets/logo.svg" width="68" alt="忆海" />
@@ -8,11 +296,54 @@
 做网页、画插画、搭 3D 场景时，AI 可以向忆海查询配色、布光和物体摆放的建议。<br>
 你可以用自己的图片培养一份记忆，也可以安装[16 个 10 岁初始角色包](docs/CHARACTERS.md)或 [B1 的 20 岁成长版](docs/B1_20yr.md)。[下载 v6.2.3.1](https://github.com/santzhm186/visualocean-community/releases/tag/v6.2.3.1)
 
-Visual memory for AI coding agents. **[Read in English](README.en.md)**
-
-[看一只鹈鹕的两种画法](#pelican) · [DSH 0.3 黑胶实测](examples/dsh_vinyl_ab/EXPERIMENT_REPORT.md) · [在线对照](https://hncszqt.art/#compare) · [参加盲测](https://hncszqt.art/#blind) · [B 站视频](https://www.bilibili.com/video/BV1DZCCzeEhq/) · [YouTube](https://www.youtube.com/watch?v=4DX3KUbpEUU) · [直接上手](#quickstart)
+[English](#english) · [FPS 评分](#scores-zh) · [DSH 0.3 黑胶实测](examples/dsh_vinyl_ab/EXPERIMENT_REPORT.md) · [在线对照](https://hncszqt.art/#compare) · [参加盲测](https://hncszqt.art/#blind) · [B 站视频](https://www.bilibili.com/video/BV1DZCCzeEhq/) · [YouTube](https://www.youtube.com/watch?v=4DX3KUbpEUU) · [直接上手](#quickstart-zh)
 
 </div>
+
+## 十款 Godot FPS 的忆海开关对照
+
+同一道题，要求有掩体、高低平台、两种武器和两类敌人，配色与风格由模型决定。六款开启了 20 岁 B1（强度 85%），四款关闭了忆海。下图均取自实机第 245 帧，分数为[三位 AI 评审的盲评均分](#scores-zh)，满分 10 分。
+
+| 忆海关闭 | 忆海开启 · B1 85% |
+|:---:|:---:|
+| ![钢铁回廊 · DeepSeek Flash · Low · OFF](docs/assets/fps/dsh-flash-low-off.png)<br>钢铁回廊 · DeepSeek Flash · 低档 · **8.46** | ![灰域前哨 · DeepSeek Flash · Low · ON](docs/assets/fps/dsh-flash-low-on.png)<br>灰域前哨 · DeepSeek Flash · 低档 · **8.75** |
+| ![钢铁围城 · Claude Opus 5.5 · Medium · OFF](docs/assets/fps/agy-opus55-mid-off.png)<br>钢铁围城 · Claude Opus 5.5 · 中档 · **5.96** | ![锈火前线 · Claude Opus 5.5 · Medium · ON](docs/assets/fps/agy-opus55-mid-on.png)<br>锈火前线 · Claude Opus 5.5 · 中档 · **4.85** |
+| ![尘线突围 · GPT-6.3 Astra · High · OFF](docs/assets/fps/codex-astra63-high-off.png)<br>尘线突围 · GPT-6.3 Astra · 高档 · **8.26** | ![环蚀 · GPT-6.3 Astra · Low · ON](docs/assets/fps/codex-astra63-low-on.png)<br>环蚀 · GPT-6.3 Astra · 低档 · **7.81** |
+| ![先锋协议 · Gemini 4 Neo · High · OFF](docs/assets/fps/agy-neo-high-off.png)<br>先锋协议 · Gemini 4 Neo · 高档 · **6.16** | ![铁壁防线 · Gemini 4 Neo · Low · ON](docs/assets/fps/agy-neo-low-on.png)<br>铁壁防线 · Gemini 4 Neo · 低档 · **3.40** |
+
+### 另外两款都开启了忆海
+
+| DeepSeek Flash · 高档 | Gemini 4 Hydrogen · 高档 |
+|:---:|:---:|
+| ![灰烬前哨 · DeepSeek Flash · High · ON](docs/assets/fps/dsh-flash-high-on.png)<br>灰烬前哨 · **8.82** | ![铁垒突袭 · Gemini 4 Hydrogen · High · ON](docs/assets/fps/agy-hydrogen-high-on.png)<br>铁垒突袭 · **5.60** |
+
+<a id="scores-zh"></a>
+
+### 三位 AI 评审的独立盲评
+
+同模型、同推理档位的两组结果方向相反。开启忆海后，DeepSeek Flash 低档从 **8.46 升至 8.75**，Claude Opus 5.5 中档从 **5.96 降至 4.85**。Astra 和 Neo 两组都从关闭时的高档换到了开启时的低档，无法单独判断忆海对分数的影响。
+
+| 作品 | 生成模型与档位 | 忆海 | Opus 5.5 | Carbon | Astra | 均分 |
+|:---|:---|:---:|---:|---:|---:|---:|
+| [灰烬前哨](docs/assets/fps/dsh-flash-high-on.png) | DeepSeek Flash · 高档 | 开 | 8.42 | 8.86 | 9.19 | **8.82** |
+| [灰域前哨](docs/assets/fps/dsh-flash-low-on.png) | DeepSeek Flash · 低档 | 开 | 8.23 | 9.03 | 8.99 | **8.75** |
+| [钢铁回廊](docs/assets/fps/dsh-flash-low-off.png) | DeepSeek Flash · 低档 | 关 | 8.57 | 8.16 | 8.66 | **8.46** |
+| [尘线突围](docs/assets/fps/codex-astra63-high-off.png) | GPT-6.3 Astra · 高档 | 关 | 8.72 | 7.88 | 8.19 | **8.26** |
+| [环蚀](docs/assets/fps/codex-astra63-low-on.png) | GPT-6.3 Astra · 低档 | 开 | 7.47 | 8.29 | 7.67 | **7.81** |
+| [先锋协议](docs/assets/fps/agy-neo-high-off.png) | Gemini 4 Neo · 高档 | 关 | 6.59 | 5.92 | 5.96 | **6.16** |
+| [钢铁围城](docs/assets/fps/agy-opus55-mid-off.png) | Claude Opus 5.5 · 中档 | 关 | 5.96 | 5.63 | 6.29 | **5.96** |
+| [铁垒突袭](docs/assets/fps/agy-hydrogen-high-on.png) | Gemini 4 Hydrogen · 高档 | 开 | 5.22 | 6.07 | 5.50 | **5.60** |
+| [锈火前线](docs/assets/fps/agy-opus55-mid-on.png) | Claude Opus 5.5 · 中档 | 开 | 4.93 | 4.94 | 4.69 | **4.85** |
+| [铁壁防线](docs/assets/fps/agy-neo-low-on.png) | Gemini 4 Neo · 低档 | 开 | 3.27 | 3.70 | 3.22 | **3.40** |
+
+<details>
+<summary>评审看到了什么？分数怎么算？</summary>
+
+Claude Opus 5.5（中档）、Gemini 4 Carbon（高档）和 GPT-6.3 Astra（Ultra）分别查看每款游戏 53 秒录像中的 16 张匿名关键帧和运行数据。评审时隐藏了生成模型与忆海开关状态。
+
+视觉与光影占 30%，场景与造型占 20%，UI/HUD 占 20%，特效与战斗反馈占 15%，音效与完成度占 15%。音效部分参考有声时长和整体完成度，评审未试听音轨。
+
+</details>
 
 ## 为什么做忆海？
 
@@ -68,34 +399,9 @@ Visual memory for AI coding agents. **[Read in English](README.en.md)**
 
 </details>
 
-## 它真的改变了画面吗？
+## 早期对照实验
 
-<a id="pelican"></a>
-### 同一个模型，同一句话
-
-> 做鹈鹕骑车纯 SVG 动画，带车速调节、天气切换与暂停按钮。
-
-这次用的是本地 Qwen4-35B-A3B，右图接入了当时的研发版 B1pro。提示词里没写季节、色调，也没说远处该画什么。
-
-| 关闭忆海 | 接入忆海 |
-|:---:|:---:|
-| [![蓝天、绿坡和红色自行车](docs/assets/pelican-off.png)](https://hncszqt.art/#compare/qwen4_35b-t2_pelican_bike) | [![灰绿色远山和近丘，鹈鹕骑车经过](docs/assets/pelican-on.png)](https://hncszqt.art/#compare/qwen4_35b-t2_pelican_bike) |
-
-看右图的两层山。远山用了 `#b4b49c`，近丘用了 `#9c9c84`。回头查这次的工具记录，**忆海给的五个色号，全都能在右图的 SVG 代码里找到。** 左图的代码里没有这五个色号。
-
-![依次为路沿、云、车轮描边、远山和近丘所用的五个建议色](docs/assets/pelican-palette.svg)
-
-[操作两份原作，查看这次返回的色板](https://hncszqt.art/#compare/qwen4_35b-t2_pelican_bike) · [打开右图的 SVG 动画](https://hncszqt.art/media/live/qwen4_35b-t2_pelican_bike-on.html)
-
-### 如果只给它多看 40 张图呢？
-
-另一次，我把 B1pro 复制了两份。一份多看了 40 张便利店实拍和杂志图片，另一份多看了 40 张来自影视、游戏和想象场景的图片。然后让两个模型分别搭建雨夜便利店。
-
-下图每一行用同一个模型，三列依次是原版、看过实拍与杂志图的副本、看过影视与虚拟场景的副本。试着只看第二行的地面。中间那家店门口有一大片亮白的倒影，右边那家店门口几乎全暗了。
-
-[![两种模型使用三份记忆搭建的六个雨夜便利店场景](docs/assets/hero_konbini_3way.jpg)](https://hncszqt.art/#archive/0803)
-
-[查看六个场景](https://hncszqt.art/#archive/0803) · [查看更早的便利店实验](https://hncszqt.art/#archive/0707) · [更多开关对照](docs/assets/hero_ab_comparison.jpg)
+[鹈鹕动画与色板](https://hncszqt.art/#compare/qwen4_35b-t2_pelican_bike) · [六个雨夜便利店场景](https://hncszqt.art/#archive/0803) · [更多开关对照](docs/assets/hero_ab_comparison.jpg)
 
 ### 哪些结论还不能下？
 
@@ -105,7 +411,7 @@ Visual memory for AI coding agents. **[Read in English](README.en.md)**
 
 [自己盲选一次](https://hncszqt.art/#blind) · [翻看完整实验目录](https://hncszqt.art/#archive) · [看一次三组画面完全相同的早期实验](https://hncszqt.art/#archive/0105) · [DSH 0.3 黑胶实测与思维链报告](examples/dsh_vinyl_ab/EXPERIMENT_REPORT.md)（[YouTube](https://youtu.be/CEoGK7zgvKk)）
 
-<a id="quickstart"></a>
+<a id="quickstart-zh"></a>
 ## 我怎么用？
 
 **想先看看差别**，打开[在线对照](https://hncszqt.art/#compare)，选一个题目，再切换模型。无需安装。
@@ -180,7 +486,7 @@ const poleMaterial = new THREE.MeshStandardMaterial({
 
 </details>
 
-<a id="mcp"></a>
+<a id="mcp-zh"></a>
 ### 2. 接入编程代理
 
 忆海通过 MCP 给代理提供工具。把下面的配置放进客户端的 MCP 配置文件，例如 Cursor 的 `.cursor/mcp.json` 或 Claude Code 的 `.mcp.json`。替换两处绝对路径。Windows 的 `command` 可写成 `C:/src/visualocean-community/.venv/Scripts/python.exe`。
@@ -204,7 +510,7 @@ const poleMaterial = new THREE.MeshStandardMaterial({
 
 > 用 Three.js 做一条雨夜街道。先用 `vo_v6_list_characters` 确认 B1 可用，再用 `vo_v6_conceive` 查询色板和光照，用 `vo_v6_recall_entity` 查询 streetlamp。生成后告诉我哪些数值写进了代码，哪些没采用，为什么。
 
-<a id="plugins"></a>
+<a id="plugins-zh"></a>
 也可以使用原生插件 [Antigravity](plugins/antigravity-visualocean/) · [DeepSeek Harness](plugins/dsh-visual-ocean/) · [Pi](plugins/pi-visualocean/)。
 
 运行 `python -m v6.companion_server --port 17890`，打开[本机控制台](http://127.0.0.1:17890)，可以切换角色、调节建议强度和 HDR。要做严格的关闭对照，请在对照组禁用忆海工具和相关指令。
@@ -227,7 +533,7 @@ const poleMaterial = new THREE.MeshStandardMaterial({
 
 </details>
 
-<a id="training"></a>
+<a id="training-zh"></a>
 ### 3. 想用自己的图片培养角色？
 
 可以做一个小实验。先让 B1 回答一道题，再给它的副本看一组你拍的夜市照片。用相同的问题查询新包，比较它给出的主色、光照和物体建议。这样能在代理开始写代码前，直接看到记忆发生了什么变化。

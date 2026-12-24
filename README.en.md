@@ -8,9 +8,54 @@
 When your agent builds a page, draws an illustration or lays out a 3D scene, it can ask VisualOcean about colors, lighting and placement.<br>
 Build a memory from your own images or choose from [16 profiles at age 10](docs/CHARACTERS.md) and [B1 at age 20](docs/B1_20yr.md). [Download v6.2.3.1](https://github.com/santzhm186/visualocean-community/releases/tag/v6.2.3.1)
 
-[简体中文](README.md) · [See the pelican](#pelican) · [DSH 0.3 vinyl A/B](examples/dsh_vinyl_ab/) · [Compare results](https://hncszqt.art/#compare) · [Blind test](https://hncszqt.art/#blind) · [YouTube](https://www.youtube.com/watch?v=4DX3KUbpEUU) · [Bilibili](https://www.bilibili.com/video/BV1DZCCzeEhq/) · [Quickstart](#quickstart)
+[简体中文](README.md#zh) · [FPS scores](#scores) · [DSH 0.3 vinyl A/B](examples/dsh_vinyl_ab/) · [Compare results](https://hncszqt.art/#compare) · [Blind test](https://hncszqt.art/#blind) · [YouTube](https://www.youtube.com/watch?v=4DX3KUbpEUU) · [Bilibili](https://www.bilibili.com/video/BV1DZCCzeEhq/) · [Quickstart](#quickstart)
 
 </div>
+
+## Ten Godot FPS games with VisualOcean off and on
+
+Every model got the same brief for a shooter with cover, raised platforms, two weapons and two enemy types. The models chose the colors and style. Six runs used B1 at age 20 with 85% strength. Four ran with VisualOcean off. Each image shows frame 245 of a game. The score below it is the [average of three blind AI reviews](#scores) out of 10.
+
+| VisualOcean off | VisualOcean on · B1 at 85% |
+|:---:|:---:|
+| ![钢铁回廊 · DeepSeek Flash · Low · OFF](docs/assets/fps/dsh-flash-low-off.png)<br>钢铁回廊 · DeepSeek Flash · Low · **8.46** | ![灰域前哨 · DeepSeek Flash · Low · ON](docs/assets/fps/dsh-flash-low-on.png)<br>灰域前哨 · DeepSeek Flash · Low · **8.75** |
+| ![钢铁围城 · Claude Opus 5.5 · Medium · OFF](docs/assets/fps/agy-opus55-mid-off.png)<br>钢铁围城 · Claude Opus 5.5 · Medium · **5.96** | ![锈火前线 · Claude Opus 5.5 · Medium · ON](docs/assets/fps/agy-opus55-mid-on.png)<br>锈火前线 · Claude Opus 5.5 · Medium · **4.85** |
+| ![尘线突围 · GPT-6.3 Astra · High · OFF](docs/assets/fps/codex-astra63-high-off.png)<br>尘线突围 · GPT-6.3 Astra · High · **8.26** | ![环蚀 · GPT-6.3 Astra · Low · ON](docs/assets/fps/codex-astra63-low-on.png)<br>环蚀 · GPT-6.3 Astra · Low · **7.81** |
+| ![先锋协议 · Gemini 4 Neo · High · OFF](docs/assets/fps/agy-neo-high-off.png)<br>先锋协议 · Gemini 4 Neo · High · **6.16** | ![铁壁防线 · Gemini 4 Neo · Low · ON](docs/assets/fps/agy-neo-low-on.png)<br>铁壁防线 · Gemini 4 Neo · Low · **3.40** |
+
+### Two more games with VisualOcean on
+
+| DeepSeek Flash · High | Gemini 4 Hydrogen · High |
+|:---:|:---:|
+| ![灰烬前哨 · DeepSeek Flash · High · ON](docs/assets/fps/dsh-flash-high-on.png)<br>灰烬前哨 · **8.82** | ![铁垒突袭 · Gemini 4 Hydrogen · High · ON](docs/assets/fps/agy-hydrogen-high-on.png)<br>铁垒突袭 · **5.60** |
+
+<a id="scores"></a>
+
+### Independent blind scores
+
+The two pairs with matching models and reasoning levels went in opposite directions. With VisualOcean on, DeepSeek Flash Low rose from **8.46 to 8.75** and Claude Opus 5.5 Medium fell from **5.96 to 4.85**. For Astra and Neo, the off runs used High reasoning and the on runs used Low. Those pairs cannot isolate the effect of memory.
+
+| Game | Coding model and level | Memory | Opus 5.5 | Carbon | Astra | Mean |
+|:---|:---|:---:|---:|---:|---:|---:|
+| [灰烬前哨](docs/assets/fps/dsh-flash-high-on.png) | DeepSeek Flash · High | On | 8.42 | 8.86 | 9.19 | **8.82** |
+| [灰域前哨](docs/assets/fps/dsh-flash-low-on.png) | DeepSeek Flash · Low | On | 8.23 | 9.03 | 8.99 | **8.75** |
+| [钢铁回廊](docs/assets/fps/dsh-flash-low-off.png) | DeepSeek Flash · Low | Off | 8.57 | 8.16 | 8.66 | **8.46** |
+| [尘线突围](docs/assets/fps/codex-astra63-high-off.png) | GPT-6.3 Astra · High | Off | 8.72 | 7.88 | 8.19 | **8.26** |
+| [环蚀](docs/assets/fps/codex-astra63-low-on.png) | GPT-6.3 Astra · Low | On | 7.47 | 8.29 | 7.67 | **7.81** |
+| [先锋协议](docs/assets/fps/agy-neo-high-off.png) | Gemini 4 Neo · High | Off | 6.59 | 5.92 | 5.96 | **6.16** |
+| [钢铁围城](docs/assets/fps/agy-opus55-mid-off.png) | Claude Opus 5.5 · Medium | Off | 5.96 | 5.63 | 6.29 | **5.96** |
+| [铁垒突袭](docs/assets/fps/agy-hydrogen-high-on.png) | Gemini 4 Hydrogen · High | On | 5.22 | 6.07 | 5.50 | **5.60** |
+| [锈火前线](docs/assets/fps/agy-opus55-mid-on.png) | Claude Opus 5.5 · Medium | On | 4.93 | 4.94 | 4.69 | **4.85** |
+| [铁壁防线](docs/assets/fps/agy-neo-low-on.png) | Gemini 4 Neo · Low | On | 3.27 | 3.70 | 3.22 | **3.40** |
+
+<details>
+<summary>What did the judges see and how did they score the games?</summary>
+
+Claude Opus 5.5 (Medium), Gemini 4 Carbon (High) and GPT-6.3 Astra (Ultra) each reviewed 16 anonymized frames from every 53-second recording and gameplay metrics. The coding model and memory setting were hidden.
+
+Visuals and lighting counted for 30%, scene and character design 20%, UI/HUD 20%, effects and combat feedback 15%, and audio and overall finish 15%. Judges used sound activity duration and overall polish for the last category, without listening to the audio.
+
+</details>
 
 ## Why build this?
 
@@ -66,34 +111,11 @@ B1 holds **2,383 object prototypes and 24,000 spatial relationships**.
 
 </details>
 
-## What changed in the output?
-
 <a id="pelican"></a>
-### Same coding model, same user prompt
 
-> Make a pure SVG animation of a pelican riding a bike. Include speed, weather and pause controls.
+## Earlier comparisons
 
-This is a translation of the original Chinese prompt. The run used a local Qwen4-35B-A3B model and the B1pro development bundle. The prompt specified no season, palette or scenery.
-
-| Without VisualOcean | With VisualOcean |
-|:---:|:---:|
-| [![A red bicycle against a blue sky and green hills](docs/assets/pelican-off.png)](https://hncszqt.art/#compare/qwen4_35b-t2_pelican_bike) | [![A pelican riding in front of overlapping olive hills](docs/assets/pelican-on.png)](https://hncszqt.art/#compare/qwen4_35b-t2_pelican_bike) |
-
-Look at the two layers of hills on the right. The distant hills use `#b4b49c` and the nearer ones use `#9c9c84`. **All five colors returned by VisualOcean appear in the SVG source on the right.** None of those exact hex values appear in the code on the left.
-
-![The five suggested colors appear on the road edge, clouds, wheel rims, far hills and near hills](docs/assets/pelican-palette.svg)
-
-[Try both animations and inspect the palette](https://hncszqt.art/#compare/qwen4_35b-t2_pelican_bike) · [Open the animation on the right](https://hncszqt.art/media/live/qwen4_35b-t2_pelican_bike-on.html)
-
-### What if the program sees 40 more images?
-
-In a separate experiment I made two copies of B1pro. One saw 40 more photographs and magazine images of convenience stores. The other saw 40 more images drawn from screen media, games and imagined scenes. Then two coding models each built a convenience store at night in the rain.
-
-Each row shows one model. The columns show the original bundle and the two updates in that order. Look at the pavement in the bottom row. The middle shop casts a broad white reflection. The pavement outside the shop on the right is almost dark.
-
-[![Two coding models, each rendering a rainy convenience store with three different memory histories](docs/assets/hero_konbini_3way.jpg)](https://hncszqt.art/#archive/0803)
-
-[See all six scenes](https://hncszqt.art/#archive/0803) · [Earlier store experiment](https://hncszqt.art/#archive/0707) · [More side-by-side renders](docs/assets/hero_ab_comparison.jpg)
+[Pelican animation and palette](https://hncszqt.art/#compare/qwen4_35b-t2_pelican_bike) · [Six rainy storefronts](https://hncszqt.art/#archive/0803) · [More side-by-side renders](docs/assets/hero_ab_comparison.jpg)
 
 ### What can we conclude?
 
