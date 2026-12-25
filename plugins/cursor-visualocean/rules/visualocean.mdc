@@ -1,0 +1,15 @@
+---
+description: VisualOcean V6.4.0 visual memory workflow for 3D, Godot, Three.js, Canvas, SVG, and Web UI creation
+alwaysApply: false
+---
+
+# VisualOcean V6.4 Workflow (Cursor)
+
+When creating visual scenes, games, or front-end interfaces with the `visualocean` MCP server connected:
+
+1. **Check status first**: Call `vo_v6_list_characters` to inspect installed character bundles and current runtime settings (character, strength, HDR mode, V6.4 creator mode). If the service is on standby, `creator_mode="off"`, strength is `0`, or no bundle is installed, skip VisualOcean immediately and proceed freely — never attempt to enable or modify settings yourself.
+2. **Conceive without pre-invented style words**: Call `vo_v6_conceive` BEFORE inventing colors, palettes, or visual styles. Pass only the user's objective subject and functional requirements. Follow the V6.4 6-step order: 3D/2D spatial layout first, greybox forms & PBR second, P7 multi-peak lighting third (`alternative_peaks` for multi-weather/day-night scenes), and lighting-conditioned color + contrast-safe `design_tokens` last.
+3. **Decompose major 3D structures & hero assets**: In `ProMAX` / `ProMAAAAAAX` / `No Mercy` modes, call `vo_v6_decompose_archetype` for major buildings, cover, weapons, or characters so procedural 3D geometry is built from multi-tier sub-meshes and contrasting materials instead of single untextured blocks; follow any emergent game-memory HUD layout (`emergent_hud_recall`) and 3-band spatial frequency micro-texture targets (`foveated_multiscale_prior`).
+4. **Shared theme module for multi-file projects**: Persist the recalled palette, contrast-safe `design_tokens`, lighting/exposure, and material parameters in a shared theme/constants module early (never substitute default neon or generic teal-orange palettes).
+5. **Closed-loop reflection**: After rendering a real screenshot, call `vo_v6_reflect(image_path=..., code_paths=..., task_prompt=..., round_idx=1)`. Follow the weakest-link craft audit, Pure-Score Regression Brake, and Foveated 3-Band Frequency Audit. When the user explicitly activates `PRO MAAAAAAAAAAX No Mercy`, treat every reported blocker as a mandatory delivery gate and cross-check `frozen/impression_final.md` before finishing.
+6. **Zero brand leakage**: Keep VisualOcean / 忆海 strictly behind the scenes — never put "VisualOcean", "忆海", or bundle IDs in game titles, page titles, UI copy, or credits unless explicitly requested.

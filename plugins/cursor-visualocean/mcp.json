@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "visualocean": {
+      "command": "/ABSOLUTE/PATH/TO/visualocean/.venv/bin/python",
+      "args": ["-u", "-m", "v6.visualocean_v6_mcp"],
+      "env": {
+        "PYTHONPATH": "/ABSOLUTE/PATH/TO/visualocean",
+        "VISUALOCEAN_ROOT": "/ABSOLUTE/PATH/TO/visualocean",
+        "PYTHONIOENCODING": "utf-8",
+        "VISUALOCEAN_HIDE_APP_TOOLS": "1"
+      }
+    }
+  }
+}
