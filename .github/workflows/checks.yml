@@ -46,8 +46,7 @@ jobs:
           python -m pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
           python -m pip install -r requirements.txt pytest build
       - name: Run model-free tests
-        run: python -m pytest -q tests/test_release.py tests/test_v62_service.py tests/test_design_tokens_regressions.py tests/test_train_cli.py tests/test_bundle_safe_format.py tests/test_v64_creator_engine.py tests/test_visual_cue_privacy.py
-      - run: python experiments/ft1/test_blind_review_e2e.py
+        run: python -m pytest -q tests/test_release.py tests/test_v62_service.py tests/test_design_tokens_regressions.py tests/test_train_cli.py tests/test_bundle_safe_format.py tests/test_v64_creator_engine.py tests/test_visual_cue_privacy.py tests/test_distribution_boundary.py
       - name: Check Windows installer behavior without downloading dependencies
         if: runner.os == 'Windows'
         shell: pwsh
@@ -75,7 +74,7 @@ jobs:
         working-directory: v6/ui_build
       - run: npm test
         working-directory: v6/ui_build
-      - run: node --test plugins/dsh-visual-ocean/test/runtime.test.mjs plugins/pi-visualocean/test/bridge.test.mjs experiments/ft1/review.test.mjs
+      - run: node --test plugins/dsh-visual-ocean/test/runtime.test.mjs plugins/pi-visualocean/test/bridge.test.mjs
 
   security:
     runs-on: ubuntu-latest

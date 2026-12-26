@@ -1,51 +1,50 @@
-# 忆海 · VisualOcean V6.4.0 Windows 一键本地 MCP 部署包
+# 忆海 VisualOcean 6.4.0 · Windows 安装与接入
 
-> **两步极速接入：第一步一键装好纯 CPU 本地 MCP 服务与 7 档控制台；第二步一键可选挂载到 DeepSeek Harness / Cursor / Antigravity / 通用 MCP 客户端。提供「带记忆完整版」与「不带记忆轻量版（Lite）」两种包，记忆包也可单独按需下载。**
+首次安装请准备 **Python 3.12、网络连接和一个固定的解压目录**。本机文字查询使用 CPU 即可，编程助手需另外安装。
 
----
+## 选择下载包
 
-## 一、两个版本怎么选？
+在 [V6.4.0 发行页](https://github.com/santzhm186/visualocean-community/releases/tag/v6.4.0) 选择一个 Windows 安装包。
 
-| 发行包 | 体积 | 适合人群 |
-|---|---|---|
-| **`VisualOcean-6.4.0-Windows-OneClick-B1_27yr_V6.4.zip`**（带记忆完整版） | ~1.36 GB | 一步到位：内置 27 岁七眼完全体 `B1_27yr_V6.4`（103.6 万次印象 · 168.9 万七眼节点），解压即用 |
-| **`VisualOcean-6.4.0-Windows-OneClick-Lite.zip`**（不带记忆轻量版） | ~1 MB | 只装本地 MCP 服务与全部平台插件，之后用包内脚本按需下载或导入任意记忆包（`B1_27yr_V6.4` / `B1_20yr_V6.2` / 16 个 10 岁角色包） |
-| **`B1_27yr_V6.4.zip`**（独立记忆包） | ~1.33 GB | 单独下载，配合 `按需下载其他16角色包.bat` 或 `python -m v6.install_bundle --character B1_27yr --archive ...` 校验导入 |
+| 文件 | 适合谁 |
+|---|---|
+| `VisualOcean-6.4.0-Windows-OneClick-B1_27yr_V6.4.zip` | 想使用首页游戏示例中的 27 岁 B1。包内已附角色，无需再下载同名角色包。 |
+| `VisualOcean-6.4.0-Windows-OneClick-Lite.zip` | 想自行选择角色或已有角色 ZIP。安装服务后仍需导入至少一个角色。 |
+| `B1_27yr_V6.4.zip` | 已安装服务，只需要 27 岁 B1。这是独立角色包。 |
 
----
+两种安装包都需要下载 Python 依赖。完整版安装期间会尝试下载约 1.5 GB 的文本编码器，Lite 版通常在第一次查询时下载。截图检查还会用到其他视觉模型。
 
-## 二、两步上手
+## 安装服务和选择客户端
 
-1. **解压到固定目录**（如 `D:\VisualOcean-6.4.0`，支持中文与空格路径，**不要在压缩包预览窗口里直接双击**）。确保已安装 **Python 3.10 ~ 3.14**（推荐 3.12：`winget install -e --id Python.Python.3.12`）。
-2. **双击 `一键部署_Windows.bat`**，脚本会自动完成：
-   - **Step 1（装好本地纯 CPU MCP 服务）**：创建 `.venv`、自动测速切换国内镜像（保留 TLS 校验与 pip 隔离）、安装轻量 CPU PyTorch 与依赖、自检 10 大 MCP 工具与冻结核心，并生成共享配置；
-   - **Step 2（一键可选部署平台配置）**：自动探测本机已装的 **DeepSeek Harness / Cursor / Antigravity**，由你勾选要挂载哪些平台（写入前自动备份原配置文件，绝不覆盖其他 MCP 服务）：
-     - **DeepSeek Harness**：离线安装 `dsh-visual-ocean-6.4.0.tgz` 原生插件（含 7 档侧栏星仪与 8 大原生创作工具）；
-     - **Cursor**：安全合并写入 `~/.cursor/mcp.json`（自带 `VISUALOCEAN_HIDE_APP_TOOLS: "1"`）并导出规则文件 `generated_configs/cursor_visualocean.mdc`；
-     - **Antigravity**：部署 `6.4.0` 插件到 `~/.gemini/config/plugins/visualocean`；
-     - **其他 MCP 客户端（Claude Code / Codex / Windsurf 等）**：直接复制 `generated_configs/mcp_servers.json` 或 `cursor_mcp.json`。
+1. 解压整个安装包到固定目录，例如 `D:\VisualOcean`。请从解压后的文件夹运行脚本。
+2. 双击 `一键部署_Windows.bat`。脚本会创建虚拟环境、安装依赖并运行本机检查。
+3. 按提示选择 DeepSeek Harness、Cursor 或 Antigravity。使用其他客户端时，可选择仅导出配置，再按客户端要求合并 `generated_configs\mcp_servers.json` 中的服务条目。请保留原有的其他服务。
+4. 使用 Lite 时，双击 `按需下载其他16角色包.bat`，输入角色编号，例如 `B1`、`B1_20yr` 或 `B1_27yr`。如果已经下载独立角色 ZIP，请保留压缩包原样，在同一提示处输入 `B1_27yr D:\Downloads\B1_27yr_V6.4.zip`，将路径换成本机实际路径。
+5. 双击 `启动本地控制台.bat`，打开[本机控制台](http://127.0.0.1:17890)，开启忆海并选中已安装的角色。重启客户端使配置生效。
 
----
+## 验证接入
 
-## 三、日常控制与 7 档 V6.4 创作模式
+新安装默认使用 Auto 模式、60% 强度。已有设置可能保留。若想使用首页游戏示例中的配置，请在控制台选择 **B1_27yr_V6.4 · Pro · 80%**，然后把下面这段话发给编程助手。
 
-- **`启动本地控制台.bat`**：打开本机浏览器控制台（`http://127.0.0.1:17890`），所有平台共享同一套实时设置——一键启停、切换角色包、调节 `0–100%` 干涉强度、HDR 光比，以及 **7 档 V6.4 模式**：
-  - `OFF`（关闭对照）· `STD`（六步前向观众下限）· `PRO`（六步创作者自审 + 纯分数退步刹车）· `ProMAX`（100% · 七眼 SAM2 拆件 + 自发游戏 HUD）· `ProMAAAAAAX`（100% · 局部微距 + 三频段频率谱 + 弹性门禁）· `No Mercy`（100% · 用户授权硬规则最多 6 轮死磕通关）· `AUTO`（自动）。
-- **`一键配置平台MCP.bat`**：以后新装了 Cursor / DeepSeek Harness / Antigravity，随时双击重跑平台勾选，无需重装 Python。
-- **`按需下载其他16角色包.bat`**：在线下载或本地 ZIP 校验导入全部 18 个官方记忆包（`B1_27yr_V6.4`、`B1_20yr_V6.2`、`B1`–`B8`、`G1`–`G8`）。
-- **`卸载DSH插件.bat`**：一键移除 DeepSeek Harness 插件映射（不会删除角色包）。
+> 调用 `vo_v6_list_characters` 确认当前使用的角色，再用 `vo_v6_conceive` 查询雨夜便利店的配色和光照，告诉我你拿到了哪些建议。
 
----
+助手能列出所选角色并返回查询结果，就说明这条调用路径已跑通。若只有本机服务自检通过，还需确认客户端能调用工具。
 
-## 四、进阶命令行参数
+## 常见情况
+
+- **客户端里找不到工具**。双击 `一键配置平台MCP.bat`，重新选择客户端并重启它。安装后如果移动过文件夹，请先从新位置重新部署。
+- **角色列表为空**。运行角色包管理脚本查看安装状态，再选择在线下载或导入原始 ZIP。校验失败时请重新获取对应版本的官方文件。
+- **文本编码器预热未完成**。确认网络可用后重试查询。若只想使用官方源，可在安装目录的 PowerShell 中运行下方命令。
+- **只移除 DeepSeek Harness 插件**。运行 `卸载DSH插件.bat`，角色包会保留。
 
 ```powershell
-# 全自动非交互部署并同时配置 DeepSeek Harness + Cursor
-powershell -ExecutionPolicy Bypass -File .\scripts\deploy_windows.ps1 -Targets dsh,cursor -NonInteractive
-
-# 强制国内镜像源（阿里/清华 PyPI + 南大 CPU Torch + hf-mirror.com）
-powershell -ExecutionPolicy Bypass -File .\scripts\deploy_windows.ps1 -MirrorMode cn
-
-# 只装本地 MCP 服务，不改动任何平台配置
-powershell -ExecutionPolicy Bypass -File .\scripts\deploy_windows.ps1 -Targets none -NonInteractive
+.\一键部署_Windows.bat -MirrorMode official
 ```
+
+如需只安装本机服务并导出配置，可在安装目录运行下方命令。
+
+```powershell
+.\一键部署_Windows.bat -Targets none -NonInteractive
+```
+
+控制台仅供本机使用，请勿转发到公网。请勿将敏感信息放进截图，工具返回的内容可能发送到编程助手的服务商。请查阅随包的 `SECURITY.md`、`LICENSE`、`THIRD_PARTY_NOTICES.md` 和角色包中各自的许可文件。

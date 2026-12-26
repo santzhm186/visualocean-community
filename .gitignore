@@ -183,7 +183,6 @@ v6/run_v6_jk_2model_lab.py
 /*.md
 !README.md
 !README.en.md
-!V6_ARCHITECTURE_BLUEPRINT.md
 !THIRD_PARTY_NOTICES.md
 !CONTRIBUTING.md
 !SECURITY.md
@@ -207,4 +206,9 @@ v6/run_v6_jk_2model_lab.py
 *.sqlite3-journal
 trials_key.json
 blind_sheets_reveal_key.json
-experiments/ft1/gallery/dist/
+# Keep local research trees, retired studies and build inputs out of community packages.
+/research/
+/archive/community/
+/experiments/ft1/
+/*_Colab/
+/*_corpus/

@@ -1,5 +1,8 @@
 """Build VisualOcean Windows One-Click release packages (both Lite & WithMemory variants).
 
+In a checkout, stage new release files before building. Without Git metadata,
+build only from a clean, trusted source archive.
+
 Examples:
   # 1. Lite (no memory bundle pre-installed; ~1 MB, users download/import any memory pack on demand):
   python packaging/build_windows.py --variant lite --out dist/v6.4.0/stage-lite
@@ -36,6 +39,34 @@ TOP = {
 }
 
 
+def _source_names(root: Path) -> list[str]:
+    if (root / ".git").exists():
+        # Use the index for membership and the working tree for content. A failed
+        # Git command must never switch a checkout to directory discovery.
+        tracked = subprocess.check_output(["git", "ls-files", "-z"], cwd=root)
+        names = set(tracked.decode("utf-8").split("\0")) - {""}
+    else:
+        print(
+            "Warning: no Git metadata. Build only from a clean source archive. "
+            "Local files in release directories may be included.",
+            file=sys.stderr,
+        )
+        names = set(TOP)
+        names.add("v6/ui/visualocean_app.html")
+        names.update(path.relative_to(root).as_posix() for path in (root / "v6").glob("*.py"))
+        for directory in (*RUNTIME, "packaging/windows", *INCLUDED_PLUGINS):
+            for path in (root / directory).rglob("*"):
+                rel = path.relative_to(root)
+                if any(p.startswith(".") or p in {"__pycache__", "node_modules"} for p in rel.parts):
+                    continue
+                if path.name == "LICENSE" or path.suffix in {
+                    ".py", ".npz", ".js", ".ts", ".json", ".yml", ".md", ".mdc",
+                    ".txt", ".svg", ".ps1", ".bat",
+                }:
+                    names.add(rel.as_posix())
+    return sorted(name for name in names if (root / name).is_file())
+
+
 def _sha256_file(path: Path) -> str:
     h = hashlib.sha256()
     with path.open("rb") as f:
@@ -59,6 +90,7 @@ def main() -> None:
     if variant == "with-memory" and args.bundle is None:
         raise SystemExit("--variant with-memory requires a pinned character ZIP path")
 
+    all_files = _source_names(ROOT)
     out = args.out.resolve()
     out.mkdir(parents=True, exist_ok=False)
     meta = json.loads((ROOT / PLUGIN / "package.json").read_text(encoding="utf-8"))
@@ -75,16 +107,6 @@ def main() -> None:
     if variant == "with-memory":
         assert args.bundle is not None
         install(args.bundle, folder / "characters_v6", character=args.character)
-
-    # Collect curated files (both git-tracked and newly staged release files in known release roots)
-    tracked = set(filter(None, subprocess.check_output(["git", "ls-files", "-z"], cwd=ROOT).decode("utf-8").split("\0")))
-    untracked = set(
-        filter(
-            None,
-            subprocess.check_output(["git", "ls-files", "--others", "--exclude-standard", "-z"], cwd=ROOT).decode("utf-8").split("\0"),
-        )
-    )
-    all_files = sorted(tracked | untracked)
 
     for name in all_files:
         rel = Path(name)
@@ -104,6 +126,8 @@ def main() -> None:
             dest = folder / rel
         else:
             continue
+        if (ROOT / rel).resolve() != ROOT / rel:
+            raise ValueError(f"Release source cannot be a redirected path: {name}")
         dest.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(ROOT / rel, dest)
 

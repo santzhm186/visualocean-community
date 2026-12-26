@@ -11,7 +11,7 @@ with the virtual environment active.
 
 ```bash
 python -m pip install -e ".[test]"
-python -m pytest -q tests/test_release.py tests/test_v62_service.py tests/test_train_cli.py
+python -m pytest -q tests/test_release.py tests/test_v62_service.py tests/test_train_cli.py tests/test_distribution_boundary.py
 python -m v4_train.test_v4_smoke
 node --test plugins/dsh-visual-ocean/test/runtime.test.mjs
 ```
@@ -47,6 +47,27 @@ python -m v6.train_cli train --images-dir outputs/fixtures/train --out-name Synt
 python -m v6.train_cli feed --base-bundle SyntheticDemo --images-dir outputs/fixtures/feed --out-name SyntheticFed --medium game_virtual --passes 2 --steps 5 --parse-batch-size 1 --device cuda
 python -m v6.quickstart_probe --character SyntheticFed --entity house
 ```
+
+## Integrating a renderer
+
+Check the subject and target labels from `vo_v6_spatial_prior` before choosing a
+position. Its offsets use the subject as a reference. The compact camera field
+`camera.fov` and full `camera_3d.fov_x_deg` are horizontal angles in degrees.
+Three.js expects a vertical angle. For a positive viewport size use the following.
+
+```js
+const aspect = width / height;
+const horizontal = response.camera.fov * Math.PI / 180;
+const fovY = 2 * Math.atan(Math.tan(horizontal / 2) / aspect) * 180 / Math.PI;
+```
+
+## Building a Windows package
+
+Use a clean checkout. The packager selects tracked paths and copies their current
+contents, including local edits. Review the staged list before building. When Git
+metadata is unavailable, build only from a clean source archive. Keep local notes,
+training configurations, checkpoints and credentials outside release directories.
+Check the extracted package and each component's notices before distribution.
 
 ## Pull requests
 

@@ -1,6 +1,6 @@
 """VisualOcean V6.4 — 6-Step Creator Engine with Resumable Buffer Pool & Strictly Audited Freeze.
 
-Architecture (`docs/V6.4_CREATOR_ENGINE_ARCHITECTURE.md`):
+Creator pipeline:
   1. Strict 6-step Creator Order with REAL causal dependencies between steps:
        01_theme -> 02_scope (spontaneous medium + explicit confidence fallback weights)
        -> 03_composition (geometry-only 3D camera [ZERO color/HDR] + P9 2D bands)

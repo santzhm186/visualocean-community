@@ -1,10 +1,11 @@
-"""VisualOcean V6.2 — Universal Open-Source Training & Incremental Feeding CLI.
+"""Train and update V6.2 character bundles from local images.
 
-Zero hardcoded paths, zero SQLite dependency, zero external 41k-image replay cache required.
+Both commands write V6.2 bundles. They do not train or update the V6.4
+hierarchical seven-eye entity index.
 
 Two ready-to-use modes:
   1. Incremental Feeding (`feed`):
-     Clone any sealed V6 character bundle (e.g. `characters_v6/B1_V6.2`), parse your own
+     Load a V6.2-compatible base bundle (e.g. `characters_v6/B1_V6.2`), parse your own
      local image folder via 7-Eye + V6 3D Entity/Normal/PBR sensors, interleave-feed into
      L1/L2 (strictly preserving 100% L3 cold-pool retention), consolidate the V6 Unified
      B-Chain + L1 dream write-back, drop all raw pixels, and export a new zero-image bundle.
@@ -56,7 +57,6 @@ from v5.contracts import (
     bootstrap_alpha10_paths,
 )
 from v5.dream_ocean import assert_zero_l3_dream_pollution
-from v5.train_v5_semantic_warmstart import _snapshot_l3_depths
 from v5.visualocean_mcp import _Lazy7EyeSuite
 
 bootstrap_alpha10_paths()
@@ -94,6 +94,13 @@ from v6.train_b1pro_family import _build_training_index, _train_unified_v6_bchai
 
 IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".webp", ".bmp"}
 VALID_MEDIA = set(V5_SOURCE_MEDIA) - {"dream_emergent"}
+
+
+def _snapshot_l3_depths(ocean) -> dict[str, dict[int, int]]:
+    snap: dict[str, dict[int, int]] = {}
+    for name, oc in list(ocean.eyes.items()) + [("semantic", ocean.semantic)]:
+        snap[name] = {int(lid): int(d) for lid, d in oc._depth[3].items() if d > 0}
+    return snap
 
 
 class _DictPacketCache:
@@ -551,7 +558,10 @@ def cmd_train(args: argparse.Namespace) -> int:
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
         prog="python -m v6.train_cli",
-        description="VisualOcean V6.2 Universal Open-Source Training & Incremental Feeding CLI",
+        description=(
+            "Train and update V6.2 character bundles from local images. "
+            "These commands do not update the V6.4 seven-eye entity index."
+        ),
     )
     sub = p.add_subparsers(dest="command", required=True)
 
@@ -569,8 +579,8 @@ def build_parser() -> argparse.ArgumentParser:
         sp.add_argument("--batch-size", type=int, default=32, help="B-Chain mini-batch size")
         sp.add_argument("--lr", type=float, default=default_lr, help="B-Chain AdamW learning rate")
 
-    sp_feed = sub.add_parser("feed", help="Incrementally feed local images into an existing V6 bundle (e.g. B1_V6.2)")
-    sp_feed.add_argument("--base-bundle", required=True, help="Path or name of base V6 bundle (e.g. characters_v6/B1_V6.2)")
+    sp_feed = sub.add_parser("feed", help="Use local images and a compatible base to create a new V6.2 bundle")
+    sp_feed.add_argument("--base-bundle", required=True, help="Path or name of a V6.2-compatible base (e.g. characters_v6/B1_V6.2)")
     sp_feed.add_argument("--passes", type=int, default=2, help="Round-robin exposure passes over new images")
     sp_feed.add_argument(
         "--allow-legacy-pickle",
@@ -579,7 +589,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     _add_common(sp_feed, default_steps=80, default_lr=1.5e-4)
 
-    sp_train = sub.add_parser("train", help="Train a clean-slate V6 character bundle from a local image corpus")
+    sp_train = sub.add_parser("train", help="Train a new V6.2 character bundle from a local image corpus")
     sp_train.add_argument("--cold-dir", default="", help="Optional separate folder for L3 sealed physical foundation")
     sp_train.add_argument("--cold-ratio", type=float, default=0.25, help="Fraction to seal in L3, limited to lived_reality images. Use 0 to skip.")
     _add_common(sp_train, default_steps=200, default_lr=4.5e-4)

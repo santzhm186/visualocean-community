@@ -59,15 +59,8 @@ COORD_FRAME_BY_KIND: dict[int, str] = {
     2: "world_absolute_delta",    # same-image neighbor world-space delta (pos_b - pos_a)
 }
 
-_EYE_THRESHOLDS: dict[str, tuple[float, ...]] = {
-    "semantic_eye": (0.42, 0.56, 0.72, 0.84, 0.92),
-    "subject": (0.38, 0.52, 0.68, 0.80, 0.90),
-    "color": (58.0, 30.0, 16.0, 9.0, 5.0),
-    "material": (0.65, 0.42, 0.26, 0.16, 0.10),
-    "space": (1.40, 0.90, 0.58, 0.36, 0.22),
-    "comp": (0.78, 0.50, 0.32, 0.20, 0.12),
-    "entropy": (0.55, 0.36, 0.22, 0.14, 0.08),
-}
+# Semantic tree traversal looks up a minimum similarity by node depth.
+_SEMANTIC_SEARCH_THRESHOLDS = (0.42, 0.56, 0.72, 0.84, 0.92)
 
 _CACHE_SCHEMA = "visualocean_v64_lossless_index_cache_v2"
 _SLICE_ZONES: tuple[str, ...] = (
@@ -943,7 +936,7 @@ class V64SevenEyeIndex:
 
         r_scores = r_mat @ v
         order = np.argsort(-r_scores)[: min(top_k_roots, r_nids.size)]
-        thrs = _EYE_THRESHOLDS["semantic_eye"]
+        thrs = _SEMANTIC_SEARCH_THRESHOLDS
         sem_nodes = self.nodes["semantic_eye"]
 
         results: list[dict[str, Any]] = []

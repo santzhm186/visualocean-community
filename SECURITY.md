@@ -1,22 +1,15 @@
 # Security and privacy
 
-Security fixes target the latest 6.2 release. Please report suspected issues
+Security fixes target the current community release. Please report suspected issues
 privately to the repository owner. Use **Security → Report a vulnerability** when
 available, or ask the maintainer for a private contact channel without posting
 sensitive details. Include the affected version, platform, impact and a minimal
 reproduction with synthetic data. Never post private photos, credentials or full
 local logs in public issues.
 
-## December 19 maintenance update
+## Downloads
 
-Re-download the Windows and DSH archives from the revised 6.2.3.1 release and
-check the current SHA256SUMS.txt. For official package indexes only, select
-`-MirrorMode official`. Installer dependency versions still follow the ranges
-in requirements.txt. Verify the provenance of any separate model mirror you use.
-
-The independent FT1 experiment service is outside the runtime package.
-Deployments should update the service, rotate prior export credentials, and
-use fresh private trial assignments for new reviews. See experiments/ft1/README.md.
+Use the [release page](https://github.com/santzhm186/visualocean-community/releases) and compare downloaded archives with the matching `SHA256SUMS.txt`. For official package indexes only, select `-MirrorMode official`. Verify the source of any separate model mirror you use.
 
 ## Trust boundaries
 
@@ -51,10 +44,7 @@ use fresh private trial assignments for new reviews. See experiments/ft1/README.
 
 ## 中文
 
-12 月 19 日重新发布了 6.2.3.1 的 Windows 一键包与 DSH 插件。请重新下载并核对最新
-`SHA256SUMS.txt`。如需限定官方安装源，请指定 `-MirrorMode official`。运行依赖仍按
-`requirements.txt` 的版本范围解析。FT1 独立服务须单独更新和更换旧凭据。新一轮盲评应
-重新随机分配题目并私下保管分组映射，参见 `experiments/ft1/README.md`。
+请从[发行页](https://github.com/santzhm186/visualocean-community/releases)下载，使用对应版本的 `SHA256SUMS.txt` 核对文件。如需限定官方安装源，请指定 `-MirrorMode official`。另行配置模型镜像时，请先确认来源。
 
 发现安全问题时，请通过 GitHub 的私密漏洞报告入口联系维护者。入口不可用时，
 可先询问私下联系方式。请勿在公开 Issue 中上传密钥、私人图片、完整日志或漏洞细节。
