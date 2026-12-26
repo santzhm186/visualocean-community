@@ -4,7 +4,7 @@
 
 **Visual memory for coding agents.** Connect VisualOcean through MCP so your agent can plan a scene, choose colors and materials, and check a screenshot against its plan. The memory runs locally. Your agent writes the code.
 
-[简体中文](README.md#zh) · [Download for Windows](https://github.com/santzhm186/visualocean-community/releases/tag/v6.4.0) · [Quickstart](#quickstart) · [Connect an agent](#mcp) · [Compare screenshots](#v64-fps)
+[简体中文](README.md#zh) · [Download for Windows](https://github.com/santzhm186/visualocean-community/releases/tag/v6.4.0) · [Quickstart](#quickstart) · [Connect an agent](#mcp)
 
 <a id="v64-fps"></a>
 
@@ -63,17 +63,9 @@ Check for `Using character=B1_V6.2`, `active=True` and successful calls to both 
 
 <a id="v64-architecture"></a>
 
-### Use the profile in the screenshots
+### Use a profile
 
-The probe uses an isolated session and defaults to 60% strength. To test the larger profile and open the console, run the following from the repository. On Windows, replace `python` with `.\.venv\Scripts\python.exe` if the virtual environment is inactive.
-
-```bash
-python -m v6.install_bundle --character B1_27yr
-python -m v6.quickstart_probe --character B1_27yr_V6.4 --strength 80
-python -m v6.companion_server --port 17890
-```
-
-In the [local console](http://127.0.0.1:17890), enable VisualOcean and select **B1_27yr_V6.4 · Pro · 80%**. The probe does not save these settings. Keep the console local. [Browse profiles](docs/CHARACTERS.md)
+Install a profile and run the quickstart probe to check the local query service. Then connect your coding agent through MCP. Profile pages describe usage and capabilities without publishing training recipes or experiment configurations.
 
 <a id="mcp"></a>
 <a id="plugins"></a>
