@@ -1,9 +1,15 @@
+## Public documentation scope
+
+- Simplified public documentation to describe runtime capabilities and high-level profile development only.
+- Removed public training commands, parameter guidance, data composition notes and experiment walkthroughs.
+- Training and exploratory implementation remain in the private research repository.
+
 # Changelog
 
 ## Unreleased
 
-- Streamlined setup instructions and profile selection. The default source install uses the smaller B1 profile. The FPS examples use B1 at 27 with Pro at 80%.
-- Retired historical experiment reports, the FT1 review service and standalone training pipelines from the community checkout. The supported `train` and `feed` commands still export V6.2 profiles.
+- Streamlined setup instructions and profile selection. The default source install uses the smaller B1 profile. The public examples are illustrative only.
+- Retired historical experiment reports, the FT1 review service and standalone training pipelines from the community checkout. Public releases now provide prebuilt profiles. Training commands remain private.
 - Removed unused training thresholds from the V6.4 reader. Windows builds from Git checkouts now exclude untracked files.
 - Existing download archives, checksums and tags are unchanged.
 

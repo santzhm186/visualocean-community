@@ -8,22 +8,17 @@
 
 <a id="v64-fps"></a>
 
-## One Godot task, three coding models
+## What it does
 
-Each model used High reasoning and the same prompt for a first-person shooter with cover, raised platforms, two weapons, two enemy types and a HUD. The prompt left style, palette and lighting open. Look at the skyline, the cover and the weapon in each pair.
+VisualOcean provides prebuilt visual memory profiles for scene planning. A connected agent can query colors, materials, objects, spatial relationships and composition, then use the result while writing a project. Screenshot review is available when the host grants access to a permitted folder.
 
-| Model | VisualOcean off | [B1 at 27](docs/B1_27yr.md) · Pro 80% |
-|---|---|---|
-| **DeepSeek Flash** | ![DeepSeek Flash OFF](docs/assets/fps_v64/dsh-flash-high-off.png) | ![DeepSeek Flash Pro 80%](docs/assets/fps_v64/dsh-flash-high-v64pro80.png) |
-| **Gemini 4 Neo** | ![Gemini 4 Neo OFF](docs/assets/fps_v64/agy-neon-high-off.png) | ![Gemini 4 Neo Pro 80%](docs/assets/fps_v64/agy-neon-high-v64pro80.png) |
-| **Grok 4.7** | ![Grok 4.7 OFF](docs/assets/fps_v64/grok-47-high-off.png) | ![Grok 4.7 Pro 80%](docs/assets/fps_v64/grok-47-high-v64pro80.png) |
+The public release contains the runtime, host plugins, installers and prebuilt profiles. It does not contain the private training archive.
 
-<a id="scores"></a>
-<a id="grok-5tier"></a>
+## How profiles are developed
 
-These are single runs with different camera positions. All six projects ran in Godot 4.7.2. Generation took longer with Pro in all three pairs. Grok's Pro scene still has large flat surfaces. [Its No Mercy run](docs/assets/fps_v64/grok-47-high-v64nomercy100.png) added texture but took 15.2 minutes versus 8.2 for Pro. These examples show what changed in one task. They do not establish a general quality ranking.
+At a high level, a profile passes through authorized input review, visual feature extraction, memory and relationship organization, scene-query validation, and runtime packaging. This outline describes the product direction only. Data composition, training parameters, internal module names, experiment records and reproducibility instructions are maintained privately because the training process is still being explored.
 
-[All V6.4 screenshots, including menus and the Grok mode comparison](docs/assets/fps_v64/)
+A released profile is an experimental engineering artifact. The public documentation does not claim that the high-level outline alone can reproduce the profile or its results.
 
 <a id="quickstart"></a>
 
@@ -121,19 +116,9 @@ If your agent can render the scene, ask it to review the screenshot with `vo_v6_
 
 <a id="training"></a>
 
-<details>
-<summary>Optional · Create a V6.2 profile from your own photos</summary>
+## Training scope
 
-The public `train` and `feed` commands export **V6.2** profiles. For the native V6.4 profile, use the [prebuilt bundle](https://github.com/santzhm186/visualocean-community/releases/tag/v6.4.0). Use images you have permission to process and a new output name. A GPU is recommended.
-
-```bash
-python -m pip install -r requirements-ingest.txt
-python -m v6.train_cli train --images-dir ./my_photos --out-name MyProfile --medium lived_reality
-```
-
-For synthetic scenes, use `--medium game_virtual`. See `python -m v6.train_cli feed --help` to extend a profile.
-
-</details>
+Public releases provide prebuilt profiles and the runtime. The training pipeline is maintained privately while it is being explored. This repository does not publish training commands, parameter values, data composition or reproducibility instructions.
 
 ## License
 
@@ -153,22 +138,11 @@ The [program license](LICENSE) and bundle notices are separate. The released `B1
 
 <a id="v64-fps-zh"></a>
 
-## 三个模型，同一道 Godot 游戏题
+## 公开能力示例
 
-三个模型都使用 High 推理档位。题目要求完成一款有掩体、高台、双武器、两类敌人和 HUD 的第一人称射击游戏，配色、光照和风格留给模型决定。可以对照每排截图中的建筑轮廓、掩体和枪械。
+公开仓库只保留少量能力展示。对照图用于说明使用场景，不构成模型排名，也不公开完整提示词、参数组合或内部实验记录。
 
-| 模型 | 关闭忆海 | [27 岁 B1](docs/B1_27yr.md) · Pro 80% |
-|---|---|---|
-| **DeepSeek Flash** | ![DeepSeek Flash OFF](docs/assets/fps_v64/dsh-flash-high-off.png) | ![DeepSeek Flash Pro 80%](docs/assets/fps_v64/dsh-flash-high-v64pro80.png) |
-| **Gemini 4 Neo** | ![Gemini 4 Neo OFF](docs/assets/fps_v64/agy-neon-high-off.png) | ![Gemini 4 Neo Pro 80%](docs/assets/fps_v64/agy-neon-high-v64pro80.png) |
-| **Grok 4.7** | ![Grok 4.7 OFF](docs/assets/fps_v64/grok-47-high-off.png) | ![Grok 4.7 Pro 80%](docs/assets/fps_v64/grok-47-high-v64pro80.png) |
-
-<a id="scores-zh"></a>
-<a id="grok-5tier-zh"></a>
-
-六个工程都在 Godot 4.7.2 中跑通，开启 Pro 后三组生成时间都更长。Grok 的 Pro 画面仍有大片平面，[切到 No Mercy 后](docs/assets/fps_v64/grok-47-high-v64nomercy100.png)纹理更丰富，生成时间也从 8.2 分钟增至 15.2 分钟。每种配置只跑了一次，截图机位不同，这组对照不足以给模型的整体画质排名。
-
-[完整 V6.4 图集，含菜单和 Grok 各档位对照](docs/assets/fps_v64/)
+角色包的大致形成过程包括授权素材检查、视觉特征提取、记忆与关系组织、场景查询验证和运行时打包。具体数据组成、训练参数、内部模块、实验记录和可复现教程仍在私有研发中。
 
 <a id="quickstart-zh"></a>
 
@@ -266,19 +240,9 @@ python -m v6.companion_server --port 17890
 
 <a id="training-zh"></a>
 
-<details>
-<summary>可选 · 用自己的照片创建 V6.2 角色包</summary>
+## 训练范围
 
-公开的 `train` 和 `feed` 命令导出 **V6.2** 格式。使用原生 V6.4 角色请下载[现成的角色包](https://github.com/santzhm186/visualocean-community/releases/tag/v6.4.0)。请使用有权处理的照片和新的输出名称，建议使用 GPU。
-
-```bash
-python -m pip install -r requirements-ingest.txt
-python -m v6.train_cli train --images-dir ./my_photos --out-name MyProfile --medium lived_reality
-```
-
-合成场景请改用 `--medium game_virtual`。要给角色追加图片，可运行 `python -m v6.train_cli feed --help` 查看用法。
-
-</details>
+公开版提供已经构建好的角色包和运行时。训练流程仍在私有研发中，公开仓库不提供训练命令、具体参数、数据配比、实验记录和可复现教程。
 
 ## 许可
 

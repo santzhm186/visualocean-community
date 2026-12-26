@@ -32,7 +32,7 @@ INCLUDED_PLUGINS = (
     "plugins/cursor-visualocean/",
     "plugins/pi-visualocean/",
 )
-RUNTIME = {"v5", "phase2", "phase4", "pelican_svg_trial", "v4_pipeline", "v4_train"}
+RUNTIME = {"v5", "phase2", "phase4", "pelican_svg_trial", "v4_train"}
 TOP = {
     "LICENSE", "CHANGELOG.md", "SECURITY.md", "THIRD_PARTY_NOTICES.md",
     "pyproject.toml", "requirements.txt", "ocean_kernel.py", "dual_ocean.py", "memory_v4.py",

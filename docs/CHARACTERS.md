@@ -50,17 +50,13 @@ The initial profiles share an early foundation and differ in later visual experi
 <a id="training-image-medium-mix-comparison-aggregate-provenance"></a>
 <a id="aggregate-source-group-distribution"></a>
 
-### Sources and privacy
+### Profile scope
 
-The original bundles draw mainly on photography, with illustration, print, film and virtual scenes. G5 and G6 include more illustrated work, while G7 and G8 lean toward film. These themes guide selection and do not guarantee a result.
+The profiles provide prebuilt visual suggestions for different scene themes. Their high-level development includes authorized input review, visual feature extraction, memory organization, scene-query checks and runtime packaging. Detailed data composition, training parameters and experiment records remain private.
 
-The project's records include COCO, Open Images, Unsplash Lite, NASA, Wikimedia, WikiArt, the Cleveland Museum of Art, storybooks, film stills, Blender open movies, TartanAir2, Steam and earlier collections. See each card for details. The initial bundles contain aggregate descriptors, prototypes, spatial distributions and query weights. They omit raw images, captions, original filenames, personal identifiers and face recognition embeddings.
+Review the license in each archive alongside the [repository terms](../LICENSE).## 简体中文
 
-Review the license in each archive alongside the [repository terms](../LICENSE). Datasets, reference material and separately downloaded models have their own conditions. Use authorized training material and assess commercial requirements separately.
-
-## 简体中文
-
-初次体验可从下表选一个与场景接近的角色。想试用首页 FPS 对照中的角色，请安装 **[27 岁山野逐风](B1_27yr.md)**。16 个初始角色和两个成年版 B1 可以共存。角色包提供视觉建议，画面由接入的应用或游戏引擎完成。
+初次体验可从下表选一个与场景接近的角色。想试用首页 FPS 对照中的角色，请安装 **[27 岁山野逐风](B1_27yr.md)**。16 个初始角色和两个成年版 B1 可以共存。角色包提供预构建的视觉建议，画面由接入的应用或游戏引擎完成。
 
 ### 快速安装
 
@@ -103,10 +99,8 @@ python -m v6.quickstart_probe --character G6_V6.2 --prompt "A courtyard after ra
 | [G7](G7.md) | 星梦剧场 | 剧场、幕布与聚光灯 | [G8](G8.md) |
 | [G8](G8.md) | 暮夜影院 | 暮色街景、霓虹与玻璃倒影 | [B4](B4.md) |
 
-<a id="大致训练图片媒介与来源构成对照说明"></a>
+### 角色包范围
 
-### 来源与隐私
+角色包提供不同场景主题的预构建视觉建议。大致形成过程包括授权素材检查、视觉特征提取、记忆组织、场景查询验证和运行时打包。具体数据组成、训练参数和实验记录仍在私有研发中。
 
-初始角色以现实摄影为主，也参考印刷品、插画、电影和虚拟场景。G5、G6 较多接触绘本与插画，G7、G8 较多接触影片。题材仅用于选角，实际表现取决于提示词、具体场景和接入方式。
-
-角色卡列出了项目记录的来源。初始包保留聚合统计、原型、空间分布与查询权重，不附原图、原始图注、来源文件名、人脸识别特征或个人身份标识。不同版本请核对各自包内的许可文件。仓库代码适用[项目许可](../LICENSE)。上游素材、平台内容和另行下载的模型各有适用条款。请使用有权使用的素材训练，商用前另行核对。
+不同版本请核对各自包内的许可文件。仓库代码适用[项目许可](../LICENSE)。上游素材、平台内容和另行下载的模型各有适用条款。

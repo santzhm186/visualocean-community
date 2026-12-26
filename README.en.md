@@ -8,22 +8,17 @@
 
 <a id="v64-fps"></a>
 
-## One Godot task, three coding models
+## What it does
 
-Each model used High reasoning and the same prompt for a first-person shooter with cover, raised platforms, two weapons, two enemy types and a HUD. The prompt left style, palette and lighting open. Look at the skyline, the cover and the weapon in each pair.
+VisualOcean provides prebuilt visual memory profiles for scene planning. A connected agent can query colors, materials, objects, spatial relationships and composition, then use the result while writing a project. Screenshot review is available when the host grants access to a permitted folder.
 
-| Model | VisualOcean off | [B1 at 27](docs/B1_27yr.md) · Pro 80% |
-|---|---|---|
-| **DeepSeek Flash** | ![DeepSeek Flash OFF](docs/assets/fps_v64/dsh-flash-high-off.png) | ![DeepSeek Flash Pro 80%](docs/assets/fps_v64/dsh-flash-high-v64pro80.png) |
-| **Gemini 4 Neo** | ![Gemini 4 Neo OFF](docs/assets/fps_v64/agy-neon-high-off.png) | ![Gemini 4 Neo Pro 80%](docs/assets/fps_v64/agy-neon-high-v64pro80.png) |
-| **Grok 4.7** | ![Grok 4.7 OFF](docs/assets/fps_v64/grok-47-high-off.png) | ![Grok 4.7 Pro 80%](docs/assets/fps_v64/grok-47-high-v64pro80.png) |
+The public release contains the runtime, host plugins, installers and prebuilt profiles. It does not contain the private training archive.
 
-<a id="scores"></a>
-<a id="grok-5tier"></a>
+## How profiles are developed
 
-These are single runs with different camera positions. All six projects ran in Godot 4.7.2. Generation took longer with Pro in all three pairs. Grok's Pro scene still has large flat surfaces. [Its No Mercy run](docs/assets/fps_v64/grok-47-high-v64nomercy100.png) added texture but took 15.2 minutes versus 8.2 for Pro. These examples show what changed in one task. They do not establish a general quality ranking.
+At a high level, a profile passes through authorized input review, visual feature extraction, memory and relationship organization, scene-query validation, and runtime packaging. This outline describes the product direction only. Data composition, training parameters, internal module names, experiment records and reproducibility instructions are maintained privately because the training process is still being explored.
 
-[All V6.4 screenshots, including menus and the Grok mode comparison](docs/assets/fps_v64/)
+A released profile is an experimental engineering artifact. The public documentation does not claim that the high-level outline alone can reproduce the profile or its results.
 
 <a id="quickstart"></a>
 
@@ -121,19 +116,9 @@ If your agent can render the scene, ask it to review the screenshot with `vo_v6_
 
 <a id="training"></a>
 
-<details>
-<summary>Optional · Create a V6.2 profile from your own photos</summary>
+## Training scope
 
-The public `train` and `feed` commands export **V6.2** profiles. For the native V6.4 profile, use the [prebuilt bundle](https://github.com/santzhm186/visualocean-community/releases/tag/v6.4.0). Use images you have permission to process and a new output name. A GPU is recommended.
-
-```bash
-python -m pip install -r requirements-ingest.txt
-python -m v6.train_cli train --images-dir ./my_photos --out-name MyProfile --medium lived_reality
-```
-
-For synthetic scenes, use `--medium game_virtual`. See `python -m v6.train_cli feed --help` to extend a profile.
-
-</details>
+Public releases provide prebuilt profiles and the runtime. The training pipeline is maintained privately while it is being explored. This repository does not publish training commands, parameter values, data composition or reproducibility instructions.
 
 ## License
 

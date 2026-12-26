@@ -43,17 +43,15 @@ visualocean-mcp = "v6.visualocean_v6_mcp:run_stdio_server"
 visualocean-companion = "v6.companion_server:main"
 visualocean-install-bundle = "v6.install_bundle:main"
 visualocean-convert-bundle = "v6.convert_bundle:main"
-visualocean-train = "v6.train_cli:main"
 visualocean-probe = "v6.quickstart_probe:main"
 
 [tool.setuptools]
 py-modules = ["ocean_kernel", "dual_ocean", "memory_v4"]
-packages = ["phase2", "phase4", "pelican_svg_trial", "v4_train", "v4_pipeline", "v5", "v6"]
+packages = ["phase2", "phase4", "pelican_svg_trial", "v4_train", "v5", "v6"]
 include-package-data = false
 
 [tool.setuptools.package-data]
-phase4 = ["corpora/frozen_*_means_p2.npz", "vendor/three.min.js", "vendor/three.LICENSE.txt"]
-v4_pipeline = ["env_probe.json"]
+phase4 = ["corpora/frozen_*_means_p2.npz"]
 v6 = ["ui/visualocean_app.html"]
 
 [tool.pytest.ini_options]

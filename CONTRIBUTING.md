@@ -11,12 +11,12 @@ with the virtual environment active.
 
 ```bash
 python -m pip install -e ".[test]"
-python -m pytest -q tests/test_release.py tests/test_v62_service.py tests/test_train_cli.py tests/test_distribution_boundary.py
+python -m pytest -q tests/test_v62_service.py tests/test_distribution_boundary.py
 python -m v4_train.test_v4_smoke
 node --test plugins/dsh-visual-ocean/test/runtime.test.mjs
 ```
 
-The first three Python test modules require no downloaded model or character.
+The listed Python test modules require no downloaded model or character.
 The extended suite, `python -m pytest -ra`, includes local Chromium and Node
 render tests. The legacy live V5 test needs the V5 character collection
 including G7 and is skipped on a V6-only installation.
@@ -33,20 +33,6 @@ python -m v6.quickstart_probe --character B1_V6.2
 python -m v6.verify_v62_streaming_mcp --character B1_V6.2
 ```
 
-### Optional ingestion smoke test
-
-The fixture generator creates eight training images and two feed images from
-mathematical shapes. Use an empty output directory for each run. The commands
-below use a CUDA-enabled environment. They verify the data path with short
-training runs and do not measure output quality.
-
-```bash
-python -m pip install -r requirements-ingest.txt
-python tests/make_training_fixtures.py outputs/fixtures
-python -m v6.train_cli train --images-dir outputs/fixtures/train --out-name SyntheticDemo --cold-ratio 0 --medium game_virtual --steps 12 --batch-size 4 --parse-batch-size 1 --marigold-res 256 --sparse-grid 6 --max-entities 16 --device cuda
-python -m v6.train_cli feed --base-bundle SyntheticDemo --images-dir outputs/fixtures/feed --out-name SyntheticFed --medium game_virtual --passes 2 --steps 5 --parse-batch-size 1 --device cuda
-python -m v6.quickstart_probe --character SyntheticFed --entity house
-```
 
 ## Integrating a renderer
 
