@@ -134,7 +134,7 @@ The [program license](LICENSE) and bundle notices are separate. The released `B1
 
 **给编程助手一份视觉记忆。** 通过 MCP 接入后，助手可以在写代码前查询配色、材质和空间布局，生成画面后再用截图检查效果。忆海在本机运行，代码由你的编程助手编写。
 
-[English](#english) · [下载 Windows 版](https://github.com/santzhm186/visualocean-community/releases/tag/v6.4.0) · [直接上手](#quickstart-zh) · [接入编程助手](#mcp-zh) · [查看实机对照](#v64-fps-zh)
+[English](#english) · [下载 Windows 版](https://github.com/santzhm186/visualocean-community/releases/tag/v6.4.0) · [直接上手](#quickstart-zh) · [接入编程助手](#mcp-zh)
 
 <a id="v64-fps-zh"></a>
 
@@ -187,17 +187,9 @@ python -m v6.quickstart_probe --character B1_V6.2
 
 <a id="v64-工作架构"></a>
 
-### 切换到实机对照使用的配置
+### 使用角色包
 
-查询测试在独立会话中运行，默认强度为 60%。在仓库目录运行以下命令，安装并测试大角色包，再启动控制台。Windows 如未激活虚拟环境，请将下文的 `python` 替换为 `.\.venv\Scripts\python.exe`。
-
-```bash
-python -m v6.install_bundle --character B1_27yr
-python -m v6.quickstart_probe --character B1_27yr_V6.4 --strength 80
-python -m v6.companion_server --port 17890
-```
-
-打开[本机控制台](http://127.0.0.1:17890)，开启忆海并选择 **B1_27yr_V6.4 · Pro · 80%**。单次查询不会保存这些设置。控制台仅供本机使用，请勿暴露到公网。[浏览其他角色](docs/CHARACTERS.md)
+安装角色包后运行 quickstart 检查本机查询，再让编程助手通过 MCP 接入。角色包说明只描述用途和使用方式，不包含训练配方或实验配置。
 
 <a id="mcp-zh"></a>
 <a id="plugins-zh"></a>
