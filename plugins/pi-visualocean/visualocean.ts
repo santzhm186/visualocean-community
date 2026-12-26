@@ -28,20 +28,37 @@ interface SharedSettings {
   active_character: string;
   interference_strength: number;
   hdr_mode: "auto" | "on" | "off";
+  creator_mode: string;
+}
+
+const VALID_CREATOR_MODES = new Set([
+  "auto",
+  "off",
+  "standard",
+  "pro",
+  "promax",
+  "promaaaaaax",
+  "promaaaaaaaaaax_no_mercy",
+]);
+
+export function parseSharedSettings(raw: any): SharedSettings {
+  const hm = String(raw?.hdr_mode || "auto").toLowerCase();
+  const cm = String(raw?.creator_mode || "auto").toLowerCase();
+  return {
+    enabled: raw?.enabled !== false,
+    active_character: String(raw?.active_character || "Auto"),
+    interference_strength: Math.max(0, Math.min(100, Number(raw?.interference_strength ?? 60))),
+    hdr_mode: hm === "on" || hm === "off" ? hm : "auto",
+    creator_mode: VALID_CREATOR_MODES.has(cm) ? cm : "auto",
+  };
 }
 
 function readSettings(): SharedSettings {
   try {
     const raw = JSON.parse(fs.readFileSync(SETTINGS_PATH, "utf8"));
-    const hm = String(raw.hdr_mode || "auto").toLowerCase();
-    return {
-      enabled: raw.enabled !== false,
-      active_character: String(raw.active_character || "Auto"),
-      interference_strength: Math.max(0, Math.min(100, Number(raw.interference_strength ?? 60))),
-      hdr_mode: hm === "on" || hm === "off" ? hm : "auto",
-    };
+    return parseSharedSettings(raw);
   } catch {
-    return { enabled: true, active_character: "Auto", interference_strength: 60, hdr_mode: "auto" };
+    return parseSharedSettings({});
   }
 }
 
@@ -63,7 +80,10 @@ export function workspaceArgs(name: string, args: Record<string, unknown>, cwd: 
   const resolve = (p: unknown) => typeof p === "string" && p.trim() && !p.startsWith("~/")
     ? path.resolve(cwd, p.trim()) : p;
   const result = { ...args };
-  if (name === "vo_v6_conceive" && args.tokens_out_path) result.tokens_out_path = resolve(args.tokens_out_path);
+  if (name === "vo_v6_conceive") {
+    if (args.tokens_out_path) result.tokens_out_path = resolve(args.tokens_out_path);
+    if (args.session_dir) result.session_dir = resolve(args.session_dir);
+  }
   if (name === "vo_v6_assemble" && args.out_html) result.out_html = resolve(args.out_html);
   if (name === "vo_v6_reflect") {
     if (args.image_path) result.image_path = resolve(args.image_path);
@@ -160,7 +180,7 @@ class PiVisualOceanBridge {
         this.readyPromise = null;
         for (const [, ent] of this.pending) {
           clearTimeout(ent.timer);
-          ent.reject(new Error("VisualOcean V6.2.3.1 MCP exited"));
+          ent.reject(new Error("VisualOcean V6.4.0 MCP exited"));
         }
         this.pending.clear();
       };
@@ -170,7 +190,7 @@ class PiVisualOceanBridge {
         reject(err);
       });
 
-      this.rpc("initialize", { protocolVersion: "2024-11-05", capabilities: {}, clientInfo: { name: "pi-visualocean", version: "6.2.3.1" } }, 30000)
+      this.rpc("initialize", { protocolVersion: "2024-11-05", capabilities: {}, clientInfo: { name: "pi-visualocean", version: "6.4.0" } }, 30000)
         .then((response) => {
           if (response.error) throw new Error(response.error.message || "VisualOcean initialize failed");
           if (this.proc !== child) throw new Error("VisualOcean service restarted");
@@ -263,9 +283,11 @@ export default function (pi: ExtensionAPI) {
   const syncStatus = (ctx?: ExtensionContext) => {
     if (!ctx?.hasUI) return;
     const st = readSettings();
+    const active = st.enabled && st.creator_mode !== "off" && st.interference_strength > 0;
     const hdrTag = st.hdr_mode === "on" ? " · HDR ON" : st.hdr_mode === "off" ? " · SDR" : " · HDR Auto";
-    const label = st.enabled
-      ? `VisualOcean · ${st.active_character} · ${st.interference_strength}%${hdrTag}`
+    const modeTag = st.creator_mode === "promaaaaaaaaaax_no_mercy" ? " · NO MERCY" : st.creator_mode && st.creator_mode !== "auto" ? ` · ${st.creator_mode.toUpperCase()}` : "";
+    const label = active
+      ? `VisualOcean · ${st.active_character}${modeTag} · ${st.interference_strength}%${hdrTag}`
       : "VisualOcean · Standby";
     ctx.ui.setStatus("visualocean", label);
   };
@@ -298,7 +320,7 @@ export default function (pi: ExtensionAPI) {
   wrapTool(
     "vo_v6_list_characters",
     "VisualOcean Characters",
-    "List available VisualOcean 6.2.3.1 character bundles and current sidebar/rheostat settings.",
+    "List available VisualOcean 6.4.0 character bundles and current sidebar/rheostat/creator_mode settings.",
     Type.Object({})
   );
 
@@ -312,6 +334,12 @@ export default function (pi: ExtensionAPI) {
       modality: Type.Optional(Type.String()),
       strength: Type.Optional(Type.Number()),
       hdr_mode: Type.Optional(Type.Union([Type.Literal("auto"), Type.Literal("on"), Type.Literal("off")])),
+      creator_mode: Type.Optional(Type.Union([
+        Type.Literal("auto"), Type.Literal("off"), Type.Literal("standard"), Type.Literal("pro"),
+        Type.Literal("promax"), Type.Literal("promaaaaaax"),
+      ])),
+      session_dir: Type.Optional(Type.String()),
+      max_critique_rounds: Type.Optional(Type.Integer()),
       core_scene_query: Type.Optional(Type.String()),
       max_entities: Type.Optional(Type.Integer()),
       max_layers: Type.Optional(Type.Integer()),
@@ -331,6 +359,19 @@ export default function (pi: ExtensionAPI) {
       character: Type.Optional(Type.String()),
       top_k: Type.Optional(Type.Integer()),
       include_neighbors: Type.Optional(Type.Boolean()),
+      scope: Type.Optional(Type.String()),
+      strength: Type.Optional(Type.Number()),
+      expected_rev: Type.Optional(Type.String()),
+    })
+  );
+
+  wrapTool(
+    "vo_v6_decompose_archetype",
+    "VisualOcean Decompose Archetype",
+    "V6.4 seven-eye SAM2 structural blueprint lookup for multi-tier procedural 3D sub-meshes and attachments.",
+    Type.Object({
+      phrase: Type.String(),
+      character: Type.Optional(Type.String()),
       scope: Type.Optional(Type.String()),
       strength: Type.Optional(Type.Number()),
       expected_rev: Type.Optional(Type.String()),
@@ -394,6 +435,7 @@ export default function (pi: ExtensionAPI) {
       v6_blueprint: Type.Optional(Type.Record(Type.String(), Type.Any())),
       character: Type.Optional(Type.String()),
       round_idx: Type.Optional(Type.Number()),
+      max_rounds: Type.Optional(Type.Integer()),
       scope: Type.Optional(Type.String()),
       strength: Type.Optional(Type.Number()),
       expected_rev: Type.Optional(Type.String()),
@@ -401,7 +443,7 @@ export default function (pi: ExtensionAPI) {
   );
 
   pi.registerCommand("visualocean", {
-    description: "VisualOcean V6.2.3.1 Console: toggle service, switch character bundle, adjust 0–100% rheostat, open Companion UI",
+    description: "VisualOcean V6.4.0 Console: toggle service, switch character bundle, V6.4 creator mode, adjust 0–100% rheostat, open Companion UI",
     async handler(rawArgs, ctx) {
       bridge.setWorkspace(ctx.cwd);
       const parts = (rawArgs || "").trim().split(/\s+/).filter(Boolean);
@@ -416,20 +458,31 @@ export default function (pi: ExtensionAPI) {
       if (sub === "start") {
         await bridge.callTool("vo_v6_app_control", { action: "set_service", enabled: true, warm: true });
         syncStatus(ctx);
-        ctx.ui.notify("VisualOcean V6.2.3.1 CPU service started and warmed", "info");
+        ctx.ui.notify("VisualOcean V6.4.0 CPU service started and warmed", "info");
         return;
       }
       if (sub === "stop") {
         await bridge.callTool("vo_v6_app_control", { action: "set_service", enabled: false });
         bridge.stop();
         syncStatus(ctx);
-        ctx.ui.notify("VisualOcean V6.2.3.1 service stopped (standby)", "info");
+        ctx.ui.notify("VisualOcean V6.4.0 service stopped (standby)", "info");
         return;
       }
       if (sub === "char" && character) {
         await bridge.callTool("vo_v6_app_control", { action: "set_character", character, warm: true });
         syncStatus(ctx);
         ctx.ui.notify(`Switched character bundle to ${character}`, "info");
+        return;
+      }
+      if (sub === "mode" && parts[1]) {
+        const rawMode = parts.slice(1).join("_").toLowerCase();
+        const ctrlPayload: Record<string, unknown> = { action: "set_creator_mode", creator_mode: rawMode };
+        if (rawMode === "promax" || rawMode === "promaaaaaax" || rawMode === "promaaaaaaaaaax_no_mercy" || rawMode === "no_mercy") {
+          ctrlPayload.strength = 100;
+        }
+        await bridge.callTool("vo_v6_app_control", ctrlPayload);
+        syncStatus(ctx);
+        ctx.ui.notify(`V6.4 creator mode set to ${rawMode}`, "info");
         return;
       }
       if (sub === "strength" && parts[1] !== undefined) {
@@ -450,12 +503,14 @@ export default function (pi: ExtensionAPI) {
 
       const st = readSettings();
       const hdrTag = st.hdr_mode === "on" ? "HDR ON" : st.hdr_mode === "off" ? "SDR" : "HDR Auto";
+      const modeTag = st.creator_mode.toUpperCase();
       const choice = await ctx.ui.select(
-        `VisualOcean V6.2.3.1 (${st.enabled ? "Running" : "Standby"} · ${st.active_character} · ${st.interference_strength}% · ${hdrTag})`,
+        `VisualOcean V6.4.0 (${st.enabled && st.creator_mode !== "off" && st.interference_strength > 0 ? "Running" : "Standby"} · ${st.active_character} · ${modeTag} · ${st.interference_strength}% · ${hdrTag})`,
         [
           "Open Companion UI (Browser)",
           st.enabled ? "Stop VisualOcean Service (Standby)" : "Start & Warm VisualOcean Service",
           "Switch Character Bundle",
+          "Switch V6.4 Creator Mode (off / standard / pro / promax / promaaaaaax / no_mercy / auto)",
           "Adjust Interference Rheostat (0% – 100%)",
           "Switch HDR Dynamic Range Mode (auto / on / off)",
         ]
@@ -486,6 +541,26 @@ export default function (pi: ExtensionAPI) {
           await bridge.callTool("vo_v6_app_control", { action: "set_character", character: picked, warm: true });
           syncStatus(ctx);
           ctx.ui.notify(`Switched to ${picked}`, "info");
+        }
+      } else if (choice.startsWith("Switch V6.4")) {
+        const picked = await ctx.ui.select("Select V6.4 Creator Mode", [
+          "auto · Auto (Pro on V6.4 bundles)",
+          "off · OFF (Silent baseline)",
+          "standard · STD (Forward 6-step, no critique)",
+          "pro · PRO (6-step + critique + Regression Brake)",
+          "promax · ProMAX (100% · SAM2 decomposition + emergent HUD)",
+          "promaaaaaax · ProMAAAAAAX (100% · Foveated 3-band elastic gate)",
+          "promaaaaaaaaaax_no_mercy · PRO MAAAAAAAAAAX No Mercy (100% · Hard rules)",
+        ]);
+        if (picked) {
+          const modeId = picked.split(" ")[0];
+          const ctrlPayload: Record<string, unknown> = { action: "set_creator_mode", creator_mode: modeId };
+          if (modeId === "promax" || modeId === "promaaaaaax" || modeId === "promaaaaaaaaaax_no_mercy") {
+            ctrlPayload.strength = 100;
+          }
+          await bridge.callTool("vo_v6_app_control", ctrlPayload);
+          syncStatus(ctx);
+          ctx.ui.notify(`V6.4 creator mode set to ${modeId}`, "info");
         }
       } else if (choice.startsWith("Adjust")) {
         const picked = await ctx.ui.select("Select Interference Strength (non-coercive)", ["0% Silent", "30% Light", "60% Resonance", "90% Deep"]);

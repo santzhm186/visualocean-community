@@ -470,6 +470,9 @@ async function boot() {
   const elHdrBadge = document.getElementById("vo-hdr-badge");
   const elHdrDesc = document.getElementById("vo-hdr-desc");
   const hdrBtns = Array.from(document.querySelectorAll("[data-hdr]"));
+  const elModeBadge = document.getElementById("vo-mode-badge");
+  const elModeDesc = document.getElementById("vo-mode-desc");
+  const modeBtns = Array.from(document.querySelectorAll("[data-cmode]"));
   const inpPulse = document.getElementById("vo-pulse-input");
   const btnPulse = document.getElementById("vo-pulse-btn");
   const elFeed = document.getElementById("vo-feed");
@@ -515,7 +518,9 @@ async function boot() {
 
     const activeInfo = chars.find((c) => c.character === st.active_character);
     elCharMeta.textContent = activeInfo
-      ? `零原图密封包 · ${activeInfo.bundle_mb} MiB · ${activeInfo.num_entities ?? "—"} 实体原型 · ${activeInfo.num_spatial_pairs ?? "—"} 空间关系`
+      ? (activeInfo.has_v64_seven_eye
+          ? `V6.4 七眼密封包 · ${activeInfo.bundle_mb} MiB · ${(activeInfo.v64_total_nodes ?? 0).toLocaleString()} 七眼节点 · ${(activeInfo.v64_spatial_pairs ?? 0).toLocaleString()} 空间对`
+          : `零原图密封包 · ${activeInfo.bundle_mb} MiB · ${activeInfo.num_entities ?? "—"} 实体原型 · ${activeInfo.num_spatial_pairs ?? "—"} 空间关系`)
       : "未找到角色包。请将可信角色包放入 characters_v6/。";
 
     // Swatches
@@ -537,6 +542,45 @@ async function boot() {
     elStrengthVal.textContent = `${strength}%`;
     elStrengthVal.style.color = bi.color;
     elStrengthBand.textContent = bi.text;
+
+    // V6.4 Creator Mode 7-way selector UI
+    const cMode = ["off", "standard", "pro", "promax", "promaaaaaax", "promaaaaaaaaaax_no_mercy", "auto"].includes(st.creator_mode) ? st.creator_mode : "auto";
+    modeBtns.forEach((b) => {
+      const m = b.getAttribute("data-cmode");
+      const base = b.classList.contains("span-all") ? "hdr-btn span-all" : "hdr-btn";
+      b.className = base + (m === cMode ? ` active-${m}` : "");
+    });
+    if (elModeBadge && elModeDesc) {
+      if (cMode === "off") {
+        elModeBadge.className = "hdr-badge";
+        elModeBadge.textContent = "OFF · 关闭对照";
+        elModeDesc.textContent = "静默跳过记忆调用，作为无插件纯模型基线对照。";
+      } else if (cMode === "standard") {
+        elModeBadge.className = "hdr-badge live";
+        elModeBadge.textContent = "STANDARD · 观众下限";
+        elModeDesc.textContent = "六步单遍前向推理 + 缓冲冻结（不做审视修订），用于与 Pro 严格对照。";
+      } else if (cMode === "pro") {
+        elModeBadge.className = "hdr-badge live";
+        elModeBadge.textContent = "PRO · 创作者审视";
+        elModeDesc.textContent = "六步流程 + 适用范围自审修订 + 强制终审冻结（保持零审美偏向）。";
+      } else if (cMode === "promax") {
+        elModeBadge.className = "hdr-badge live";
+        elModeBadge.textContent = "PROMAX · 深度记忆 (推荐100%)";
+        elModeDesc.textContent = "在 Pro 基础上深度挖出七眼骨架层级、自发游戏画面 HUD 召回与纯物理视觉复杂度审计（推荐默认强度 100%）。";
+      } else if (cMode === "promaaaaaax") {
+        elModeBadge.className = "hdr-badge live";
+        elModeBadge.textContent = "PROMAAAAAAX · 微距频谱 (推荐100%)";
+        elModeDesc.textContent = "在 ProMAX 基础上叠加「局部注意力微距回忆」与「低/中/高三频段空间频率谱」，弹性记忆门禁（默认强度 100%）。";
+      } else if (cMode === "promaaaaaaaaaax_no_mercy") {
+        elModeBadge.className = "hdr-badge live";
+        elModeBadge.textContent = "NO MERCY · 硬规则死磕 (100%)";
+        elModeDesc.textContent = "用户主动授权硬规则：取消温和建议措辞与提前收敛放行，全局三频段 + 全部 3 个去天空微距窗口 + 局部七眼 + OKLab≥90% + ≥2套程序化纹理全过才放行（最多6轮）。";
+      } else {
+        elModeBadge.className = "hdr-badge";
+        elModeBadge.textContent = "AUTO · 自动";
+        elModeDesc.textContent = "V6.4 角色包自动走 Pro 六步冻结；V6.2 轻量包走原生快速通道。";
+      }
+    }
 
     // HDR Dynamic Range 3-way selector UI
     const hdrMode = ["auto", "on", "off"].includes(st.hdr_mode) ? st.hdr_mode : "auto";
@@ -636,6 +680,21 @@ async function boot() {
       const val = Number(btn.getAttribute("data-notch"));
       slider.value = String(val);
       slider.dispatchEvent(new Event("input"));
+    });
+  });
+
+  modeBtns.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const mode = btn.getAttribute("data-cmode") || "auto";
+      const label = mode === "off" ? "OFF 关闭对照" : mode === "standard" ? "STANDARD 标准版" : mode === "pro" ? "PRO 创作者版" : mode === "promax" ? "PROMAX 深度记忆版（默认100%）" : mode === "promaaaaaax" ? "PROMAAAAAAX 微距频谱版（默认100%）" : mode === "promaaaaaaaaaax_no_mercy" ? "PRO MAAAAAAAAAAX No Mercy 硬规则版（100%）" : "AUTO 自动";
+      astrolabe.triggerShockwave(mode === "promaaaaaaaaaax_no_mercy" ? "#ef4444" : mode === "promaaaaaax" ? "#f43f5e" : mode === "promax" ? "#ec4899" : mode === "pro" ? "#f59e0b" : mode === "standard" ? "#818cf8" : "#38bdf8");
+      const ctrlArgs = { action: "set_creator_mode", creator_mode: mode };
+      if (mode === "promax" || mode === "promaaaaaax" || mode === "promaaaaaaaaaax_no_mercy") {
+        ctrlArgs.strength = 100;
+        slider.value = "100";
+        slider.style.setProperty("--pct", "100%");
+      }
+      sendControl(ctrlArgs, `创作模式已切至：${label}`);
     });
   });
 

@@ -10,9 +10,9 @@ Fixes the two host-runtime lifecycle bugs discovered during V6 forensic audit wi
 
 from __future__ import annotations
 
+import html as _html
 import json
 from pathlib import Path
-import re
 import shutil
 import subprocess
 from typing import Any
@@ -21,6 +21,12 @@ from v5.contracts import ALPHA10_THREE_JS, ModuleContract, inline_three_source
 from v5.multiscale_planner import MacroBlueprint
 
 from .security import escape_inline_script_json, has_script_close_tag, validate_write_html_path
+
+
+def _neutral_html_title(task_prompt: str | None, fallback: str) -> str:
+    """Keep the prompt argument for compatibility, but never publish it in browser history."""
+    return _html.escape(fallback, quote=True)
+
 
 V6_VALID_ROLES = (
     "world_stage",
@@ -99,13 +105,14 @@ def assemble_v6_three_html(
 
     params_json = escape_inline_script_json(json.dumps(bp.scene_params, ensure_ascii=False, indent=2))
     layout_json = escape_inline_script_json(json.dumps(layout_contract, ensure_ascii=False))
+    page_title = _neutral_html_title(bp.task_prompt, "Interactive 3D Scene")
 
     html = f"""<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
-<title>VisualOcean V6.1 3D Showcase</title>
+<title>{page_title}</title>
 <style>
   html, body {{ margin:0; padding:0; width:100%; height:100%; overflow:hidden; background:#0d1018; font-family:system-ui,-apple-system,sans-serif; }}
   canvas {{ display:block; width:100vw; height:100vh; }}
@@ -327,13 +334,14 @@ def assemble_v62_three_html(
 
     params_json = escape_inline_script_json(json.dumps(bp.scene_params, ensure_ascii=False, indent=2))
     schema_json = escape_inline_script_json(json.dumps(interface_schema, ensure_ascii=False))
+    page_title = _neutral_html_title(bp.task_prompt, "Interactive 3D Scene")
 
     html = f"""<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
-<title>VisualOcean V6.2 3D Canvas</title>
+<title>{page_title}</title>
 <style>
   html, body {{ margin:0; padding:0; width:100%; height:100%; overflow:hidden; background:#0d1018; font-family:system-ui,-apple-system,sans-serif; }}
   canvas {{ display:block; width:100vw; height:100vh; }}
@@ -622,13 +630,14 @@ def assemble_v62_2d_html(
 
     params_json = escape_inline_script_json(json.dumps(bp.scene_params, ensure_ascii=False, indent=2))
     schema_json = escape_inline_script_json(json.dumps(interface_schema, ensure_ascii=False))
+    page_title = _neutral_html_title(bp.task_prompt, "Interactive 2D Canvas")
 
     html = f"""<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
-<title>VisualOcean V6.2 2D Canvas</title>
+<title>{page_title}</title>
 <style>
   html, body {{ margin:0; padding:0; width:100%; height:100%; overflow:hidden; background:#0d1018; display:flex; align-items:center; justify-content:center; font-family:system-ui,-apple-system,sans-serif; }}
   #stage-wrap {{ position:relative; width:{bp.width}px; height:{bp.height}px; }}

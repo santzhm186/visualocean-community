@@ -8,8 +8,11 @@ import path from "node:path";
 function workspaceArgs(name, args, cwd) {
   const resolve = (p) => typeof p === "string" && p.trim() && !p.startsWith("~/")
     ? path.resolve(cwd, p.trim()) : p;
-  if (name === "vo_v6_conceive" && args?.tokens_out_path) {
-    return { ...args, tokens_out_path: resolve(args.tokens_out_path) };
+  if (name === "vo_v6_conceive" && args) {
+    const result = { ...args };
+    if (args.tokens_out_path) result.tokens_out_path = resolve(args.tokens_out_path);
+    if (args.session_dir) result.session_dir = resolve(args.session_dir);
+    return result;
   }
   if (name === "vo_v6_assemble" && args?.out_html) {
     return { ...args, out_html: resolve(args.out_html) };
@@ -24,7 +27,7 @@ function workspaceArgs(name, args, cwd) {
 }
 
 /**
- * Pure Stdio JSON-RPC 2.0 MCP Client for VisualOcean V6.2.3.1 (`python -u -m v6.visualocean_v6_mcp`).
+ * Pure Stdio JSON-RPC 2.0 MCP Client for VisualOcean V6.4.0 (`python -u -m v6.visualocean_v6_mcp`).
  * Pure CPU runtime, zero GPU VRAM theft, supports live start/stop/restart from DSH UI.
  */
 export class VisualOceanV6McpClient extends EventEmitter {
@@ -51,7 +54,7 @@ export class VisualOceanV6McpClient extends EventEmitter {
   }
 
   async ensureStarted() {
-    if (this.disposed) throw new Error("VisualOcean V6.2.3.1 MCP client has been disposed");
+    if (this.disposed) throw new Error("VisualOcean V6.4.0 MCP client has been disposed");
     if (this.proc && !this.proc.killed && this.readyPromise) {
       return this.readyPromise;
     }
@@ -60,7 +63,7 @@ export class VisualOceanV6McpClient extends EventEmitter {
     }
     const mcpPy = path.join(this.alpha11Root, "v6", "visualocean_v6_mcp.py");
     if (!fs.existsSync(mcpPy)) {
-      throw new Error(`未找到 VisualOcean V6.2.3.1 MCP 服务: ${mcpPy}`);
+      throw new Error(`未找到 VisualOcean V6.4.0 MCP 服务: ${mcpPy}`);
     }
 
     const wsParts = [];
@@ -144,7 +147,7 @@ export class VisualOceanV6McpClient extends EventEmitter {
         this.proc = null;
         this.readyPromise = null;
         this.readyInfo = null;
-        failAll(new Error(`无法启动 VisualOcean V6.2.3.1 MCP: ${err.message}`));
+        failAll(new Error(`无法启动 VisualOcean V6.4.0 MCP: ${err.message}`));
       });
 
       child.on("exit", (code, signal) => {
@@ -152,7 +155,7 @@ export class VisualOceanV6McpClient extends EventEmitter {
         this.proc = null;
         this.readyPromise = null;
         this.readyInfo = null;
-        failAll(new Error(`VisualOcean V6.2.3.1 MCP 已停止 (code=${code}, signal=${signal})`));
+        failAll(new Error(`VisualOcean V6.4.0 MCP 已停止 (code=${code}, signal=${signal})`));
       });
 
       (async () => {
@@ -165,7 +168,7 @@ export class VisualOceanV6McpClient extends EventEmitter {
               params: {
                 protocolVersion: "2024-11-05",
                 capabilities: {},
-                clientInfo: { name: "dsh-visual-ocean", version: "6.2.3.1" },
+                clientInfo: { name: "dsh-visual-ocean", version: "6.4.0" },
               },
             },
             30000
@@ -180,7 +183,7 @@ export class VisualOceanV6McpClient extends EventEmitter {
           if (listResp.error) throw new Error(listResp.error.message || "MCP tools/list failed");
           this.cachedTools = listResp.result?.tools || [];
           this.readyInfo = {
-            serverInfo: initResp.result?.serverInfo || { name: "visualocean-v62-mcp", version: "6.2.3.1" },
+            serverInfo: initResp.result?.serverInfo || { name: "visualocean-v62-mcp", version: "6.4.0" },
             protocolVersion: initResp.result?.protocolVersion || "2024-11-05",
             toolCount: this.cachedTools.length,
             bootSec: Number(((Date.now() - startTs) / 1000).toFixed(2)),
@@ -207,7 +210,7 @@ export class VisualOceanV6McpClient extends EventEmitter {
   _sendRaw(payload, timeoutMs = 180000) {
     return new Promise((resolve, reject) => {
       if (!this.proc || this.proc.killed) {
-        reject(new Error("VisualOcean V6.2.3.1 MCP 进程未运行"));
+        reject(new Error("VisualOcean V6.4.0 MCP 进程未运行"));
         return;
       }
       const id = payload.id;

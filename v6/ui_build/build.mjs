@@ -146,16 +146,22 @@ const html = `<!doctype html>
   }
   .notch-btn:hover { color: var(--text); border-color: rgba(56,189,248,0.5); }
 
-  /* HDR Dynamic Range 3-Way Selector */
+  /* HDR & Creator Mode Segmented Selectors */
   .hdr-seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .mode-seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
   .hdr-btn {
-    padding: 6px 6px; border-radius: 7px; font-size: 11px; font-weight: 600;
+    padding: 6px 4px; border-radius: 7px; font-size: 10.5px; font-weight: 600;
     border: 1px solid var(--border); background: rgba(255,255,255,0.03); color: var(--muted);
     cursor: pointer; transition: all 0.15s ease; text-align: center;
   }
   .hdr-btn:hover { color: var(--text); border-color: rgba(245,158,11,0.45); }
   .hdr-btn.active-auto { background: rgba(56,189,248,0.2); border-color: rgba(56,189,248,0.7); color: #e0f2fe; box-shadow: 0 0 12px rgba(56,189,248,0.22); }
-  .hdr-btn.active-on { background: rgba(245,158,11,0.22); border-color: rgba(245,158,11,0.75); color: #fef3c7; box-shadow: 0 0 12px rgba(245,158,11,0.26); }
+  .hdr-btn.active-on, .hdr-btn.active-pro { background: rgba(245,158,11,0.22); border-color: rgba(245,158,11,0.75); color: #fef3c7; box-shadow: 0 0 12px rgba(245,158,11,0.26); }
+  .hdr-btn.active-promax { background: rgba(236,72,153,0.24); border-color: rgba(236,72,153,0.82); color: #fce7f3; box-shadow: 0 0 14px rgba(236,72,153,0.3); }
+  .hdr-btn.active-promaaaaaax { background: linear-gradient(135deg, rgba(236,72,153,0.32), rgba(245,158,11,0.32)); border-color: rgba(251,113,133,0.92); color: #fff1f2; box-shadow: 0 0 16px rgba(244,63,94,0.38); }
+  .hdr-btn.active-promaaaaaaaaaax_no_mercy { background: linear-gradient(135deg, rgba(220,38,38,0.45), rgba(153,27,27,0.52)); border-color: rgba(248,113,113,0.98); color: #fef2f2; box-shadow: 0 0 18px rgba(239,68,68,0.55); font-weight: 800; }
+  .hdr-btn.span-all { grid-column: 1 / -1; letter-spacing: 0.04em; }
+  .hdr-btn.active-standard { background: rgba(129,140,248,0.22); border-color: rgba(129,140,248,0.75); color: #e0e7ff; box-shadow: 0 0 12px rgba(129,140,248,0.24); }
   .hdr-btn.active-off { background: rgba(148,163,184,0.18); border-color: rgba(148,163,184,0.55); color: #e2e8f0; }
   .hdr-badge {
     font-family: ui-monospace, Consolas, monospace; font-size: 10.5px; padding: 2px 7px; border-radius: 999px;
@@ -240,6 +246,25 @@ const html = `<!doctype html>
       <button class="notch-btn" data-notch="30" type="button">30% 缓冲</button>
       <button class="notch-btn" data-notch="60" type="button">60% 共振</button>
       <button class="notch-btn" data-notch="90" type="button">90% 沉浸</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head">
+      <span class="label">创作者引擎模式 · V6.4 Creator Mode</span>
+      <span id="vo-mode-badge" class="hdr-badge">AUTO · 自动</span>
+    </div>
+    <div class="mode-seg">
+      <button class="hdr-btn" data-cmode="off" type="button">OFF 关</button>
+      <button class="hdr-btn" data-cmode="standard" type="button">STD 标准</button>
+      <button class="hdr-btn" data-cmode="pro" type="button">PRO 创作</button>
+      <button class="hdr-btn" data-cmode="promax" type="button">ProMAX</button>
+      <button class="hdr-btn" data-cmode="promaaaaaax" type="button">ProMAAAAAAX</button>
+      <button class="hdr-btn active-auto" data-cmode="auto" type="button">AUTO</button>
+      <button class="hdr-btn span-all" data-cmode="promaaaaaaaaaax_no_mercy" type="button">PRO MAAAAAAAAAAX · No Mercy (硬规则不放水)</button>
+    </div>
+    <div class="meta-row">
+      <span id="vo-mode-desc" class="muted">V6.4 角色包自动走 Pro 六步冻结；可在 OFF / STD / PRO / ProMAX / ProMAAAAAAX / No Mercy 间一键切换。</span>
     </div>
   </div>
 

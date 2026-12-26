@@ -29,28 +29,40 @@ $env:PYTHONPATH       = $PackageRoot
 $env:VISUALOCEAN_ROOT = $PackageRoot
 
 Write-Host ""
-Write-Host "  === 忆海 VisualOcean 角色包扩展管理器 ===" -ForegroundColor Cyan
+Write-Host "  === 忆海 VisualOcean 6.4.0 角色记忆包管理器（支持在线下载 / 本地 ZIP 校验导入） ===" -ForegroundColor Cyan
 Write-Host ""
 & $PythonExe -m v6.install_bundle --list --root $CharsDir
+if ($LASTEXITCODE -ne 0) {
+    exit $LASTEXITCODE
+}
 
 if ($Action) {
     $Choice = $Action.Trim()
 } else {
     Write-Host ""
-    Write-Host "  请输入要下载安装的官方初始角色编号（如 B1、B3、G6、G8），输入 ALL 下载全部 16 个初始包，直接回车退出" -ForegroundColor Yellow
+    Write-Host "  • 输入角色编号在线下载：如 B1_27yr (27岁V6.4七眼完全体 ~1.33GB)、B1_20yr (20岁成长版 ~98MB)、B1..B8、G1..G8" -ForegroundColor Yellow
+    Write-Host "  • 输入 ALL 下载全部官方包，或输入「角色编号 本地zip路径」（例如：B1_27yr D:\Downloads\B1_27yr_V6.4.zip）离线导入" -ForegroundColor Yellow
     $Choice = (Read-Host "  角色编号 / ALL / 回车退出").Trim()
 }
 
 if (-not $Choice -or $Choice -match '^(q|quit|exit)$') {
     Write-Host "  已退出角色包管理器。" -ForegroundColor Gray
-    return
+    exit 0
 }
 if ($Choice.ToUpper() -eq 'ALL') {
     & $PythonExe -m v6.install_bundle --all --root $CharsDir
+} elseif ($Choice -match '^(\S+)\s+(.+)$') {
+    $CharId = $Matches[1].Trim()
+    $ZipPath = $Matches[2].Trim().Trim('"')
+    & $PythonExe -m v6.install_bundle --character $CharId --archive $ZipPath --root $CharsDir
 } else {
     & $PythonExe -m v6.install_bundle --character $Choice --root $CharsDir
 }
-if ($LASTEXITCODE -eq 0) {
-    Write-Host ""
-    Write-Host "  [OK] 角色包安装并校验完成！可在 DeepSeek Harness 忆海侧栏或本机控制台中直接下拉切换。" -ForegroundColor Green
+$ExitCode = $LASTEXITCODE
+if ($ExitCode -ne 0) {
+    Write-Host "  [失败] 角色记忆包安装或校验未通过 (exit=$ExitCode)。" -ForegroundColor Red
+    exit $ExitCode
 }
+Write-Host ""
+Write-Host "  [OK] 角色记忆包安装并校验完成！可在控制台或各平台插件中直接切换使用。" -ForegroundColor Green
+exit 0

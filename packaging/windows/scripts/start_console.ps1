@@ -29,7 +29,7 @@ $env:VISUALOCEAN_ROOT = $PackageRoot
 $Url = "http://127.0.0.1:$Port"
 
 Write-Host ""
-Write-Host "  正在启动忆海 VisualOcean V6.2.3.1 本机控制台: $Url" -ForegroundColor Cyan
+Write-Host "  正在启动忆海 VisualOcean V6.4.0 本机控制台: $Url" -ForegroundColor Cyan
 Write-Host "  (保持本窗口开启以提供网页控制，按 Ctrl+C 可随时停止服务)" -ForegroundColor Gray
 Write-Host ""
 

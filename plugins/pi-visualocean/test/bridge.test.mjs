@@ -12,7 +12,7 @@ const hook = registerHooks({
     return nextResolve(specifier, context);
   },
 });
-const { companionReady, workspaceArgs } = await import("../visualocean.ts");
+const { companionReady, parseSharedSettings, workspaceArgs } = await import("../visualocean.ts");
 hook.deregister();
 
 test("Pi resolves all file arguments relative to the active project", () => {
@@ -23,7 +23,10 @@ test("Pi resolves all file arguments relative to the active project", () => {
       task_prompt: "view.png", image_path: path.join(cwd, "view.png"), code_paths: [cwd, path.join(cwd, "src/app.ts"), absolute],
     });
     assert.equal(args.code_paths[0], ".");
-    assert.equal(workspaceArgs("vo_v6_conceive", { tokens_out_path: "colors.json" }, cwd).tokens_out_path, path.join(cwd, "colors.json"));
+    assert.deepEqual(
+      workspaceArgs("vo_v6_conceive", { tokens_out_path: "colors.json", session_dir: "v64_sess" }, cwd),
+      { tokens_out_path: path.join(cwd, "colors.json"), session_dir: path.join(cwd, "v64_sess") }
+    );
     assert.equal(workspaceArgs("vo_v6_assemble", { out_html: "web/index.html" }, cwd).out_html, path.join(cwd, "web/index.html"));
   }
 });
@@ -39,6 +42,15 @@ test("the readiness check uses the token from the console for the state request"
   });
   assert.equal(await companionReady(url), true);
   assert.equal(fetch.mock.callCount(), 2);
+});
+
+test("parseSharedSettings preserves all 7 V6.4 creator modes instead of falling back to auto", () => {
+  for (const mode of ["auto", "off", "standard", "pro", "promax", "promaaaaaax", "promaaaaaaaaaax_no_mercy"]) {
+    const parsed = parseSharedSettings({ enabled: true, active_character: "B1_27yr_V6.4", interference_strength: 100, hdr_mode: "on", creator_mode: mode });
+    assert.equal(parsed.creator_mode, mode);
+    assert.equal(parsed.hdr_mode, "on");
+  }
+  assert.equal(parseSharedSettings({ creator_mode: "unknown_xyz" }).creator_mode, "auto");
 });
 
 test("a page with no session token never triggers a state request", async (t) => {

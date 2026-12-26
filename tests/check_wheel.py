@@ -38,7 +38,22 @@ def main():
         assert proc.returncode == 0, proc.stderr
         init, listing, chars = (json.loads(line)["result"] for line in proc.stdout.splitlines())
         assert init["serverInfo"]["version"] == SERVER_VERSION
-        assert len(listing["tools"]) >= 9
+        expected_tools = {
+            "vo_v6_open_console",
+            "vo_v6_app_control",
+            "vo_v6_list_characters",
+            "vo_v6_conceive",
+            "vo_v6_recall_entity",
+            "vo_v6_decompose_archetype",
+            "vo_v6_spatial_prior",
+            "vo_v6_layer_step_recall",
+            "vo_v6_assemble",
+            "vo_v6_reflect",
+        }
+        actual_tools = {t["name"] for t in listing["tools"]}
+        assert actual_tools == expected_tools, (
+            f"Unexpected MCP tools: missing={sorted(expected_tools - actual_tools)}, extra={sorted(actual_tools - expected_tools)}"
+        )
         assert chars["structuredContent"]["characters"] == []
     print(f"VisualOcean {SERVER_VERSION} wheel passed on {sys.platform}")
 

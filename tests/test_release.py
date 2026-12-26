@@ -23,17 +23,19 @@ def test_release_resources():
     assert "Permission is hereby granted" in inline_three_source()
     assert (root / "v6/ui/visualocean_app.html").stat().st_size > 10000
     assert (root / "docs/CHARACTERS.md").stat().st_size > 3000
-    for short_id in [f"B{i}" for i in range(1, 9)] + [f"G{i}" for i in range(1, 9)] + ["B1_20yr"]:
+    for short_id in [f"B{i}" for i in range(1, 9)] + [f"G{i}" for i in range(1, 9)] + ["B1_20yr", "B1_27yr"]:
         assert (root / "docs" / f"{short_id}.md").stat().st_size > 1000
 
 
 def test_16_bundle_registry_and_resolution():
-    expected_chars = [f"B{i}_V6.2" for i in range(1, 9)] + [f"G{i}_V6.2" for i in range(1, 9)] + ["B1_20yr_V6.2"]
+    expected_chars = [f"B{i}_V6.2" for i in range(1, 9)] + [f"G{i}_V6.2" for i in range(1, 9)] + ["B1_20yr_V6.2", "B1_27yr_V6.4"]
     assert list(installer.BUNDLES.keys()) == expected_chars
     assert installer.BUNDLES["B1_V6.2"]["release_tag"] == "v6.2.2"
     assert installer.BUNDLES["B1_V6.2"]["sha256"] == "094d9bcd053dbc63d61ef865d65a7df336cc6a8b462cd8917018636283415d1e"
     assert installer.BUNDLES["B1_20yr_V6.2"]["release_tag"] == "v6.2.3.1"
     assert installer.BUNDLES["B1_20yr_V6.2"]["sha256"] == "2ac4593f5112a7d5be625880052a664fca4c01b3197f107c3723b57faceb6419"
+    assert installer.BUNDLES["B1_27yr_V6.4"]["release_tag"] == "v6.4.0"
+    assert installer.BUNDLES["B1_27yr_V6.4"]["sha256"] == "d314c93f90b7b6151529d55b6e370db361a6a362039e653e1d7fb350cdbd0aea"
     seen_hashes = set()
     for cid, spec in installer.BUNDLES.items():
         sha = spec["sha256"]
@@ -47,6 +49,8 @@ def test_16_bundle_registry_and_resolution():
     assert installer.resolve_character_name("g8_v6.2") == "G8_V6.2"
     assert installer.resolve_character_name("b1_20yr") == "B1_20yr_V6.2"
     assert installer.resolve_character_name("B1_20yr_V6.2") == "B1_20yr_V6.2"
+    assert installer.resolve_character_name("b1_27yr") == "B1_27yr_V6.4"
+    assert installer.resolve_character_name("B1_27yr_V6.4") == "B1_27yr_V6.4"
     with pytest.raises(ValueError, match="Unknown official character"):
         installer.resolve_character_name("Z9")
 

@@ -1059,14 +1059,27 @@ class V6SealedEngine:
 
         phys_notes: list[str] = []
         if rendered_phys:
-            r_luma = float((rendered_phys.get("luminance") or {}).get("mean", t_luma))
-            r_wc = float(rendered_phys.get("warm_cool_index", t_wc))
-            if abs(r_luma - float(t_luma)) >= 8.0:
-                direction = "slightly darker and moodier" if r_luma > float(t_luma) else "noticeably brighter and more luminous"
-                phys_notes.append(f"the current frame reads around luminance {r_luma:.1f}/100, whereas this character's memory leans {direction} near {t_luma}/100")
-            if abs(r_wc - float(t_wc)) >= 0.08:
-                wc_dir = "warmer amber-tinted light" if float(t_wc) > r_wc else "cooler crisp light"
-                phys_notes.append(f"the color temperature ({r_wc:+.2f}) could lean gently toward {wc_dir} ({float(t_wc):+.2f})")
+            lum_d = rendered_phys.get("luminance") or {}
+            raw_luma = lum_d.get("mean_luminance")
+            if raw_luma is None:
+                raw_luma = lum_d.get("mean")
+            if raw_luma is not None:
+                try:
+                    r_luma = float(raw_luma)
+                except (TypeError, ValueError):
+                    r_luma = float("nan")
+                if np.isfinite(r_luma) and abs(r_luma - float(t_luma)) >= 8.0:
+                    direction = "slightly darker and moodier" if r_luma > float(t_luma) else "noticeably brighter and more luminous"
+                    phys_notes.append(f"the current frame reads around luminance {r_luma:.1f}/100, whereas this character's memory leans {direction} near {t_luma}/100")
+            raw_wc = rendered_phys.get("warm_cool_index")
+            if raw_wc is not None:
+                try:
+                    r_wc = float(raw_wc)
+                except (TypeError, ValueError):
+                    r_wc = float("nan")
+                if np.isfinite(r_wc) and abs(r_wc - float(t_wc)) >= 0.08:
+                    wc_dir = "warmer amber-tinted light" if float(t_wc) > r_wc else "cooler crisp light"
+                    phys_notes.append(f"the color temperature ({r_wc:+.2f}) could lean gently toward {wc_dir} ({float(t_wc):+.2f})")
 
         detail_clause = ("; ".join(phys_notes) + ". ") if phys_notes else ""
         text = (

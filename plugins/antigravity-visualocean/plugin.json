@@ -1,12 +1,12 @@
 {
   "name": "visualocean",
   "displayName": "忆海 · VisualOcean",
-  "description": "Pure-CPU living 3D/2D visual memory ocean (V6.2.3.1) with interactive thinking-graph sidebar, one-click service control, character bundle selector, and 0–100% interference rheostat.",
-  "version": "6.2.3.1",
+  "description": "Pure-CPU seven-eye 3D/2D visual memory ocean & V6.4 6-Step Creator Engine (V6.4.0) with interactive thinking-graph sidebar, 7 creator modes (OFF / STD / PRO / ProMAX / ProMAAAAAAX / No Mercy / AUTO), character bundle selector, and 0–100% interference rheostat.",
+  "version": "6.4.0",
   "logo": "assets/logo.svg",
   "suggestedPrompts": [
-    "Open the VisualOcean console sidebar to inspect the active character memory ocean and thinking graph",
-    "Create an interactive 3D scene with the active VisualOcean character bundle, pulling material and spatial intuition mid-thought",
-    "Compare two different character bundles under the same prompt and keep both candidates for selection"
+    "Open the VisualOcean console sidebar to inspect the active character memory ocean, switch V6.4 creator modes, and view the live thinking graph",
+    "Create an interactive 3D scene with the active VisualOcean character bundle, pulling structural blueprints, materials, and spatial intuition mid-thought",
+    "Compare two different character bundles or V6.4 creator modes under the same prompt and keep both candidates for selection"
   ]
 }

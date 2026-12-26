@@ -4,13 +4,17 @@ param(
     [switch]$UseExistingPython,
     [string]$DshCli = $env:DSH_CLI,
     [string]$DshProfile = 'desktop',
-    [string]$DefaultCharacter = 'B1_20yr_V6.2',
+    [string]$DefaultCharacter = '',
     [ValidateRange(0, 100)]
     [int]$DefaultStrength = 60,
     [ValidateSet('auto', 'on', 'off')]
     [string]$HdrMode = 'auto',
+    [ValidateSet('auto', 'off', 'standard', 'pro', 'promax', 'promaaaaaax', 'promaaaaaaaaaax_no_mercy')]
+    [string]$CreatorMode = 'auto',
     [ValidateSet('auto', 'cn', 'official')]
     [string]$MirrorMode = 'auto',
+    [string]$Targets = '',
+    [switch]$NonInteractive,
     [switch]$UseGpuTorch,
     [switch]$SkipPipInstall,
     [switch]$SkipDshInstall,
@@ -50,7 +54,7 @@ function Test-UrlFast([string]$Url, [int]$TimeoutMs = 2500) {
         $Req.Timeout = $TimeoutMs
         if ($Req -is [System.Net.HttpWebRequest]) {
             $Req.ReadWriteTimeout = $TimeoutMs
-            $Req.UserAgent = 'VisualOcean-Deploy/6.2.3.1'
+            $Req.UserAgent = 'VisualOcean-Deploy/6.4.0'
         }
         $Resp = $Req.GetResponse()
         $Resp.Close()
@@ -156,47 +160,78 @@ function Find-DshCli([string]$ExplicitPath) {
 
 $PackageRoot = (Resolve-Path -LiteralPath (Split-Path -Parent $PSScriptRoot)).Path
 
+# Auto-detect bundled character memory pack (WithMemory vs Lite edition)
+$CharsRoot = Join-Path $PackageRoot 'characters_v6'
+if (-not $DefaultCharacter) {
+    foreach ($Preferred in @('B1_27yr_V6.4', 'B1_20yr_V6.2', 'B1_V6.2')) {
+        if (Test-Path -LiteralPath (Join-Path $CharsRoot "$Preferred\v6_manifest.json") -PathType Leaf) {
+            $DefaultCharacter = $Preferred
+            break
+        }
+    }
+    if (-not $DefaultCharacter -and (Test-Path -LiteralPath $CharsRoot -PathType Container)) {
+        $AnyBundle = Get-ChildItem -LiteralPath $CharsRoot -Directory -ErrorAction SilentlyContinue |
+            Where-Object { Test-Path -LiteralPath (Join-Path $_.FullName 'v6_manifest.json') -PathType Leaf } |
+            Select-Object -First 1
+        if ($AnyBundle) { $DefaultCharacter = $AnyBundle.Name }
+    }
+}
+$HasBundledMemory = [bool]($DefaultCharacter -and (Test-Path -LiteralPath (Join-Path $CharsRoot "$DefaultCharacter\v6_manifest.json") -PathType Leaf))
+$EditionTag = if ($HasBundledMemory) { "带记忆完整版 · 内置 $DefaultCharacter" } else { "纯服务轻量版 (Lite) · 可按需单独下载记忆包" }
+
 Write-Host ""
 Write-Host "  ╔══════════════════════════════════════════════════════════════╗" -ForegroundColor Cyan
-Write-Host "  ║   忆海 · VisualOcean V6.2.3.1 Windows 一键外挂审美部署包     ║" -ForegroundColor Cyan
-Write-Host "  ║   内置 B1_20yr_V6.2 (20岁角色库) + DeepSeek Harness MCP/工具 ║" -ForegroundColor Cyan
+Write-Host "  ║   忆海 · VisualOcean V6.4.0 Windows 一键本地 MCP 部署包      ║" -ForegroundColor Cyan
+Write-Host "  ║   $($EditionTag.PadRight(58)) ║" -ForegroundColor Cyan
 Write-Host "  ╚══════════════════════════════════════════════════════════════╝" -ForegroundColor Cyan
 Write-Host "  部署目录: $PackageRoot" -ForegroundColor Gray
 
 # ---------------------------------------------------------------------------
 # [1/5] 包完整性与目录预检
 # ---------------------------------------------------------------------------
-Write-Step "1/5" "检查插件包、冻结核心与 B1_20yr_V6.2 角色库完整性"
+Write-Step "1/5" "检查 V6.4.0 核心 MCP、冻结核心与本地包完整性"
 
 if ($PackageRoot -match '\\AppData\\Local\\Temp\\(Temp\d+_|7z|Rar\$|wz)') {
-    throw "检测到当前正在压缩包临时预览目录中直接运行！请先将整个压缩包【解压】到固定目录（例如 D:\VisualOcean-6.2.3.1），再双击『一键部署_Windows.bat』。"
+    throw "检测到当前正在压缩包临时预览目录中直接运行！请先将整个压缩包【解压】到固定目录（例如 D:\VisualOcean-6.4.0），再双击『一键部署_Windows.bat』。"
 }
 
 $RequiredFiles = @(
     'scripts\selfcheck_deploy.py',
+    'scripts\configure_platforms.ps1',
+    'scripts\merge_mcp_config.py',
     'v6\design_tokens.py',
     'v6\visualocean_v6_mcp.py',
+    'v6\creator_engine_v64.py',
+    'v6\promax_blueprint.py',
     'v6\ui\visualocean_app.html',
     'ocean_kernel.py',
     'dual_ocean.py',
     'memory_v4.py',
     'requirements.txt',
     'plugins\dsh-visual-ocean\package.json',
-    'plugins\dsh-visual-ocean\artifacts\dsh-visual-ocean-6.2.3.1.tgz',
-    "characters_v6\$DefaultCharacter\v6_manifest.json",
-    "characters_v6\$DefaultCharacter\v6_bchain_fp16.safetensors",
-    "characters_v6\$DefaultCharacter\v6_entity_spatial.safetensors",
-    "characters_v6\$DefaultCharacter\v6_entity_spatial.json.gz",
-    "characters_v6\$DefaultCharacter\v6_scene_ocean.safetensors",
-    "characters_v6\$DefaultCharacter\v6_scene_ocean.json.gz"
+    'plugins\dsh-visual-ocean\artifacts\dsh-visual-ocean-6.4.0.tgz'
 )
+if ($HasBundledMemory) {
+    $RequiredFiles += @(
+        "characters_v6\$DefaultCharacter\v6_manifest.json",
+        "characters_v6\$DefaultCharacter\v6_bchain_fp16.safetensors",
+        "characters_v6\$DefaultCharacter\v6_entity_spatial.safetensors",
+        "characters_v6\$DefaultCharacter\v6_entity_spatial.json.gz",
+        "characters_v6\$DefaultCharacter\v6_scene_ocean.safetensors",
+        "characters_v6\$DefaultCharacter\v6_scene_ocean.json.gz"
+    )
+}
 foreach ($Rel in $RequiredFiles) {
     $Full = Join-Path $PackageRoot $Rel
     if (-not (Test-Path -LiteralPath $Full -PathType Leaf)) {
         throw "部署包缺少关键文件: $Rel （请确认压缩包已完整解压）"
     }
 }
-Write-Host "  [OK] 核心 MCP、DSH 6.2.3.1 离线插件包与 $DefaultCharacter 纯数据记忆库文件齐全。" -ForegroundColor Green
+if ($HasBundledMemory) {
+    Write-Host "  [OK] V6.4.0 核心 MCP、多平台插件与 $DefaultCharacter 纯数据记忆库文件齐全。" -ForegroundColor Green
+} else {
+    Write-Host "  [OK] V6.4.0 核心 MCP 与多平台插件文件齐全（不带记忆轻量版，装好服务后可按需下载或导入任意记忆包）。" -ForegroundColor Green
+}
 
 # ---------------------------------------------------------------------------
 # [2/5] Python 环境探测、国内镜像测速与 .venv 依赖安装
@@ -370,9 +405,10 @@ if (-not $SkipPipInstall) {
 }
 
 # ---------------------------------------------------------------------------
-# [3/5] 写入 B1_20yr_V6.2 默认运行配置与导出 DeepSeek Harness / MCP 配置单
+# [3/5] 隔离验证 V6.4.0 MCP 服务与冻结核心，成功后写入共享配置
 # ---------------------------------------------------------------------------
-Write-Step "3/5" "隔离验证 MCP、冻结核心与 $DefaultCharacter，成功后写入配置"
+$CheckLabel = if ($HasBundledMemory) { $DefaultCharacter } else { 'NONE (纯服务模式)' }
+Write-Step "3/5" "隔离验证 V6.4.0 MCP、冻结核心与 $CheckLabel，成功后写入配置"
 
 $OldPyPath = $env:PYTHONPATH
 $OldVoRoot = $env:VISUALOCEAN_ROOT
@@ -382,9 +418,10 @@ try {
     Push-Location -LiteralPath $PackageRoot
     try {
         $SelfCheckScript = Join-Path $PSScriptRoot 'selfcheck_deploy.py'
-        & $ActivePython $SelfCheckScript $DefaultCharacter $DefaultStrength
+        $SelfCheckArg = if ($HasBundledMemory) { $DefaultCharacter } else { 'NONE' }
+        & $ActivePython $SelfCheckScript $SelfCheckArg $DefaultStrength
         if ($LASTEXITCODE -ne 0) {
-            throw "MCP 服务或 B1_20yr_V6.2 角色包自检未通过。"
+            throw "V6.4.0 MCP 服务或角色包自检未通过。"
         }
     } finally {
         Pop-Location
@@ -397,65 +434,49 @@ try {
 $DataDir = if ($env:VISUALOCEAN_DATA_DIR) { $env:VISUALOCEAN_DATA_DIR } else { Join-Path $HOME '.visualocean' }
 New-Item -ItemType Directory -Force -Path $DataDir | Out-Null
 
-$DshJsonPath = Join-Path $DataDir 'dsh.json'
 $SettingsPath = Join-Path $DataDir 'runtime_settings.json'
-$BackupId = [Guid]::NewGuid().ToString("N")
-foreach ($Existing in @($DshJsonPath, $SettingsPath)) {
-    if (Test-Path -LiteralPath $Existing -PathType Leaf) {
-        $BackupPath = "$Existing.$BackupId.bak"
-        Copy-Item -LiteralPath $Existing -Destination $BackupPath -ErrorAction Stop
-        Write-Host "  [备份] $BackupPath"
-    }
-}
-$DshRuntimeMap = [ordered]@{
-    alpha11Root = $PackageRoot
-    pythonPath  = $ActivePython
-}
-if ($EffectiveHfEndpoint) {
-    $DshRuntimeMap['hfEndpoint'] = $EffectiveHfEndpoint
-}
-Write-Utf8NoBom -Path $DshJsonPath -Content ($DshRuntimeMap | ConvertTo-Json -Depth 4)
+$BackupId = [Guid]::NewGuid().ToString("N").Substring(0, 8)
+$MergeHelperScript = Join-Path $PSScriptRoot 'merge_mcp_config.py'
 
-$NowEpoch = [math]::Round(([DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds() / 1000.0), 3)
-$SettingsMap = [ordered]@{
+# Preserve user's existing runtime_settings.json on re-install; only update explicitly supplied parameters!
+$DefaultSettingsMap = [ordered]@{
     enabled               = $true
-    active_character      = $DefaultCharacter
+    active_character      = if ($HasBundledMemory) { $DefaultCharacter } else { 'B1_27yr_V6.4' }
     interference_strength = $DefaultStrength
     hdr_mode              = $HdrMode
+    creator_mode          = $CreatorMode
     default_modality      = 'three'
-    updated_at            = $NowEpoch
 }
-Write-Utf8NoBom -Path $SettingsPath -Content ($SettingsMap | ConvertTo-Json -Depth 4)
+$ExplicitSettingsMap = [ordered]@{}
+if ($PSBoundParameters.ContainsKey('DefaultCharacter') -and $DefaultCharacter) {
+    $ExplicitSettingsMap['active_character'] = $DefaultCharacter
+}
+if ($PSBoundParameters.ContainsKey('DefaultStrength')) {
+    $ExplicitSettingsMap['interference_strength'] = $DefaultStrength
+}
+if ($PSBoundParameters.ContainsKey('HdrMode')) {
+    $ExplicitSettingsMap['hdr_mode'] = $HdrMode
+}
+if ($PSBoundParameters.ContainsKey('CreatorMode')) {
+    $ExplicitSettingsMap['creator_mode'] = $CreatorMode
+}
+
+$DefB64 = [Convert]::ToBase64String([System.Text.Encoding]::UTF8.GetBytes(($DefaultSettingsMap | ConvertTo-Json -Depth 4 -Compress)))
+$ExpB64 = [Convert]::ToBase64String([System.Text.Encoding]::UTF8.GetBytes(($ExplicitSettingsMap | ConvertTo-Json -Depth 4 -Compress)))
+$SettingsMergeOut = & $ActivePython $MergeHelperScript merge-settings --target $SettingsPath --defaults-b64 $DefB64 --explicit-b64 $ExpB64 --backup-id $BackupId
+if ($LASTEXITCODE -ne 0) {
+    throw "合并共享运行配置失败 ($SettingsPath, exit=$LASTEXITCODE)。原文件未被覆盖。"
+}
 
 $GenDir = Join-Path $PackageRoot 'generated_configs'
 New-Item -ItemType Directory -Force -Path $GenDir | Out-Null
 
-$RootFwd = $PackageRoot -replace '\\', '/'
-$PyFwd   = $ActivePython -replace '\\', '/'
-$McpEnv  = [ordered]@{
-    PYTHONPATH        = $RootFwd
-    VISUALOCEAN_ROOT  = $RootFwd
-    PYTHONIOENCODING  = 'utf-8'
-}
-if ($EffectiveHfEndpoint) {
-    $McpEnv['HF_ENDPOINT'] = $EffectiveHfEndpoint
-}
-$McpJsonObj = [ordered]@{
-    mcpServers = [ordered]@{
-        visualocean = [ordered]@{
-            command = $PyFwd
-            args    = @('-u', '-m', 'v6.visualocean_v6_mcp')
-            env     = $McpEnv
-        }
-    }
-}
-$McpConfigFile = Join-Path $GenDir 'mcp_servers.json'
-Write-Utf8NoBom -Path $McpConfigFile -Content ($McpJsonObj | ConvertTo-Json -Depth 6)
-
+# Remember the deployed interpreter even when DSH was not selected.
+Write-Utf8NoBom -Path (Join-Path $GenDir 'python_path.txt') -Content $ActivePython
 $RootYamlEsc = $PackageRoot -replace "'", "''"
 $PyYamlEsc   = $ActivePython -replace "'", "''"
 $PatchLines = @(
-    '# DeepSeek Harness (Cordis) 忆海 VisualOcean 6.2.3.1 配置片段',
+    '# DeepSeek Harness (Cordis) 忆海 VisualOcean 6.4.0 配置片段',
     '- id: visual-ocean',
     '  name: "dsh-visual-ocean"',
     '  config:',
@@ -470,44 +491,31 @@ if ($EffectiveHfEndpoint) {
 $PatchFile = Join-Path $GenDir 'dsh_cordis_patch.yml'
 Write-Utf8NoBom -Path $PatchFile -Content (($PatchLines -join "`n") + "`n")
 
-Write-Host "  [OK] 已写入 DSH 路径映射: $DshJsonPath" -ForegroundColor Green
-Write-Host "  [OK] 已默认启用角色库:    $DefaultCharacter (强度 ${DefaultStrength}% | 光比 $HdrMode)" -ForegroundColor Green
-Write-Host "  [OK] 已导出通用 MCP 配置: $McpConfigFile" -ForegroundColor Green
+Write-Host "  [OK] 共享运行配置已就绪（已有自定义设置已保留）: $SettingsPath" -ForegroundColor Green
 
 # ---------------------------------------------------------------------------
-# [4/5] 注册 DeepSeek Harness 原生插件与 7 大创作工具
+# [4/5] 一键可选部署对应平台 MCP 设置（DeepSeek Harness / Cursor / Antigravity / 通用）
 # ---------------------------------------------------------------------------
-Write-Step "4/5" "向 DeepSeek Harness 注册 dsh-visual-ocean@6.2.3.1 插件与工具"
+Write-Step "4/5" "一键可选部署对应平台 MCP 设置（支持随时重跑『一键配置平台MCP.bat』）"
 
-$DshInstalledOk = $false
-if ($SkipDshInstall) {
-    Write-Host "  [跳过] 已按 -SkipDshInstall 跳过 DeepSeek Harness CLI 插件注册。" -ForegroundColor Yellow
-} else {
-    $ResolvedDsh = Find-DshCli -ExplicitPath $DshCli
-    if (-not $ResolvedDsh) {
-        Write-Host "  [提示] 未在默认路径检测到 DeepSeek Harness CLI (dsh.cmd)。" -ForegroundColor Yellow
-        Write-Host "         Python MCP 与 B1_20yr_V6.2 配置已全部就绪！" -ForegroundColor Yellow
-        Write-Host "         安装好 DeepSeek Harness 后，重新双击『一键部署_Windows.bat』即可 3 秒完成插件挂载；" -ForegroundColor Yellow
-        Write-Host "         若安装在自定义路径，可先设置环境变量 DSH_CLI 指向 dsh.cmd。" -ForegroundColor Yellow
-    } else {
-        $TgzPath = (Resolve-Path -LiteralPath (Join-Path $PackageRoot 'plugins\dsh-visual-ocean\artifacts\dsh-visual-ocean-6.2.3.1.tgz')).Path
-        $TgzUri  = 'file:' + ($TgzPath -replace '\\', '/')
-        Write-Host "  检测到 DeepSeek Harness CLI: $ResolvedDsh" -ForegroundColor Gray
-        Write-Host "  正在安装离线插件包 (profile=$DshProfile): dsh-visual-ocean-6.2.3.1.tgz ..." -ForegroundColor Cyan
-
-        & $ResolvedDsh plugin --profile $DshProfile add --prefer-offline $TgzUri
-        if ($LASTEXITCODE -ne 0) {
-            Write-Host "  [提示] --prefer-offline 模式重试标准安装..." -ForegroundColor Yellow
-            & $ResolvedDsh plugin --profile $DshProfile add $TgzUri
-        }
-        if ($LASTEXITCODE -ne 0) {
-            throw "DeepSeek Harness 插件注册失败 (exit=$LASTEXITCODE)。请先关闭正在运行的 DeepSeek Harness 后重试。"
-        }
-        # Re-assert dsh.json after `dsh plugin add`
-        Write-Utf8NoBom -Path $DshJsonPath -Content ($DshRuntimeMap | ConvertTo-Json -Depth 4)
-        $DshInstalledOk = $true
-        Write-Host "  [OK] DeepSeek Harness 6.2.3.1 原生插件、星仪侧栏与 7 大视觉记忆工具注册成功！" -ForegroundColor Green
-    }
+$EffTargets = $Targets
+if (-not $EffTargets -and $SkipDshInstall) {
+    $EffTargets = 'none'
+}
+$ConfigureScript = Join-Path $PSScriptRoot 'configure_platforms.ps1'
+# Auto-detection is a default, not permission to replace a saved endpoint.
+$ExplicitEndpoint = if ($MirrorMode -ne 'auto') { $EffectiveHfEndpoint } else { '' }
+& $ConfigureScript `
+    -PackageRoot $PackageRoot `
+    -PythonExe $ActivePython `
+    -Targets $EffTargets `
+    -DshCli $DshCli `
+    -DshProfile $DshProfile `
+    -HfEndpoint $ExplicitEndpoint `
+    -DefaultHfEndpoint $EffectiveHfEndpoint `
+    -NonInteractive:$NonInteractive
+if ($LASTEXITCODE -ne 0) {
+    throw "平台 MCP 配置步骤失败 (exit=$LASTEXITCODE)。"
 }
 
 # ---------------------------------------------------------------------------
@@ -525,15 +533,17 @@ try {
     $env:VISUALOCEAN_DATA_DIR = $DataDir
     if ($EffectiveHfEndpoint) { $env:HF_ENDPOINT = $EffectiveHfEndpoint }
 
-    if (-not $SkipModelWarmup) {
+    if (-not $SkipModelWarmup -and $HasBundledMemory) {
         Write-Host ""
         Write-Host "  正在预热语义编码器 (google/siglip2-base-patch16-224，首次运行需下载约 1.5 GB 缓存，完成后后续可离线秒开)..." -ForegroundColor Cyan
         & $ActivePython -m v6.quickstart_probe --character $DefaultCharacter --prompt "rainy night campus badminton gymnasium Three.js scene" --entity streetlamp
         if ($LASTEXITCODE -ne 0) {
             Write-Host "  [提示] 首次编码器在线预热未完成（可能当前处于离线环境）。首次在联网状态下调用 vo_v6_conceive 时会自动完成缓存。" -ForegroundColor Yellow
         } else {
-            Write-Host "  [OK] 编码器缓存与 B1_20yr_V6.2 真实文本召回预热完成！" -ForegroundColor Green
+            Write-Host "  [OK] 编码器缓存与 $DefaultCharacter 真实文本召回预热完成！" -ForegroundColor Green
         }
+    } elseif (-not $HasBundledMemory) {
+        Write-Host "  [提示] 当前为不带记忆轻量版 (Lite)：双击『按需下载其他16角色包.bat』可在线下载或本地导入 B1_27yr_V6.4 / B1_20yr_V6.2 / B1-G8 记忆包。" -ForegroundColor Yellow
     } else {
         Write-Host "  [跳过] 已按 -SkipModelWarmup 跳过 SigLIP2 在线模型预热。" -ForegroundColor Yellow
     }
@@ -546,11 +556,11 @@ try {
 
 Write-Host ""
 Write-Host "  ╔══════════════════════════════════════════════════════════════╗" -ForegroundColor Green
-Write-Host "  ║            🎉 忆海 VisualOcean 6.2.3.1 部署完成！            ║" -ForegroundColor Green
+Write-Host "  ║             🎉 忆海 VisualOcean 6.4.0 部署完成！             ║" -ForegroundColor Green
 Write-Host "  ╚══════════════════════════════════════════════════════════════╝" -ForegroundColor Green
-Write-Host "  • 当前默认角色库 : $DefaultCharacter (20岁成长版 · 2,391 实体 · 24,000 空间关系)" -ForegroundColor White
-Write-Host "  • DeepSeek Harness: $(if ($DshInstalledOk) { '已注册原生插件与 7 大 MCP 工具（请重启 DeepSeek Harness 生效）' } else { '配置已就绪（安装 DSH 后重跑本脚本即可挂载，或使用 generated_configs/）' })" -ForegroundColor White
-Write-Host "  • 本机独立控制台 : 双击『启动本地控制台.bat』可在浏览器调节角色、干涉强度(0-100%)与 HDR" -ForegroundColor White
-Write-Host "  • 扩展更多角色包 : 双击『按需下载其他16角色包.bat』可在线安装 B1-B8 / G1-G8" -ForegroundColor White
+Write-Host "  • 本地 MCP 服务   : 已就绪（纯 CPU，10 大工具 + 7 档 V6.4 创作模式）" -ForegroundColor White
+Write-Host "  • 当前角色记忆包  : $(if ($HasBundledMemory) { $DefaultCharacter } else { '未预装（双击『按需下载其他16角色包.bat』在线下载或导入单独下载的 ZIP）' })" -ForegroundColor White
+Write-Host "  • 平台可选配置    : 随时双击『一键配置平台MCP.bat』挂载 DeepSeek Harness / Cursor / Antigravity" -ForegroundColor White
+Write-Host "  • 本机独立控制台  : 双击『启动本地控制台.bat』可在浏览器切换角色、强度(0-100%)、7 档模式与 HDR" -ForegroundColor White
 Write-Host "  • 注意：部署完成后请勿移动本文件夹位置；若搬迁目录，重新双击『一键部署_Windows.bat』即可自动刷新路径。" -ForegroundColor DarkGray
 Write-Host ""

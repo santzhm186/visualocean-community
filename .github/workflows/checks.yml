@@ -46,7 +46,7 @@ jobs:
           python -m pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
           python -m pip install -r requirements.txt pytest build
       - name: Run model-free tests
-        run: python -m pytest -q tests/test_release.py tests/test_v62_service.py tests/test_design_tokens_regressions.py tests/test_train_cli.py tests/test_bundle_safe_format.py
+        run: python -m pytest -q tests/test_release.py tests/test_v62_service.py tests/test_design_tokens_regressions.py tests/test_train_cli.py tests/test_bundle_safe_format.py tests/test_v64_creator_engine.py tests/test_visual_cue_privacy.py
       - run: python experiments/ft1/test_blind_review_e2e.py
       - name: Check Windows installer behavior without downloading dependencies
         if: runner.os == 'Windows'
@@ -92,4 +92,8 @@ jobs:
           python -m pip install --upgrade pip setuptools pip-audit
           python -m pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
           python -m pip install -r requirements.txt
-          python -m pip_audit --progress-spinner off
+          # Temporary scoped waiver for CVE-2026-137940 (Pillow <=13.0.0 ImageMath INT32_MIN/-1 DoS on mode-I TIFF):
+          # VisualOcean does not import PIL.ImageMath and enforces container format whitelisting
+          # (`Image.open(..., formats=("PNG", "JPEG", "WEBP", "BMP"))` in `v6/security.py`, rejecting TIFF containers
+          # even when renamed). Remove this waiver and bump Pillow>=13.1.0 once published on PyPI (review by 2027-02-01).
+          python -m pip_audit --progress-spinner off --ignore-vuln CVE-2026-137940

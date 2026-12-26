@@ -17,7 +17,14 @@ from .bundle_io import SAFE_BUNDLE_FILES
 from .contracts_v6 import ALPHA11_CHARS_V6_DIR
 
 REPO_BASE_URL = "https://github.com/santzhm186/visualocean-community/releases/download"
-RELEASE_TAG = "v6.2.3.1"
+RELEASE_TAG = "v6.4.0"
+
+V64_EXTRA_FILES: tuple[str, ...] = (
+    "v63_scene_extensions.safetensors",
+    "v63_scene_extensions.json.gz",
+    "v64_seven_eye_entities.safetensors",
+    "v64_seven_eye_entities.json.gz",
+)
 
 
 def _bundle_entry(
@@ -26,24 +33,37 @@ def _bundle_entry(
     sha256: str,
     name_en: str,
     name_zh: str,
+    *,
+    suffix: str = "V6.2",
+    extra_files: tuple[str, ...] = (),
+    max_archive_bytes: int | None = None,
+    max_member_bytes: int | None = None,
+    max_total_bytes: int | None = None,
 ) -> dict[str, Any]:
-    char_id = f"{short_id}_V6.2"
+    char_id = f"{short_id}_{suffix}"
     doc_file = f"{short_id}.md"
-    return {
+    entry: dict[str, Any] = {
         "id": short_id,
         "character": char_id,
         "release_tag": release_tag,
         "url": f"{REPO_BASE_URL}/{release_tag}/{char_id}.zip",
         "sha256": sha256,
-        "files": SAFE_BUNDLE_FILES + ("v6_manifest.json", "LICENSE", doc_file),
+        "files": SAFE_BUNDLE_FILES + extra_files + ("v6_manifest.json", "LICENSE", doc_file),
         "doc_file": doc_file,
         "name_en": name_en,
         "name_zh": name_zh,
     }
+    if max_archive_bytes is not None:
+        entry["max_archive_bytes"] = max_archive_bytes
+    if max_member_bytes is not None:
+        entry["max_member_bytes"] = max_member_bytes
+    if max_total_bytes is not None:
+        entry["max_total_bytes"] = max_total_bytes
+    return entry
 
 
-# Source-pinned SHA-256 registry for all 17 official V6.2 pickle-free character bundles
-# (16 initial 10-year childhood bundles + B1_20yr_V6.2 20-year adolescent growth bundle).
+# Source-pinned SHA-256 registry for all 18 official pickle-free character bundles
+# (16 initial 10-year V6.2 bundles + B1_20yr_V6.2 20-year bundle + B1_27yr_V6.4 27-year seven-eye bundle).
 # B1_V6.2 preserves its exact v6.2.2 release archive and checksum unchanged.
 BUNDLES: dict[str, dict[str, Any]] = {
     entry["character"]: entry
@@ -65,6 +85,18 @@ BUNDLES: dict[str, dict[str, Any]] = {
         _bundle_entry("G7", "v6.2.3", "1f3953a34eab612b196b21cee9bc95b6252a340b278108293cebc454572e92b8", "Stage Lights", "星梦剧场"),
         _bundle_entry("G8", "v6.2.3", "2fd312d956e77ffbc6e1d07861a8be6a2b43707399eb7ea8cdfedf62a5d87082", "Dusk Cinema", "暮夜影院"),
         _bundle_entry("B1_20yr", "v6.2.3.1", "2ac4593f5112a7d5be625880052a664fca4c01b3197f107c3723b57faceb6419", "Mountain Wind (20yr)", "山野逐风（20岁成长版）"),
+        _bundle_entry(
+            "B1_27yr",
+            "v6.4.0",
+            "d314c93f90b7b6151529d55b6e370db361a6a362039e653e1d7fb350cdbd0aea",
+            "Mountain Wind (27yr V6.4 Seven-Eye)",
+            "山野逐风（27岁七眼完全体）",
+            suffix="V6.4",
+            extra_files=V64_EXTRA_FILES,
+            max_archive_bytes=1800 * 1024 * 1024,
+            max_member_bytes=1200 * 1024 * 1024,
+            max_total_bytes=2200 * 1024 * 1024,
+        ),
     )
 }
 
@@ -158,21 +190,25 @@ def install(
     if target.exists() or target.is_symlink():
         raise FileExistsError(f"{target} already exists. Pick a new VISUALOCEAN_CHARS_V6_DIR to reinstall.")
     root.mkdir(parents=True, exist_ok=True)
+    spec = BUNDLES[char_id]
+    max_arch = int(spec.get("max_archive_bytes") or MAX_ARCHIVE_BYTES)
+    max_memb = int(spec.get("max_member_bytes") or MAX_MEMBER_EXTRACTED_BYTES)
+    max_tot = int(spec.get("max_total_bytes") or MAX_TOTAL_EXTRACTED_BYTES)
     with tempfile.TemporaryDirectory(prefix=".install-", dir=root) as scratch:
         local = Path(scratch) / "download.zip"
-        source = archive.open("rb") if archive else urlopen(url, timeout=120)
+        source = archive.open("rb") if archive else urlopen(url, timeout=300)
         digest = hashlib.sha256()
         with source, local.open("xb") as out:
             while chunk := source.read(1024 * 1024):
                 digest.update(chunk)
                 out.write(chunk)
-                if out.tell() > MAX_ARCHIVE_BYTES:
+                if out.tell() > max_arch:
                     raise ValueError("Unexpected archive size")
         if digest.hexdigest() != expected_sha.lower():
             raise ValueError(f"SHA-256 mismatch for {char_id}. Download the archive from the {tag} release.")
         bundle = Path(scratch) / char_id
         bundle.mkdir()
-        remaining = MAX_TOTAL_EXTRACTED_BYTES
+        remaining = max_tot
         with zipfile.ZipFile(local) as z:
             for name in files:
                 if "/" in name or "\\" in name or name in ("", ".", ".."):
@@ -181,7 +217,7 @@ def install(
                     z,
                     f"{char_id}/{name}",
                     bundle / name,
-                    max_member_bytes=MAX_MEMBER_EXTRACTED_BYTES,
+                    max_member_bytes=max_memb,
                     remaining_total=remaining,
                 )
                 remaining -= written
@@ -197,7 +233,7 @@ def install_all(
     *,
     archive_dir: Path | None = None,
 ) -> tuple[list[Path], list[str]]:
-    """Install all 16 official bundles, skipping any already present in `root`."""
+    """Install all official bundles in the registry (currently 18), skipping any already present in `root`."""
     resolved_root = root.expanduser().resolve()
     installed: list[Path] = []
     skipped: list[str] = []
@@ -217,11 +253,11 @@ def install_all(
 
 def format_bundle_table(root: Path = ALPHA11_CHARS_V6_DIR) -> str:
     resolved_root = root.expanduser().resolve()
-    lines = [f"Official VisualOcean V6.2 Character Bundles (target dir: {resolved_root}):"]
+    lines = [f"Official VisualOcean V6.4 / V6.2 Character Bundles (target dir: {resolved_root}):"]
     for char_id, entry in BUNDLES.items():
         status = "installed" if (resolved_root / char_id).is_dir() else "available"
         lines.append(
-            f"  {entry['id']:<7s}  {char_id:<12s}  [{status:<9s}]  {entry['release_tag']:<8s}  "
+            f"  {entry['id']:<8s}  {char_id:<14s}  [{status:<9s}]  {entry['release_tag']:<8s}  "
             f"{entry['name_en']} / {entry['name_zh']}"
         )
     return "\n".join(lines)
@@ -230,7 +266,7 @@ def format_bundle_table(root: Path = ALPHA11_CHARS_V6_DIR) -> str:
 def main(argv: list[str] | None = None) -> int:
     utf8_output()
     parser = argparse.ArgumentParser(
-        description="Install one or all official SHA-256-verified V6.2 character bundles"
+        description="Install one or all official SHA-256-verified V6.4 / V6.2 character bundles"
     )
     parser.add_argument(
         "--list",
@@ -241,7 +277,7 @@ def main(argv: list[str] | None = None) -> int:
         "--character",
         "-c",
         default="",
-        help="Official bundle ID to install (e.g. B1..B8, G1..G8, B1_20yr, or B1_20yr_V6.2; default: B1_V6.2)",
+        help="Official bundle ID to install (e.g. B1..B8, G1..G8, B1_20yr, B1_27yr, or B1_27yr_V6.4; default: B1_V6.2)",
     )
     parser.add_argument(
         "--all",
@@ -251,12 +287,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--archive",
         type=Path,
-        help="Local <ID>_V6.2.zip downloaded from GitHub Releases",
+        help="Local <ID>_V6.4.zip or <ID>_V6.2.zip downloaded from GitHub Releases",
     )
     parser.add_argument(
         "--archive-dir",
         type=Path,
-        help="Directory containing local <ID>_V6.2.zip archives (used with --all)",
+        help="Directory containing local official bundle ZIP archives (<ID>_V6.4.zip / <ID>_V6.2.zip, used with --all)",
     )
     parser.add_argument(
         "--root",

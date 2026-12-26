@@ -1,5 +1,5 @@
 /**
- * DeepSeek Harness Web Client Bundle for 忆海 VisualOcean V6.2.3.1 (`dsh-visual-ocean` v6.2.3.1).
+ * DeepSeek Harness Web Client Bundle for 忆海 VisualOcean V6.4.0 (`dsh-visual-ocean` v6.4.0).
  *
  * Mounts cleanly into:
  *  - Left Sidebar Navigation ("忆海") + Main Workspace
@@ -381,10 +381,11 @@ window.__ModuleLoader__.load({
         }
       };
 
-      const st = snap?.settings || { enabled: false, active_character: "", interference_strength: 60, hdr_mode: "auto" };
+      const st = snap?.settings || { enabled: false, active_character: "", interference_strength: 60, hdr_mode: "auto", creator_mode: "auto" };
       const running = Boolean(st.enabled && snap?.processRunning !== false);
       const strength = localStrength !== null ? localStrength : Number(st.interference_strength ?? 60);
       const hdrMode = ["auto", "on", "off"].includes(st.hdr_mode) ? st.hdr_mode : "auto";
+      const creatorMode = ["off", "standard", "pro", "promax", "promaaaaaax", "promaaaaaaaaaax_no_mercy", "auto"].includes(st.creator_mode) ? st.creator_mode : "auto";
       const lastConceive = (snap?.recent_events || []).slice().reverse().find((e) => e.kind === "conceive");
       const bm = bandMeta(strength, running);
       const chars = snap?.characters || [];
@@ -435,7 +436,7 @@ window.__ModuleLoader__.load({
             "div",
             { style: { display: "flex", alignItems: "center", gap: "8px", fontWeight: 700 } },
             h(YihaiIcon, { size: 18 }),
-            h("span", null, "忆海 · VisualOcean V6.2.3.1")
+            h("span", null, "忆海 · VisualOcean V6.4.0")
           ),
           h(
             "div",
@@ -537,6 +538,82 @@ window.__ModuleLoader__.load({
                 `${v}%`
               )
             )
+          )
+        ),
+
+        // V6.4 Creator Mode 7-Way Selector
+        h(
+          "div",
+          { style: cardStyle },
+          h(
+            "div",
+            { style: { display: "flex", justifyContent: "space-between", alignItems: "center" } },
+            h("span", { style: { fontSize: "11px", letterSpacing: "0.08em", textTransform: "uppercase", color: "#8fa3c4", fontWeight: 600 } }, "创作者引擎模式 · V6.4 Mode"),
+            h(
+              "span",
+              {
+                style: {
+                  fontFamily: "ui-monospace, Consolas, monospace",
+                  fontSize: "10.5px",
+                  padding: "2px 7px",
+                  borderRadius: "999px",
+                  border: creatorMode === "promaaaaaaaaaax_no_mercy" ? "1px solid rgba(248,113,113,0.85)" : creatorMode !== "off" && creatorMode !== "auto" ? "1px solid rgba(245,158,11,0.65)" : "1px solid rgba(148,180,220,0.25)",
+                  background: creatorMode === "promaaaaaaaaaax_no_mercy" ? "rgba(220,38,38,0.28)" : creatorMode !== "off" && creatorMode !== "auto" ? "rgba(245,158,11,0.16)" : "rgba(255,255,255,0.04)",
+                  color: creatorMode === "promaaaaaaaaaax_no_mercy" ? "#fecaca" : creatorMode !== "off" && creatorMode !== "auto" ? "#fcd34d" : "#94a3b8",
+                },
+              },
+              creatorMode === "promaaaaaaaaaax_no_mercy"
+                ? "NO MERCY · 100%"
+                : creatorMode === "promaaaaaax"
+                ? "PROMAAAAAAX · 100%"
+                : creatorMode === "promax"
+                ? "PROMAX · 100%"
+                : creatorMode.toUpperCase()
+            )
+          ),
+          h(
+            "div",
+            { style: { display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "5px" } },
+            [
+              { id: "off", label: "OFF 关", bg: "rgba(148,163,184,0.18)", bd: "rgba(148,163,184,0.55)", col: "#e2e8f0" },
+              { id: "standard", label: "STD 标准", bg: "rgba(129,140,248,0.22)", bd: "rgba(129,140,248,0.75)", col: "#e0e7ff" },
+              { id: "pro", label: "PRO 创作", bg: "rgba(245,158,11,0.22)", bd: "rgba(245,158,11,0.75)", col: "#fef3c7" },
+              { id: "promax", label: "ProMAX", bg: "rgba(236,72,153,0.24)", bd: "rgba(236,72,153,0.82)", col: "#fce7f3", maxStr: true },
+              { id: "promaaaaaax", label: "ProMAAAAAAX", bg: "rgba(244,63,94,0.28)", bd: "rgba(251,113,133,0.88)", col: "#fff1f2", maxStr: true },
+              { id: "auto", label: "AUTO 自动", bg: "rgba(56,189,248,0.2)", bd: "rgba(56,189,248,0.7)", col: "#e0f2fe" },
+              { id: "promaaaaaaaaaax_no_mercy", label: "PRO MAAAAAAAAAAX · No Mercy (硬规则)", bg: "rgba(220,38,38,0.42)", bd: "rgba(248,113,113,0.95)", col: "#fef2f2", spanAll: true, maxStr: true },
+            ].map((opt) => {
+              const active = creatorMode === opt.id;
+              return h(
+                "button",
+                {
+                  key: opt.id,
+                  type: "button",
+                  disabled: busy,
+                  onClick: async () => {
+                    const payload = { action: "set_creator_mode", creator_mode: opt.id };
+                    if (opt.maxStr) {
+                      payload.strength = 100;
+                      setLocalStrength(100);
+                    }
+                    await sendControl(payload, `创作模式已切至：${opt.label}`);
+                    if (opt.maxStr) setLocalStrength(null);
+                  },
+                  style: {
+                    gridColumn: opt.spanAll ? "1 / -1" : undefined,
+                    padding: "6px 4px",
+                    borderRadius: "7px",
+                    fontSize: "10.5px",
+                    fontWeight: opt.spanAll ? 800 : 600,
+                    cursor: busy ? "default" : "pointer",
+                    border: `1px solid ${active ? opt.bd : "rgba(148,180,220,0.2)"}`,
+                    background: active ? opt.bg : "rgba(255,255,255,0.03)",
+                    color: active ? opt.col : "#94a3b8",
+                  },
+                },
+                opt.label
+              );
+            })
           )
         ),
 
@@ -668,14 +745,15 @@ window.__ModuleLoader__.load({
         const iv = setInterval(pull, 8000);
         return () => clearInterval(iv);
       }, []);
-      const on = Boolean(info.enabled && info.running !== false);
+      const on = Boolean(info.enabled && info.running !== false && info.creator_mode !== "off");
       const hdrTag = info.hdr_mode === "on" ? " · HDR开" : info.hdr_mode === "off" ? " · SDR" : "";
+      const modeTag = info.creator_mode === "promaaaaaaaaaax_no_mercy" ? " · NoMercy" : info.creator_mode && info.creator_mode !== "auto" ? ` · ${String(info.creator_mode).toUpperCase()}` : "";
       return h(
         "button",
         {
           type: "button",
           onClick: onOpen,
-          title: "打开忆海 VisualOcean V6.2.3.1 面板",
+          title: "打开忆海 VisualOcean V6.4.0 面板",
           style: {
             display: "inline-flex",
             alignItems: "center",
@@ -690,7 +768,7 @@ window.__ModuleLoader__.load({
           },
         },
         h(YihaiIcon, { size: 13 }),
-        h("span", null, on ? `忆海 · ${info.active_character || "自动选择"} · ${info.interference_strength}%${hdrTag}` : "忆海 · 休眠")
+        h("span", null, on ? `忆海 · ${info.active_character || "自动选择"} · ${info.interference_strength}%${modeTag}${hdrTag}` : "忆海 · 休眠")
       );
     }
 

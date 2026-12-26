@@ -1,4 +1,4 @@
-"""VisualOcean V6.2.3.1 — Framework-agnostic OKLCH semantic design tokens, scope revisions, and universal code-color drift scanner.
+"""VisualOcean V6.4 — Framework-agnostic OKLCH semantic design tokens, scope revisions, and universal code-color drift scanner.
 
 Design principles (zero framework adapters):
 1. Specification layer: Deterministically derives readable, contrast-safe semantic UI/HUD & world tokens
@@ -25,6 +25,7 @@ import tempfile
 from typing import Any
 import unicodedata
 
+from v6.source_scan import source_evidence
 from v6.security import (
     MAX_CODE_SCAN_FILE_BYTES,
     sanitize_hex_color,
@@ -276,38 +277,49 @@ def derive_semantic_tokens(
         luma_norm = (mv / 100.0) if mv > 1.5 else mv
     polarity = "light" if (luma_norm >= 0.58 and max_L >= 0.62) else "dark"
 
-    # Character hue & chroma signature: anchor primary mood to macro atmosphere first, entities for counterpoint
+    # Character hue & chroma signature: anchor primary mood to macro atmosphere first, entities for counterpoint.
+    # Pure achromatic/grayscale characters (zero recalled chroma + neutral warm_cool) stay strictly achromatic
+    # and resolve readability purely through WCAG luminance contrast instead of injecting preset hues.
     macro_chromatic = [it for it in macro_items if it[2][1] >= 0.018]
     chromatic_pool = [it for it in all_items if it[2][1] >= 0.018]
-    default_warm_h = math.radians(72.0)   # warm brass / amber-ochre in OKLCH
-    default_cool_h = math.radians(242.0)  # muted slate-steel in OKLCH
-    if macro_chromatic:
-        primary_anchor = max(macro_chromatic, key=lambda it: it[2][1])
-        h_primary = primary_anchor[2][2]
-        observed_max_c = max(it[2][1] for it in chromatic_pool)
-    elif chromatic_pool:
-        primary_anchor = max(chromatic_pool, key=lambda it: it[2][1])
-        h_primary = primary_anchor[2][2]
-        observed_max_c = max(it[2][1] for it in chromatic_pool)
+    is_achromatic = (len(chromatic_pool) == 0 and abs(float(warm_cool)) <= 0.02)
+    default_warm_h = math.radians(72.0)   # warm brass / amber-ochre in OKLCH (only when warm_cool > 0.02)
+    default_cool_h = math.radians(242.0)  # muted slate-steel in OKLCH (only when warm_cool < -0.02)
+    if is_achromatic:
+        h_primary = 0.0
+        h_secondary = 0.0
+        observed_max_c = 0.0
+        accent_c = 0.0
+        secondary_c = 0.0
+        signal_c = 0.0
     else:
-        h_primary = default_warm_h if warm_cool >= 0.0 else default_cool_h
-        observed_max_c = 0.05
+        if macro_chromatic:
+            primary_anchor = max(macro_chromatic, key=lambda it: it[2][1])
+            h_primary = primary_anchor[2][2]
+            observed_max_c = max(it[2][1] for it in chromatic_pool)
+        elif chromatic_pool:
+            primary_anchor = max(chromatic_pool, key=lambda it: it[2][1])
+            h_primary = primary_anchor[2][2]
+            observed_max_c = max(it[2][1] for it in chromatic_pool)
+        else:
+            h_primary = default_warm_h if warm_cool >= 0.0 else default_cool_h
+            observed_max_c = 0.05
 
-    # Secondary counterpoint hue: pick a recalled cluster >= 32 deg apart if available, else harmonic counterpoint
-    sec_candidates = [
-        it for it in chromatic_pool
-        if _circular_angle_diff(it[2][2], h_primary) >= math.radians(32.0)
-    ]
-    if sec_candidates:
-        h_secondary = max(sec_candidates, key=lambda it: it[2][1])[2][2]
-    else:
-        counter = default_cool_h if _circular_angle_diff(h_primary, default_cool_h) >= math.radians(40.0) else default_warm_h
-        h_secondary = _blend_hue(counter, h_primary, 0.18)
+        # Secondary counterpoint hue: pick a recalled cluster >= 32 deg apart if available, else harmonic counterpoint
+        sec_candidates = [
+            it for it in chromatic_pool
+            if _circular_angle_diff(it[2][2], h_primary) >= math.radians(32.0)
+        ]
+        if sec_candidates:
+            h_secondary = max(sec_candidates, key=lambda it: it[2][1])[2][2]
+        else:
+            counter = default_cool_h if _circular_angle_diff(h_primary, default_cool_h) >= math.radians(40.0) else default_warm_h
+            h_secondary = _blend_hue(counter, h_primary, 0.18)
 
-    # Cap chroma to the character's lived saturation envelope (prevents generic radioactive neon)
-    accent_c = max(0.068, min(0.135, max(observed_max_c * 1.15, 0.082)))
-    secondary_c = max(0.055, min(0.118, accent_c * 0.86))
-    signal_c = max(0.075, min(0.132, accent_c * 0.96))
+        # Cap chroma to the character's lived saturation envelope (prevents generic radioactive neon)
+        accent_c = max(0.068, min(0.135, max(observed_max_c * 1.15, 0.082)))
+        secondary_c = max(0.055, min(0.118, accent_c * 0.86))
+        signal_c = max(0.075, min(0.132, accent_c * 0.96))
 
     if polarity == "dark":
         # 1. Canvas & surface backgrounds (preserve exact recalled dark hexes whenever suitable)
@@ -330,7 +342,8 @@ def derive_semantic_tokens(
             bg_surface_hx, bg_surface_rgb = surf_cand[0], surf_cand[1]
         else:
             surf_L = min(0.36, bg_canvas_L + 0.075)
-            bg_surface_rgb = oklch_to_rgb01_gamut_safe(surf_L, min(0.05, darkest_lch[1] + 0.01), h_primary)
+            surf_c = 0.0 if is_achromatic else min(0.05, darkest_lch[1] + 0.01)
+            bg_surface_rgb = oklch_to_rgb01_gamut_safe(surf_L, surf_c, h_primary)
             bg_surface_hx = rgb01_to_hex(*bg_surface_rgb)
 
         # 2. Muted border
@@ -347,7 +360,7 @@ def derive_semantic_tokens(
             b_rgb = solve_oklch_for_contrast(
                 against_rgb=bg_surface_rgb,
                 h_rad=h_primary,
-                chroma=min(0.045, accent_c * 0.45),
+                chroma=0.0 if is_achromatic else min(0.045, accent_c * 0.45),
                 min_contrast=1.85,
                 prefer_lighter=True,
                 start_L=rgb01_to_oklch(bg_surface_rgb)[0] + 0.12,
@@ -371,7 +384,7 @@ def derive_semantic_tokens(
             tp_rgb = solve_oklch_for_contrast(
                 against_rgb=bg_surface_rgb,
                 h_rad=txt_h,
-                chroma=0.020 if abs(warm_cool) > 0.03 else 0.012,
+                chroma=0.0 if is_achromatic else (0.020 if abs(warm_cool) > 0.03 else 0.012),
                 min_contrast=8.5,
                 prefer_lighter=True,
                 start_L=0.90,
@@ -391,7 +404,7 @@ def derive_semantic_tokens(
             tm_rgb = solve_oklch_for_contrast(
                 against_rgb=bg_surface_rgb,
                 h_rad=txt_h,
-                chroma=0.028,
+                chroma=0.0 if is_achromatic else 0.028,
                 min_contrast=4.75,
                 prefer_lighter=True,
                 start_L=0.72,
@@ -399,7 +412,7 @@ def derive_semantic_tokens(
             text_muted_hx = rgb01_to_hex(*tm_rgb)
 
         # 4. High-contrast accents (prefer exact recalled hex if it already clears 4.5:1 against bg_surface)
-        acc1_cand = next(
+        acc1_cand = None if is_achromatic else next(
             (
                 it for it in all_items
                 if contrast_ratio(it[1], bg_surface_rgb) >= 4.55
@@ -415,13 +428,13 @@ def derive_semantic_tokens(
                 against_rgb=bg_surface_rgb,
                 h_rad=h_primary,
                 chroma=accent_c,
-                min_contrast=4.9,
+                min_contrast=7.0 if is_achromatic else 4.9,
                 prefer_lighter=True,
-                start_L=0.74,
+                start_L=0.84 if is_achromatic else 0.74,
             )
             accent_primary_hx = rgb01_to_hex(*ap_rgb)
 
-        acc2_cand = next(
+        acc2_cand = None if is_achromatic else next(
             (
                 it for it in all_items
                 if it[0] != accent_primary_hx
@@ -437,9 +450,9 @@ def derive_semantic_tokens(
                 against_rgb=bg_surface_rgb,
                 h_rad=h_secondary,
                 chroma=secondary_c,
-                min_contrast=4.65,
+                min_contrast=5.2 if is_achromatic else 4.65,
                 prefer_lighter=True,
-                start_L=0.71,
+                start_L=0.76 if is_achromatic else 0.71,
             )
             accent_secondary_hx = rgb01_to_hex(*as_rgb)
 
@@ -450,7 +463,7 @@ def derive_semantic_tokens(
         if lightest_lch[0] >= 0.84:
             bg_canvas_hx, bg_canvas_rgb = lightest_hx, lightest_rgb
         else:
-            bg_canvas_rgb = oklch_to_rgb01_gamut_safe(0.94, min(lightest_lch[1], 0.025), lightest_lch[2])
+            bg_canvas_rgb = oklch_to_rgb01_gamut_safe(0.94, 0.0 if is_achromatic else min(lightest_lch[1], 0.025), lightest_lch[2])
             bg_canvas_hx = rgb01_to_hex(*bg_canvas_rgb)
 
         bg_canvas_L = rgb01_to_oklch(bg_canvas_rgb)[0]
@@ -464,13 +477,13 @@ def derive_semantic_tokens(
         if surf_cand is not None:
             bg_surface_hx, bg_surface_rgb = surf_cand[0], surf_cand[1]
         else:
-            bg_surface_rgb = oklch_to_rgb01_gamut_safe(max(0.84, bg_canvas_L - 0.055), 0.022, h_primary)
+            bg_surface_rgb = oklch_to_rgb01_gamut_safe(max(0.84, bg_canvas_L - 0.055), 0.0 if is_achromatic else 0.022, h_primary)
             bg_surface_hx = rgb01_to_hex(*bg_surface_rgb)
 
         b_rgb = solve_oklch_for_contrast(
             against_rgb=bg_surface_rgb,
             h_rad=h_primary,
-            chroma=0.03,
+            chroma=0.0 if is_achromatic else 0.03,
             min_contrast=1.75,
             prefer_lighter=False,
             start_L=rgb01_to_oklch(bg_surface_rgb)[0] - 0.14,
@@ -480,7 +493,7 @@ def derive_semantic_tokens(
         tp_rgb = solve_oklch_for_contrast(
             against_rgb=bg_surface_rgb,
             h_rad=h_primary,
-            chroma=0.022,
+            chroma=0.0 if is_achromatic else 0.022,
             min_contrast=9.0,
             prefer_lighter=False,
             start_L=0.22,
@@ -490,7 +503,7 @@ def derive_semantic_tokens(
         tm_rgb = solve_oklch_for_contrast(
             against_rgb=bg_surface_rgb,
             h_rad=h_primary,
-            chroma=0.028,
+            chroma=0.0 if is_achromatic else 0.028,
             min_contrast=4.75,
             prefer_lighter=False,
             start_L=0.44,
@@ -501,9 +514,9 @@ def derive_semantic_tokens(
             against_rgb=bg_surface_rgb,
             h_rad=h_primary,
             chroma=accent_c,
-            min_contrast=4.65,
+            min_contrast=7.0 if is_achromatic else 4.65,
             prefer_lighter=False,
-            start_L=0.45,
+            start_L=0.28 if is_achromatic else 0.45,
         )
         accent_primary_hx = rgb01_to_hex(*ap_rgb)
 
@@ -511,40 +524,67 @@ def derive_semantic_tokens(
             against_rgb=bg_surface_rgb,
             h_rad=h_secondary,
             chroma=secondary_c,
-            min_contrast=4.55,
+            min_contrast=5.2 if is_achromatic else 4.55,
             prefer_lighter=False,
-            start_L=0.45,
+            start_L=0.38 if is_achromatic else 0.45,
         )
         accent_secondary_hx = rgb01_to_hex(*as_rgb)
         prefer_light_fg = False
 
-    # 5. Functional HUD / status semantic tokens harmonized to character warmth & chroma envelope
-    # OKLCH canonical semantic hues gently pulled (15%) toward the character's primary hue
-    h_ok = _blend_hue(math.radians(148.0), h_primary, 0.14)      # sage / mineral green
-    h_warn = _blend_hue(math.radians(74.0), h_primary, 0.18)     # brass / ochre amber
-    h_danger = _blend_hue(math.radians(28.0), h_primary, 0.14)   # terracotta / oxide red
+    # 5. Functional HUD / status semantic tokens harmonized to character warmth & chroma envelope.
+    # For achromatic characters, resolve all semantic tokens purely via distinct WCAG luminance levels (zero injected hue).
+    if is_achromatic:
+        sig_ok_rgb = solve_oklch_for_contrast(
+            against_rgb=bg_surface_rgb,
+            h_rad=0.0,
+            chroma=0.0,
+            min_contrast=6.0,
+            prefer_lighter=prefer_light_fg,
+            start_L=0.79 if prefer_light_fg else 0.34,
+        )
+        sig_warn_rgb = solve_oklch_for_contrast(
+            against_rgb=bg_surface_rgb,
+            h_rad=0.0,
+            chroma=0.0,
+            min_contrast=7.6,
+            prefer_lighter=prefer_light_fg,
+            start_L=0.86 if prefer_light_fg else 0.25,
+        )
+        sig_danger_rgb = solve_oklch_for_contrast(
+            against_rgb=bg_surface_rgb,
+            h_rad=0.0,
+            chroma=0.0,
+            min_contrast=5.0,
+            prefer_lighter=prefer_light_fg,
+            start_L=0.73 if prefer_light_fg else 0.41,
+        )
+    else:
+        # OKLCH canonical semantic hues gently pulled (14-18%) toward the character's primary hue
+        h_ok = _blend_hue(math.radians(148.0), h_primary, 0.14)      # sage / mineral green
+        h_warn = _blend_hue(math.radians(74.0), h_primary, 0.18)     # brass / ochre amber
+        h_danger = _blend_hue(math.radians(28.0), h_primary, 0.14)   # terracotta / oxide red
 
-    sig_ok_rgb = solve_oklch_for_contrast(
-        against_rgb=bg_surface_rgb,
-        h_rad=h_ok,
-        chroma=signal_c * 0.88,
-        min_contrast=4.75,
-        prefer_lighter=prefer_light_fg,
-    )
-    sig_warn_rgb = solve_oklch_for_contrast(
-        against_rgb=bg_surface_rgb,
-        h_rad=h_warn,
-        chroma=signal_c,
-        min_contrast=4.85,
-        prefer_lighter=prefer_light_fg,
-    )
-    sig_danger_rgb = solve_oklch_for_contrast(
-        against_rgb=bg_surface_rgb,
-        h_rad=h_danger,
-        chroma=min(0.142, signal_c * 1.06),
-        min_contrast=4.75,
-        prefer_lighter=prefer_light_fg,
-    )
+        sig_ok_rgb = solve_oklch_for_contrast(
+            against_rgb=bg_surface_rgb,
+            h_rad=h_ok,
+            chroma=signal_c * 0.88,
+            min_contrast=4.75,
+            prefer_lighter=prefer_light_fg,
+        )
+        sig_warn_rgb = solve_oklch_for_contrast(
+            against_rgb=bg_surface_rgb,
+            h_rad=h_warn,
+            chroma=signal_c,
+            min_contrast=4.85,
+            prefer_lighter=prefer_light_fg,
+        )
+        sig_danger_rgb = solve_oklch_for_contrast(
+            against_rgb=bg_surface_rgb,
+            h_rad=h_danger,
+            chroma=min(0.142, signal_c * 1.06),
+            min_contrast=4.75,
+            prefer_lighter=prefer_light_fg,
+        )
 
     return {
         "polarity": polarity,
@@ -686,6 +726,9 @@ _HSL_FN_RE = re.compile(
 _ENGINE_COLOR_RE = re.compile(
     r"\bColor\(\s*([01]?(?:\.\d+)|0|1)\s*,\s*([01]?(?:\.\d+)|0|1)\s*,\s*([01]?(?:\.\d+)|0|1)\b"
 )
+_ENGINE_HEX_COLOR_RE = re.compile(
+    r"""\bColor(?:\.html)?\(\s*["']#?([0-9a-fA-F]{6}|[0-9a-fA-F]{8})["']"""
+)
 _SHADER_VEC_RE = re.compile(
     r"\b(?:vec3|vec4|float3|float4|half3|half4)\(\s*([01]?(?:\.\d+)|0|1)\s*,\s*([01]?(?:\.\d+)|0|1)\s*,\s*([01]?(?:\.\d+)|0|1)\b"
 )
@@ -755,6 +798,16 @@ def extract_color_literals_from_text(text: str) -> list[dict[str, Any]]:
             vals = (float(m.group(1)), float(m.group(2)), float(m.group(3)))
             if all(0.0 <= v <= 1.0 for v in vals):
                 found.append({"line": line_no, "raw": m.group(0) + ")", "hex": rgb01_to_hex(*vals), "rgb": vals})
+
+        for m in _ENGINE_HEX_COLOR_RE.finditer(line):
+            # Avoid double-counting when the literal already contains `#` (captured by _HEX_RE)
+            if "#" in m.group(0):
+                continue
+            raw_h = m.group(1)
+            if len(raw_h) == 8 and int(raw_h[6:], 16) == 0:
+                continue
+            rgb = hex_to_rgb01(raw_h[:6])
+            found.append({"line": line_no, "raw": m.group(0) + ")", "hex": rgb01_to_hex(*rgb), "rgb": rgb})
 
         if _SHADER_COLOR_HINT_RE.search(line):
             for m in _SHADER_VEC_RE.finditer(line):
@@ -853,7 +906,7 @@ def scan_code_color_consistency(
             continue
         content = data.decode("utf-8", errors="ignore")
         files_scanned += 1
-        lits = extract_color_literals_from_text(content)
+        lits = extract_color_literals_from_text(source_evidence(content, fp.suffix, colors=True))
         if not lits:
             continue
         rel_name = _display_path(fp)

@@ -16,14 +16,15 @@ branching visual experiences.
 ### Quick Install
 
 ```bash
-# List all 16 official character bundles and install status
+# List all 18 official character bundles and install status
 python -m v6.install_bundle --list
 
 # Install any character by shorthand or full ID
+python -m v6.install_bundle --character B1_27yr
 python -m v6.install_bundle --character B2
 python -m v6.install_bundle --character G6_V6.2
 
-# Install all 16 official bundles (skips any already installed)
+# Install all 18 official bundles (16 initial + B1_20yr + B1_27yr; skips any already installed)
 python -m v6.install_bundle --all
 ```
 
@@ -48,6 +49,7 @@ python -m v6.install_bundle --all
 | [`G7`](G7.md) | Stage Lights | Theatre, music and stage lighting | 2,387 (1,458) | 24,000 / 26,559 | 43.2 | +0.25 | 0.513 | 79.1 MiB | `v6.2.3` |
 | [`G8`](G8.md) | Dusk Cinema | Film, prisms and reflected neon | 2,369 (1,458) | 24,000 / 27,033 | 43.2 | +0.26 | 0.511 | 78.8 MiB | `v6.2.3` |
 | [`B1_20yr`](B1_20yr.md) | Mountain Wind (20yr) | 20-year adolescent growth from `B1` (campus, cinema, games, badminton & hyperreal optics) | 2,391 (1,458) | 24,000 / 24,000 | 41.8 | +0.19 | 0.518 | 98.5 MiB | `v6.2.3.1` |
+| [`B1_27yr`](B1_27yr.md) | Mountain Wind (27yr V6.4) | 27-year seven-eye adult ocean (`1,036,901` impressions across 2,555 days; `1,689,567` 7-eye nodes, 0 orphans) | 16,000 compat / 1,689,567 7-eye | 212,500 7-eye / 21,487 compat | multi-peak P7 | multi-peak P7 | empirical PBR | 1,365 MiB | `v6.4.0` |
 
 ### Training Image Medium Mix Comparison (Aggregate Provenance)
 
@@ -113,14 +115,15 @@ higher cinema share for `G7`/`G8`, and higher virtual-scene share for `B6`/`B7`/
 ### 快速安装
 
 ```bash
-# 查看全部 16 个官方角色包与本机安装状态
+# 查看全部 18 个官方角色包与本机安装状态
 python -m v6.install_bundle --list
 
 # 按简写或完整编号安装任意角色包（自动核对源码锚定的 SHA-256）
+python -m v6.install_bundle --character B1_27yr
 python -m v6.install_bundle --character B2
 python -m v6.install_bundle --character G6_V6.2
 
-# 一键安装全部 16 个官方角色包（自动跳过已安装项）
+# 一键安装全部 18 个官方角色包（16 个初始角色 + B1_20yr + B1_27yr；自动跳过已安装项）
 python -m v6.install_bundle --all
 ```
 
@@ -145,6 +148,7 @@ python -m v6.install_bundle --all
 | [`G7`](G7.md) | 星梦剧场 | 剧场、音乐与舞台灯光 | 2,387（1,458） | 24,000 / 26,559 | 43.2 | +0.25 | 0.513 | 79.1 MiB | `v6.2.3` |
 | [`G8`](G8.md) | 暮夜影院 | 胶片、棱镜与霓虹倒影 | 2,369（1,458） | 24,000 / 27,033 | 43.2 | +0.26 | 0.511 | 78.8 MiB | `v6.2.3` |
 | [`B1_20yr`](B1_20yr.md) | 山野逐风（20岁成长版） | 在 `B1` 10 岁基底上跨越 11–20 岁 360 轮成长（日常通勤校园、羽毛球馆、院线影像与游戏经验） | 2,391（1,458） | 24,000 / 24,000 | 41.8 | +0.19 | 0.518 | 98.5 MiB | `v6.2.3.1` |
+| [`B1_27yr`](B1_27yr.md) | 山野逐风（27岁七眼完全体） | 在 20 岁版上跨越 21–27 岁 2,555 天、103.6 万次印象与 168.9 万七眼独立节点（0 孤儿、100% L3 留存） | 16,000 兼容 / 1,689,567 七眼 | 212,500 七眼 / 21,487 兼容 | P7 多峰 | P7 多峰 | 经验 PBR | 1,365 MiB | `v6.4.0` |
 
 ### 大致训练图片媒介与来源构成对照说明
 

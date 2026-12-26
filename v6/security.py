@@ -12,13 +12,15 @@ from typing import Any, Callable
 from PIL import Image, ImageOps
 
 IMAGE_ALLOWED_EXTS: frozenset[str] = frozenset({".png", ".jpg", ".jpeg", ".webp", ".bmp"})
+IMAGE_ALLOWED_FORMATS: frozenset[str] = frozenset({"PNG", "JPEG", "WEBP", "BMP"})
+_IMAGE_ALLOWED_FORMATS_TUPLE: tuple[str, ...] = ("PNG", "JPEG", "WEBP", "BMP")
 HTML_ALLOWED_EXTS: frozenset[str] = frozenset({".html", ".htm"})
 TOKENS_ALLOWED_EXTS: frozenset[str] = frozenset({".json"})
 CODE_SCAN_ALLOWED_EXTS: frozenset[str] = frozenset({
     ".html", ".htm", ".css", ".scss", ".sass", ".less",
     ".js", ".mjs", ".cjs", ".ts", ".tsx", ".jsx",
     ".vue", ".svelte", ".astro",
-    ".gd", ".gdshader", ".tscn", ".tres",
+    ".gd", ".gdshader", ".tscn", ".tres", ".godot",
     ".cs", ".shader", ".glsl", ".wgsl", ".hlsl", ".frag", ".vert",
     ".py", ".rs", ".json", ".svg", ".xml", ".yaml", ".yml", ".toml",
 })
@@ -149,7 +151,7 @@ def allowed_io_roots() -> list[Path]:
     env_root = os.environ.get("VISUALOCEAN_ROOT", "").strip()
     if env_root:
         roots.append(Path(env_root).expanduser().resolve())
-    # Deduplicate while preserving order
+    # Allow read-only access to Godot's standard user:// screenshot directory via allowed_read_roots() only.
     seen: set[Path] = set()
     uniq: list[Path] = []
     for r in roots:
@@ -157,6 +159,25 @@ def allowed_io_roots() -> list[Path]:
             seen.add(r)
             uniq.append(r)
     return uniq
+
+
+def allowed_write_roots() -> list[Path]:
+    """Return resolved filesystem roots allowed for MCP file writes and code scans."""
+    return allowed_io_roots()
+
+
+def allowed_read_roots() -> list[Path]:
+    """Return resolved filesystem roots allowed for read-only image reflection inputs."""
+    roots = list(allowed_write_roots())
+    if not os.environ.get("VISUALOCEAN_ALLOWED_IO_DIR", "").strip():
+        appdata = os.environ.get("APPDATA", "").strip()
+        if appdata:
+            godot_ud = Path(appdata) / "Godot" / "app_userdata"
+            if godot_ud.exists():
+                resolved_gd = godot_ud.resolve()
+                if resolved_gd not in roots:
+                    roots.append(resolved_gd)
+    return roots
 
 
 def _is_within(path: Path, root: Path) -> bool:
@@ -184,13 +205,34 @@ def validate_read_image_path(raw_path: str | Path, *, max_bytes: int = MAX_REFLE
     resolved = cand.resolve(strict=True)
     if not resolved.is_file():
         raise FileNotFoundError(f"Image file not found: {cand}")
-    roots = allowed_io_roots()
+    roots = allowed_read_roots()
     if not any(_is_within(resolved, root) for root in roots):
         raise ValueError(
             "Image path is outside allowed directories. Set VISUALOCEAN_ALLOWED_IO_DIR to permit another folder."
         )
     if resolved.stat().st_size > max_bytes:
         raise ValueError(f"Image file exceeds {max_bytes // (1024 * 1024)} MiB safety limit")
+    prev_limit = Image.MAX_IMAGE_PIXELS
+    if prev_limit is None or prev_limit > SAFE_MAX_IMAGE_PIXELS:
+        Image.MAX_IMAGE_PIXELS = SAFE_MAX_IMAGE_PIXELS
+    try:
+        with Image.open(resolved, formats=_IMAGE_ALLOWED_FORMATS_TUPLE) as raw_im:
+            fmt = str(raw_im.format or "").upper()
+            if fmt not in IMAGE_ALLOWED_FORMATS:
+                raise ValueError(
+                    f"Unsupported image format '{fmt}'; allowed formats: {sorted(IMAGE_ALLOWED_FORMATS)}"
+                )
+            w, h = raw_im.size
+            if w <= 0 or h <= 0 or w * h > SAFE_MAX_IMAGE_PIXELS:
+                raise Image.DecompressionBombError(
+                    f"Image size {w}x{h} ({w * h} px) exceeds safety limit of {SAFE_MAX_IMAGE_PIXELS} pixels"
+                )
+    except Image.UnidentifiedImageError as exc:
+        raise ValueError(
+            f"Unsupported or unrecognized image format for '{resolved.name}'; allowed formats: {sorted(IMAGE_ALLOWED_FORMATS)}"
+        ) from exc
+    finally:
+        Image.MAX_IMAGE_PIXELS = prev_limit
     return resolved
 
 
@@ -202,7 +244,7 @@ def validate_write_html_path(raw_path: str | Path) -> Path:
     if cand.exists() and cand.is_symlink():
         raise ValueError("Refusing to write through a symlink")
     resolved = cand.resolve(strict=False)
-    roots = allowed_io_roots()
+    roots = allowed_write_roots()
     if not any(_is_within(resolved, root) for root in roots):
         raise ValueError(
             "Output HTML path is outside allowed directories. Set VISUALOCEAN_ALLOWED_IO_DIR to permit another folder."
@@ -222,7 +264,7 @@ def validate_write_tokens_path(raw_path: str | Path) -> Path:
     if cand.is_symlink():
         raise ValueError("Refusing to write design tokens through a symlink")
     resolved = cand.resolve(strict=False)
-    roots = allowed_io_roots()
+    roots = allowed_write_roots()
     if not any(_is_within(resolved, root) for root in roots):
         raise ValueError(
             "Tokens output path is outside allowed directories. Set VISUALOCEAN_ALLOWED_IO_DIR to permit another folder."
@@ -244,7 +286,7 @@ def validate_read_code_paths(
     """Validate code scan paths, optionally reporting exclusions without changing the return type."""
     if not isinstance(raw_paths, (list, tuple)) or not raw_paths:
         raise ValueError("code_paths must be a non-empty list of file or directory paths")
-    roots = allowed_io_roots()
+    roots = allowed_write_roots()
     collected: list[Path] = []
     seen: set[Path] = set()
     truncated = False
@@ -328,12 +370,17 @@ def open_image_rgb_safe(
     max_pixels: int = SAFE_MAX_IMAGE_PIXELS,
     exif_transpose: bool = False,
 ) -> Image.Image:
-    """Open an image while enforcing a strict pixel-count ceiling against decompression bombs."""
+    """Open an image while enforcing container format whitelist and a strict pixel-count ceiling."""
     prev_limit = Image.MAX_IMAGE_PIXELS
     if prev_limit is None or prev_limit > max_pixels:
         Image.MAX_IMAGE_PIXELS = max_pixels
     try:
-        with Image.open(path) as raw_im:
+        with Image.open(path, formats=_IMAGE_ALLOWED_FORMATS_TUPLE) as raw_im:
+            fmt = str(raw_im.format or "").upper()
+            if fmt not in IMAGE_ALLOWED_FORMATS:
+                raise ValueError(
+                    f"Unsupported image format '{fmt}'; allowed formats: {sorted(IMAGE_ALLOWED_FORMATS)}"
+                )
             w, h = raw_im.size
             if w <= 0 or h <= 0 or w * h > max_pixels:
                 raise Image.DecompressionBombError(
@@ -341,6 +388,10 @@ def open_image_rgb_safe(
                 )
             im = ImageOps.exif_transpose(raw_im) if exif_transpose else raw_im
             return im.convert("RGB")
+    except Image.UnidentifiedImageError as exc:
+        raise ValueError(
+            f"Unsupported or unrecognized image format for '{Path(path).name}'; allowed formats: {sorted(IMAGE_ALLOWED_FORMATS)}"
+        ) from exc
     finally:
         Image.MAX_IMAGE_PIXELS = prev_limit
 

@@ -1,5 +1,20 @@
 # Changelog
 
+## 6.4.0 · 2026-12-25
+
+- **V6.4 6-Step Creator Engine & Seven-Eye Hierarchical Ocean**:
+  - Added native V6.4 seven-eye loader (`v6/v64_ocean_loader.py`), resumable SHA-256 audited thinking buffer (`v6/buffer_pool.py`), causal 6-step Creator Engine (`v6/creator_engine_v64.py`: `01_theme → 02_scope → 03_composition [3D space before 2D plane] → 04_objects → 05_forms_details → 06a_lighting → 06b_color`), and scope critique loop (`v6/creator_critique.py`) with zero weak-label interception and full 5/5 Alpha 1.0 frozen core integrity.
+  - Added 7 creator modes across MCP (`v6/visualocean_v6_mcp.py`), the Companion Web Console (`v6/ui/visualocean_app.html`), and native host plugins: `off`, `standard`, `pro`, `promax`, `promaaaaaax`, `promaaaaaaaaaax_no_mercy` (`PRO MAAAAAAAAAAX No Mercy`), and `auto`.
+  - Added **`vo_v6_decompose_archetype`** (`v6/promax_blueprint.py`) using Top-K SigLIP2 soft-neighbor aggregation across 1.68M seven-eye nodes + SAM2 vertical slices/sub-blobs + `rel_kind=1` attachments, emergent recall-side game-memory HUD zones (`hud_emergent=False` on pure photos/art), Entropy-Eye-governed richness targets, Foveated Multi-Scale Recall (3 sky-clamped visual-saliency crops + local center 7-eye neural reflection), 3-Band Spatial Frequency Spectrum (Low / Mid / High DoG), 2D HUD peripheral zone masking during 3D reflection, Pure-Score Regression Brake, and Godot `Color("RRGGBB")` code-color auditing.
+- **27-Year Seven-Eye Character Bundle (`B1_27yr_V6.4`)**:
+  - Registered `B1_27yr_V6.4` (`docs/B1_27yr.md`, `1,036,901` impressions across 2,555 days, `1,689,567` seven-eye nodes, `212,500` spatial pairs, 0 orphans, 100% L3 childhood retention) in `v6.install_bundle` with source-pinned SHA-256 verification and bundle-aware extraction limits.
+- **All 4 Platform Integrations Upgraded to `6.4.0` + Dual Windows One-Click Packages**:
+  - Upgraded DeepSeek Harness (`dsh-visual-ocean@6.4.0`, adding `vo_v6_decompose_archetype` and the 7-mode V6.4 sidebar switcher), Antigravity (`antigravity-visualocean@6.4.0`), and Pi (`pi-visualocean@6.4.0`), and added **`plugins/cursor-visualocean/`** (`mcp.json` with `VISUALOCEAN_HIDE_APP_TOOLS: "1"` + `.cursor/rules/visualocean.mdc`).
+  - Upgraded `packaging/build_windows.py` and `packaging/windows/` into a two-step Windows One-Click installer (Step 1: pure-CPU local MCP service + Console; Step 2: optional multi-platform setup for DeepSeek Harness / Cursor / Antigravity / generic MCP via `一键配置平台MCP.bat`) shipping in both **WithMemory** (`VisualOcean-6.4.0-Windows-OneClick-B1_27yr_V6.4.zip`) and **Lite** (`VisualOcean-6.4.0-Windows-OneClick-Lite.zip`) editions alongside standalone `B1_27yr_V6.4.zip`.
+- **Benchmark & CI**:
+  - Added matched High-tier 3-model (`DeepSeek Flash`, `Gemini 4 Neo`, `Grok 4.7`) Godot 4.7.2 FPS benchmarks (`OFF` vs `V6.4 Pro 80`) and the 5-tier Grok 4.7 High progression (`OFF → Pro 80 → ProMAX → ProMAAAAAAX → No Mercy`, `87 → 764` meshes, `12.9% → 45.5%` high-frequency micro-texture) to `README.md` / `README.en.md`.
+  - Added a temporary scoped `pip-audit` waiver for `CVE-2026-137940` (`Pillow <= 13.0.0` `PIL.ImageMath` TIFF DoS; VisualOcean does not import `ImageMath` and enforces container format whitelisting `formats=("PNG", "JPEG", "WEBP", "BMP")` in `v6/security.py` so disguised TIFF files are rejected; review/remove once `Pillow 13.1.0` lands on PyPI or by 2027-02-01).
+
 ## 6.2.3.1 · 2026-12-19 · In-place maintenance update
 
 - The Windows installer keeps TLS verification enabled, limits official mode to

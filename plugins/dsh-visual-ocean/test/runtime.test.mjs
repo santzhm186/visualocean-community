@@ -95,8 +95,8 @@ test("native and forwarded file arguments resolve against the project, not the c
   const rpc = await client.forwardJsonRpc({ id: 42, method: "tools/call", params: { name: "vo_v6_reflect", arguments: args } });
   assert.deepEqual(rpc.result.structuredContent, expected);
   assert.equal(args.code_paths[0], ".");
-  assert.deepEqual(await client.callTool("vo_v6_conceive", { tokens_out_path: "tokens.json" }),
-    { tokens_out_path: path.join(cwd, "tokens.json") });
+  assert.deepEqual(await client.callTool("vo_v6_conceive", { tokens_out_path: "tokens.json", session_dir: "v64_buf" }),
+    { tokens_out_path: path.join(cwd, "tokens.json"), session_dir: path.join(cwd, "v64_buf") });
   assert.deepEqual(await client.callTool("vo_v6_assemble", { out_html: "web/index.html" }),
     { out_html: path.join(cwd, "web/index.html") });
 });
@@ -125,18 +125,42 @@ test("DSH resolves live session directories and keeps concurrent projects separa
   assert.deepEqual(disposed, [b, a]);
 });
 
-test("plugin manifest, prompt rules, and skill align on 6.2.3.1 and multi-file dilution governance", () => {
+test("plugin manifest, prompt rules, and skill align on 6.4.0 and V6.4 creator engine governance", () => {
   const pluginRoot = path.resolve(fileURLToPath(new URL("..", import.meta.url)));
   const pkg = JSON.parse(fs.readFileSync(path.join(pluginRoot, "package.json"), "utf8"));
   const indexSrc = fs.readFileSync(path.join(pluginRoot, "lib", "index.js"), "utf8");
+  const clientSrc = fs.readFileSync(path.join(pluginRoot, "lib", "client.js"), "utf8");
   const skillSrc = fs.readFileSync(path.join(pluginRoot, "skill", "SKILL.md"), "utf8");
-  assert.equal(pkg.version, "6.2.3-1");
-  assert.equal(pkg.visualoceanVersion, "6.2.3.1");
+  const readmeSrc = fs.readFileSync(path.join(pluginRoot, "README.md"), "utf8");
+  assert.equal(pkg.version, "6.4.0");
+  assert.equal(pkg.visualoceanVersion, "6.4.0");
+  assert.match(indexSrc, /vo_v6_decompose_archetype/);
+  assert.match(indexSrc, /session_dir/);
   assert.match(indexSrc, /多文件工程色彩一致性/);
   assert.match(indexSrc, /切勿提前脑补用户未指定的风格词/);
   assert.match(indexSrc, /严禁品牌名泄漏/);
-  assert.match(skillSrc, /6\.2\.3\.1/);
+  assert.match(clientSrc, /promaaaaaaaaaax_no_mercy/);
+  assert.match(skillSrc, /6\.4\.0/);
   assert.match(skillSrc, /共享主题或常量模块/);
+  assert.match(readmeSrc, /6\.4\.0/);
+  assert.doesNotMatch(readmeSrc, /6\.2\.3/);
+});
+
+test("DSH system prompt enforces OFF silence and strict Standard/Pro double-blind parity", async () => {
+  const indexSrc = fs.readFileSync(path.resolve(fileURLToPath(new URL("../lib/index.js", import.meta.url))), "utf8");
+  // Extract pure renderSystemPromptFromSettings without requiring host peer deps
+  const match = indexSrc.match(/export function renderSystemPromptFromSettings\(st\)\s*\{[\s\S]*?\n\}/);
+  assert.ok(match, "renderSystemPromptFromSettings must be exported");
+  const fn = new Function("st", match[0].replace(/^export function renderSystemPromptFromSettings\(st\)\s*\{/, "").replace(/\}$/, ""));
+  assert.equal(fn({ enabled: false, active_character: "B1_27yr_V6.4", interference_strength: 60, creator_mode: "pro" }), "");
+  assert.equal(fn({ enabled: true, active_character: "B1_27yr_V6.4", interference_strength: 0, creator_mode: "pro" }), "");
+  assert.equal(fn({ enabled: true, active_character: "B1_27yr_V6.4", interference_strength: 60, creator_mode: "off" }), "");
+  const pStd = fn({ enabled: true, active_character: "B1_27yr_V6.4", interference_strength: 80, creator_mode: "standard", hdr_mode: "auto" });
+  const pPro = fn({ enabled: true, active_character: "B1_27yr_V6.4", interference_strength: 80, creator_mode: "pro", hdr_mode: "auto" });
+  assert.equal(pStd, pPro, "Standard and Pro system prompts must be strictly identical for double-blind parity");
+  assert.doesNotMatch(pStd, /档位=standard|档位=pro/);
+  const pNm = fn({ enabled: true, active_character: "B1_27yr_V6.4", interference_strength: 100, creator_mode: "promaaaaaaaaaax_no_mercy", hdr_mode: "auto" });
+  assert.match(pNm, /No Mercy/);
 });
 
 test("stdio serves the public MCP contract", { skip: process.env.VISUALOCEAN_TEST_MCP !== "1" }, async (t) => {
@@ -146,7 +170,7 @@ test("stdio serves the public MCP contract", { skip: process.env.VISUALOCEAN_TES
   const client = new VisualOceanV6McpClient(resolveRuntime());
   try {
     const ready = await client.ensureStarted();
-    assert.match(String(ready.serverInfo.version), /^6\.2\./);
+    assert.match(String(ready.serverInfo.version), /^6\.4\./);
     const schemas = Object.fromEntries(client.cachedTools.map((tool) => [tool.name, tool.inputSchema]));
     assert.equal(schemas.vo_v6_conceive.properties.compact.default, true);
     assert.equal(schemas.vo_v6_assemble.required.includes("scene_params"), false);

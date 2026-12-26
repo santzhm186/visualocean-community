@@ -103,7 +103,7 @@ class ServiceTests(unittest.TestCase):
             self.svc._get_engine("Linked")
 
     def test_tool_signatures_accept_every_required_schema(self):
-        self.assertEqual(len({t["name"] for t in mcp.TOOL_SCHEMAS}), 9)
+        self.assertEqual(len({t["name"] for t in mcp.TOOL_SCHEMAS}), 10)
         for tool in mcp.TOOL_SCHEMAS:
             with self.subTest(tool=tool["name"]):
                 method = getattr(self.svc, tool["name"].removeprefix("vo_v6_"))
@@ -138,7 +138,7 @@ class ServiceTests(unittest.TestCase):
         responses = [json.loads(line)["result"] for line in result.stdout.splitlines()]
         self.assertEqual(responses[0]["serverInfo"]["version"], mcp.SERVER_VERSION)
         self.assertEqual(responses[1], {})
-        self.assertEqual(len(responses[2]["tools"]), 9)
+        self.assertEqual(len(responses[2]["tools"]), 10)
         self.assertEqual(responses[3]["structuredContent"]["characters"], [])
         self.assertIn("vo-canvas", responses[4]["contents"][0]["text"])
 
@@ -333,7 +333,7 @@ class ServiceTests(unittest.TestCase):
     def test_version_6231_and_conceive_multifile_and_brand_guardrails(self):
         from unittest.mock import MagicMock
 
-        self.assertEqual(mcp.SERVER_VERSION, "6.2.3.1")
+        self.assertEqual(mcp.SERVER_VERSION, "6.4.0")
         self.bundle("B1_V6.2")
         fake_bp = {
             "scene_atmosphere": {
