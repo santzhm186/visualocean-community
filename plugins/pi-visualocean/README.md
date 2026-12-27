@@ -27,4 +27,3 @@ Use vo_v6_list_characters to confirm that Pi can see the installed configuration
 Relative file arguments resolve against the current Pi session directory. Set VISUALOCEAN_ALLOWED_IO_DIR before launching Pi to restrict reads and writes to specific directories.
 
 From the repository root, run node --test plugins/pi-visualocean/test/bridge.test.mjs with Node 22.15 or later to check paths and console authentication without starting Pi or the Python service.
-
