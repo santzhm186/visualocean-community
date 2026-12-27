@@ -13,5 +13,4 @@ Call vo_v6_list_characters to see available visual configurations and service se
 - For vo_v6_layer_step_recall, provide the completed role, next role, and visible layer code or a summary.
 - For multi-module assembly, request compact=false and pass interface_schema plus optional scene_params to vo_v6_assemble.
 - For vo_v6_reflect, provide a rendered image_path and/or project code_paths, the task prompt, and round_idx=1. If needs_revision is true, apply the reported fixes and verify again until settled or the round limit is reached. Keep candidate versions for comparison and ask before overwriting user files.
-- Never leak VisualOcean, �亣, or visual configuration IDs into a deliverable's brand names, titles, interface copy, or credits unless explicitly asked.
-
+- Never leak VisualOcean, 忆海, or visual configuration IDs into a deliverable's brand names, titles, interface copy, or credits unless explicitly asked.
