@@ -51,7 +51,7 @@ packages = ["phase2", "phase4", "pelican_svg_trial", "v4_train", "v4_pipeline", 
 include-package-data = false
 
 [tool.setuptools.package-data]
-phase4 = ["corpora/frozen_*_means_p2.npz"]
+phase4 = ["corpora/frozen_*_means_p2.npz", "vendor/three.min.js", "vendor/three.LICENSE.txt"]
 v4_pipeline = ["env_probe.json"]
 v6 = ["ui/visualocean_app.html"]
 
