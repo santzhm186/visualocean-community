@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "visualocean"
 version = "6.4.0"
-description = "VisualOcean (忆海) V6.4 — Zero-Image, Pure-CPU Seven-Eye Visual Memory Ocean, 6-Step Creator Engine & Multi-Platform MCP Server for AI Agents"
+description = "VisualOcean (�亣) V6.4 �� Zero-Image, Pure-CPU Seven-Eye Visual Memory Ocean, 6-Step Creator Engine & Multi-Platform MCP Server for AI Agents"
 readme = "README.md"
 license = "LicenseRef-NoClaude-Apache-1.0"
 license-files = ["LICENSE", "THIRD_PARTY_NOTICES.md"]
@@ -47,12 +47,14 @@ visualocean-probe = "v6.quickstart_probe:main"
 
 [tool.setuptools]
 py-modules = ["ocean_kernel", "dual_ocean", "memory_v4"]
-packages = ["phase2", "phase4", "pelican_svg_trial", "v4_train", "v5", "v6"]
+packages = ["phase2", "phase4", "pelican_svg_trial", "v4_train", "v4_pipeline", "v5", "v6"]
 include-package-data = false
 
 [tool.setuptools.package-data]
 phase4 = ["corpora/frozen_*_means_p2.npz"]
+v4_pipeline = ["env_probe.json"]
 v6 = ["ui/visualocean_app.html"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
