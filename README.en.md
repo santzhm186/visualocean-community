@@ -1,55 +1,64 @@
-<a id="english"></a>
+# VisualOcean �� �亣
 
-# VisualOcean · 忆海
+**An aesthetic-memory service for coding agents.**
 
-**Visual memory for coding agents.** Connect VisualOcean through MCP so your agent can plan a scene, choose colors and materials, and check a screenshot against its plan. The memory runs locally. Your agent writes the code.
+VisualOcean connects to a coding agent through MCP and provides visual guidance for colors, materials, object relationships, spatial layout, and composition before code is written. The service runs locally while the coding agent writes the project.
 
-[简体中文](README.md#zh) · [Download for Windows](https://github.com/santzhm186/visualocean-community/releases/tag/v6.4.0) · [Quickstart](#quickstart) · [Connect an agent](#mcp)
+[��������](README.md) �� [Source deployment](#quickstart) �� [MCP connection](#mcp) �� [Visual configurations](docs/CHARACTERS.md) �� [License](LICENSE)
 
-<a id="v64-fps"></a>
+## Current status and deployment guidance
 
-## What it does
+The public release is a technical validation build. It is intended to test the idea of providing aesthetic memory as an external visual prior for a model. Results depend on the model, task, visual configuration, and deployment method. They should not be treated as a general performance conclusion or a production commitment.
 
-VisualOcean provides prebuilt visual memory profiles for scene planning. A connected agent can query colors, materials, objects, spatial relationships and composition, then use the result while writing a project. Screenshot review is available when the host grants access to a permitted folder.
+The Windows one-click archives on the release page are kept for compatibility and demonstrations. They are not the recommended installation path. Developers who are interested in the project should deploy from source and handle Python dependencies, model downloads, platform compatibility, and client integration themselves.
 
-The public release contains the runtime, host plugins, installers and prebuilt profiles. It does not contain the private training archive.
+## Core idea
 
-## How profiles are developed
+This is the current working hypothesis of the project. VisualOcean does not simply attach a fixed reference image to a prompt. It stores selected visual preferences such as composition, color hierarchy, material cues, spatial order, and object relationships as reusable aesthetic memory. When recalled during a task, the memory provides structured guidance about the visual relationships to build rather than a target image to copy.
 
-At a high level, a profile passes through authorized input review, visual feature extraction, memory and relationship organization, scene-query validation, and runtime packaging. This outline describes the product direction only. Data composition, training parameters, internal module names, experiment records and reproducibility instructions are maintained privately because the training process is still being explored.
+During UI, web, or other visual generation, the model can use this non-specific visual guidance as a construction reference. This reduces repeated visual-direction search, description, and decision work, leaving more context for behavior, layout, interaction, and code implementation. Our current technical validation suggests that this division may improve visual coherence and reduce tension between visual design and functional implementation. Results remain dependent on the model, task, aesthetic configuration, and deployment method. There is no systematic benchmark yet showing a universal improvement.
 
-A released profile is an experimental engineering artifact. The public documentation does not claim that the high-level outline alone can reproduce the profile or its results.
+## Capabilities
+
+- Query colors, materials, object relationships, spatial layout, and composition
+- Provide visual constraints that a model can call before writing code
+- Review a rendered screenshot after the host grants access to an allowed folder
+- Connect through MCP to clients such as Cursor, Antigravity, DeepSeek Harness, and Pi
+
+The public repository provides the visual runtime, MCP tools, client plugins, and prebuilt visual configurations. It does not include the private training archive.
+
+## High-level preparation flow
+
+The public documentation keeps only the high-level outline.
+
+1. Review input authorization and scope
+2. Extract visual features
+3. Organize aesthetic relationships into callable memory
+4. Validate scene queries and runtime behavior
+5. Package the result as a deployable visual configuration
+
+Data composition, training parameters, internal module names, experiment records, and reproducibility instructions remain private while the research process is being explored.
 
 <a id="quickstart"></a>
 
-## Get started
+## Deploy from source
 
-Use Python 3.12 and allow internet access for setup. A CPU is enough for text queries. The first query may download about 1.5 GB for the text encoder, in addition to the profile and Python dependencies. Screenshot checks need additional models.
+Python 3.12 is recommended. Text queries can run on a CPU. The first query may download about 1.5 GB for a text encoder in addition to the visual configuration and Python dependencies. Screenshot review needs additional vision models.
 
-### Windows installer
+### Windows PowerShell
 
-1. Download the [V6.4.0 release](https://github.com/santzhm186/visualocean-community/releases/tag/v6.4.0). Choose **Windows-OneClick-B1_27yr_V6.4** (~1.43 GB) for the profile shown above, or **Windows-OneClick-Lite** (~1.2 MB) to choose a profile later.
-2. Extract the ZIP to a permanent folder, run `一键部署_Windows.bat` and select your client when prompted. With Lite, run `按需下载其他16角色包.bat` to install a profile.
-3. Run `启动本地控制台.bat`, enable VisualOcean and select a profile. Restart your client and [try a scene](#try-a-scene). [Windows setup guide in Chinese](packaging/windows/部署使用说明_README.md)
-
-### From source
-
-Run one of the following with Git installed. The default download is the smaller `B1_V6.2` profile (~78 MiB). The probe asks about a rainy street corner and a streetlamp without calling a coding model.
-
-**Windows PowerShell**
-
-```powershell
+~~~powershell
 git clone https://github.com/santzhm186/visualocean-community.git
 Set-Location visualocean-community
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 .\.venv\Scripts\python.exe -m v6.install_bundle
 .\.venv\Scripts\python.exe -m v6.quickstart_probe --character B1_V6.2
-```
+~~~
 
-**macOS / Linux**
+### macOS / Linux
 
-```bash
+~~~bash
 git clone https://github.com/santzhm186/visualocean-community.git
 cd visualocean-community
 python3 -m venv .venv
@@ -57,29 +66,17 @@ source .venv/bin/activate
 python -m pip install -r requirements.txt
 python -m v6.install_bundle
 python -m v6.quickstart_probe --character B1_V6.2
-```
+~~~
 
-Check for `Using character=B1_V6.2`, `active=True` and successful calls to both tools. This checks the local service. Your agent needs a separate connection.
-
-<a id="v64-architecture"></a>
-
-### Use a profile
-
-Install a profile and run the quickstart probe to check the local query service. Then connect your coding agent through MCP. Profile pages describe usage and capabilities without publishing training recipes or experiment configurations.
+B1_V6.2 is an example visual configuration ID. The **--character** option is a legacy compatibility name in the command line interface. The documentation calls it a visual configuration. A successful query is enough to continue with client integration. The coding agent needs its own MCP configuration.
 
 <a id="mcp"></a>
-<a id="plugins"></a>
 
 ## Connect an agent
 
-[Cursor](plugins/cursor-visualocean/) · [Antigravity](plugins/antigravity-visualocean/) · [DeepSeek Harness](plugins/dsh-visual-ocean/) · [Pi](plugins/pi-visualocean/)
+Use the Python executable inside the virtual environment and replace the paths with absolute paths on your machine.
 
-<details>
-<summary>Manual MCP configuration for a source checkout</summary>
-
-For clients that accept `mcpServers`, merge this entry into your existing configuration. Replace each repository path with its absolute path. On Windows, point `command` to the virtual environment's `.venv/Scripts/python.exe`. Restart the client.
-
-```json
+~~~json
 {
   "mcpServers": {
     "visualocean": {
@@ -94,26 +91,29 @@ For clients that accept `mcpServers`, merge this entry into your existing config
     }
   }
 }
-```
+~~~
 
-</details>
+On Windows, set **command** to the absolute path of **.venv\Scripts\python.exe**. Restart the client after saving the configuration.
+
+[Cursor](plugins/cursor-visualocean/) �� [Antigravity](plugins/antigravity-visualocean/) �� [DeepSeek Harness](plugins/dsh-visual-ocean/) �� [Pi](plugins/pi-visualocean/)
 
 <a id="try-a-scene"></a>
 
-### Try a scene
+## Example request
 
-> Build a rainy street in Three.js. Check the active profile with `vo_v6_list_characters`, get lighting and colors from `vo_v6_conceive`, then ask `vo_v6_recall_entity` about a streetlamp. Show me which suggestions made it into the code.
+> Build a rainy street in Three.js. Query the active visual configuration, then ask for colors, lighting, and material guidance for a streetlamp. After the scene is complete, explain which suggestions became code.
 
-If your agent can render the scene, ask it to review the screenshot with `vo_v6_reflect`. Use a permitted folder and keep sensitive information out of screenshots. Tool results may reach your coding provider. [Security and privacy](SECURITY.md)
+If the client can render the scene, ask it to review the screenshot. Use an authorized folder and keep sensitive information out of screenshots. Tool results may reach the model provider you use. See [Security and privacy](SECURITY.md).
 
-<a id="training"></a>
+## Limits and research scope
 
-## Training scope
+The current build validates the visual-memory service, MCP calls, and local runtime path. It does not promise the same result for every model, project type, or platform, and it does not replace design, engineering, or project testing.
 
-Public releases provide prebuilt profiles and the runtime. The training pipeline is maintained privately while it is being explored. This repository does not publish training commands, parameter values, data composition or reproducibility instructions.
+The public release does not provide training commands, parameter values, data ratios, experiment records, or a reproducibility guide. Interested developers may deploy and test it themselves and are responsible for dependency installation, model downloads, resource authorization, and compatibility troubleshooting.
 
 ## License
 
-The custom [NO Claude, NO Anthropic license](LICENSE) allows commercial use, modification and redistribution by eligible users. Preserve the full terms and notices. Anthropic, its affiliates and their employees are excluded. Section 4 sets narrow conditions for transient Claude Code assistance, including no retention, training, evaluation or reuse. [Third-party terms](THIRD_PARTY_NOTICES.md) apply separately.
+This project uses the custom [NO Claude, NO Anthropic license](LICENSE). Eligible users may use, modify, and redistribute it while preserving the full terms and notices. [Third-party terms](THIRD_PARTY_NOTICES.md) apply separately.
 
-The [program license](LICENSE) and bundle notices are separate. The released `B1_20yr_V6.2` and `B1_27yr_V6.4` archives each contain an Apache 2.0 LICENSE. Keep the notices shipped with each component.
+Visual configuration archives may include their own license files. Preserve the repository license, configuration licenses, and third-party notices when using or redistributing them.
+
