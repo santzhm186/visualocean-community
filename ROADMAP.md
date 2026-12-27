@@ -1,6 +1,6 @@
 # VisualOcean roadmap
 
-[English](#english) �� [��������](#��������)
+[English](#english) · [简体中文](#简体中文)
 
 ## English
 
@@ -16,17 +16,16 @@ The extended visual configuration is available in the [V6.4.0 release](https://g
 
 There are no target dates for these items. See the [changelog](CHANGELOG.md) for published versions.
 
-## ��������
+## 简体中文
 
-### V6.4 �ѷ���
+### V6.4 已发布
 
-��չ�Ӿ��������� [V6.4.0](https://github.com/santzhm186/visualocean-community/releases/tag/v6.4.0) ������������֤�����Ͷ���滮�������汾�Դ���̽���׶Σ�����Ȥ���û������Դ�����в���Ͳ��ԡ�
+扩展视觉配置已随 [V6.4.0](https://github.com/santzhm186/visualocean-community/releases/tag/v6.4.0) 发布，用于验证场景和对象规划。公开版本仍处于探索阶段，有兴趣的用户建议从源码自行部署和测试。
 
-### ��������
+### 后续考虑
 
-- ʹ��ǩ�� Git ��ǩ�� GitHub ����֤��������������֤�ɱ�
-- ��֤���� MCP �ͻ��ˣ����㲻ͬ����֮�临��ʵ��
-- ˵��ͨ���Ӿ�ָ��������ר������֮��ı߽�
+- 使用签名 Git 标签和 GitHub 工件证明，降低下载验证成本
+- 验证更多 MCP 客户端，方便不同主机之间复现实验
+- 说明通用视觉指导与领域专用配置之间的边界
 
-��������û�й̶�������ڡ��ѷ����汾��鿴[�����¼](CHANGELOG.md)��
-
+以上事项没有固定完成日期。已发布版本请查看[变更记录](CHANGELOG.md)。
