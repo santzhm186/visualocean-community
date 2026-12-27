@@ -1,7 +1,7 @@
 # Security and privacy
 
 Security fixes target the current community release. Please report suspected issues
-privately to the repository owner. Use **Security → Report a vulnerability** when
+privately to the repository owner. Use **Security �� Report a vulnerability** when
 available, or ask the maintainer for a private contact channel without posting
 sensitive details. Include the affected version, platform, impact and a minimal
 reproduction with synthetic data. Never post private photos, credentials or full
@@ -13,8 +13,8 @@ Use the [release page](https://github.com/santzhm186/visualocean-community/relea
 
 ## Trust boundaries
 
-- **Pickle-free bundle format (`6.2.2+`)**: Portable V6 character bundles store
-  all ocean structures and neural weights as pure data (`safetensors` +
+- **Pickle-free bundle format (`6.2.2+`)**: Portable V6 visual configuration bundles store
+  all visual structures and neural weights as pure data (`safetensors` +
   size-bounded `json.gz`), eliminating arbitrary code execution via `pickle` or
   `torch.load` on bundle load. Legacy `6.2.1` `.pkl.gz` bundles are refused by
   default. Only run `python -m v6.convert_bundle --allow-legacy-pickle` on a
@@ -29,7 +29,7 @@ Use the [release page](https://github.com/santzhm186/visualocean-community/relea
   strict CSP, and requires a per-session random token (`X-VisualOcean-Token`) on
   API calls. Do not forward the port or expose it through a public proxy.
 - **Indirect prompt injection & file boundaries**: Bundle-derived labels and
-  palettes are sanitized (character allowlist, length cap, `#RRGGBB` hex check)
+  palettes are sanitized (visual-configuration label allowlist, length cap, `#RRGGBB` hex check)
   before entering agent context. `vo_v6_reflect` and `vo_v6_assemble` validate
   file extensions, reject symlinks, escape `</script>` tags in assembled HTML,
   enforce PIL pixel limits against decompression bombs, and restrict file I/O to
@@ -42,25 +42,26 @@ Use the [release page](https://github.com/santzhm186/visualocean-community/relea
   may include query terms and scene metadata; use `VISUALOCEAN_DATA_DIR` for
   isolation. Keep bundles, model caches and local training data out of Git.
 
-## 中文
+## ����
 
-请从[发行页](https://github.com/santzhm186/visualocean-community/releases)下载，使用对应版本的 `SHA256SUMS.txt` 核对文件。如需限定官方安装源，请指定 `-MirrorMode official`。另行配置模型镜像时，请先确认来源。
+���[����ҳ](https://github.com/santzhm186/visualocean-community/releases)���أ�ʹ�ö�Ӧ�汾�� `SHA256SUMS.txt` �˶��ļ��������޶��ٷ���װԴ����ָ�� `-MirrorMode official`����������ģ�;���ʱ������ȷ����Դ��
 
-发现安全问题时，请通过 GitHub 的私密漏洞报告入口联系维护者。入口不可用时，
-可先询问私下联系方式。请勿在公开 Issue 中上传密钥、私人图片、完整日志或漏洞细节。
+���ְ�ȫ����ʱ����ͨ�� GitHub ��˽��©�����������ϵά���ߡ���ڲ�����ʱ��
+����ѯ��˽����ϵ��ʽ�������ڹ��� Issue ���ϴ���Կ��˽��ͼƬ��������־��©��ϸ�ڡ�
 
-- **无 `pickle` 纯数据角色包（`6.2.2+`）**：角色包全面采用 `safetensors` + 限大小
-  `json.gz` 纯数据格式，默认拒绝加载旧版 `.pkl.gz` 角色包，彻底避免加载期任意代码执行。
-  仅在明确信任本地旧包时，使用 `python -m v6.convert_bundle --allow-legacy-pickle`
-  执行一次性迁移。
-- **安装校验**：`v6.install_bundle` 在源码内写死官方压缩包 SHA-256，解压前全量校验，
-  并拦截路径穿越、符号链接和解压炸弹。
-- **本地控制台**：仅绑定 `127.0.0.1`，校验 `Host` / `Origin` / `Sec-Fetch-Site` 并要求
-  每次启动随机生成的会话令牌（`X-VisualOcean-Token`）。请勿把端口转发到公网。
-- **工具输入输出防护**：返回给代理上下文的实体标签和色板会经过白名单与长度清洗，缓解间接
-  提示注入；`vo_v6_reflect` 与 `vo_v6_assemble` 限制文件后缀、符号链接与读写目录边界
-  （默认允许当前工作目录、宿主插件传入的 `VISUALOCEAN_WORKSPACE_DIR`、`VISUALOCEAN_ROOT`
-  与系统临时目录；可通过 `VISUALOCEAN_ALLOWED_IO_DIR` 显式收紧），并启用 PIL 解压炸弹像素上限与
-  `</script>` 转义。
-- **模型与运行目录**：外部模型加载始终禁用 `trust_remote_code`，支持通过
-  `VISUALOCEAN_HF_REVISION_*` 固定 commit 版本。可通过 `VISUALOCEAN_DATA_DIR` 隔离运行记录。
+- **�� `pickle` �������Ӿ����ã�`6.2.2+`��**���Ӿ�����ȫ����� `safetensors` + �޴�С
+  `json.gz` �����ݸ�ʽ��Ĭ�Ͼܾ����ؾɰ� `.pkl.gz` �Ӿ����ã����ױ���������������ִ�С�
+  ������ȷ���α��ؾɰ�ʱ��ʹ�� `python -m v6.convert_bundle --allow-legacy-pickle`
+  ִ��һ����Ǩ�ơ�
+- **��װУ��**��`v6.install_bundle` ��Դ����д���ٷ�ѹ���� SHA-256����ѹǰȫ��У�飬
+  ������·����Խ���������Ӻͽ�ѹը����
+- **���ؿ���̨**������ `127.0.0.1`��У�� `Host` / `Origin` / `Sec-Fetch-Site` ��Ҫ��
+  ÿ������������ɵĻỰ���ƣ�`X-VisualOcean-Token`��������Ѷ˿�ת����������
+- **���������������**�����ظ����������ĵ�ʵ���ǩ��ɫ��ᾭ���������볤����ϴ��������
+  ��ʾע�룻`vo_v6_reflect` �� `vo_v6_assemble` �����ļ���׺�������������дĿ¼�߽�
+  ��Ĭ��������ǰ����Ŀ¼�������������� `VISUALOCEAN_WORKSPACE_DIR`��`VISUALOCEAN_ROOT`
+  ��ϵͳ��ʱĿ¼����ͨ�� `VISUALOCEAN_ALLOWED_IO_DIR` ��ʽ�ս����������� PIL ��ѹը������������
+  `</script>` ת�塣
+- **ģ��������Ŀ¼**���ⲿģ�ͼ���ʼ�ս��� `trust_remote_code`��֧��ͨ��
+  `VISUALOCEAN_HF_REVISION_*` �̶� commit �汾����ͨ�� `VISUALOCEAN_DATA_DIR` �������м�¼��
+
