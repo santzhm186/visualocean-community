@@ -1,16 +1,17 @@
 ---
 name: visualocean
-description: Use VisualOcean 6.4.0 to recall seven-eye color, material, structural blueprint, and placement cues through a local CPU service.
+description: Use VisualOcean to retrieve structured visual guidance from a local CPU service.
 ---
 
-# VisualOcean V6.4 workflow
+# VisualOcean workflow
 
-Call `vo_v6_list_characters` to see available bundles and settings. `vo_v6_open_console` opens the user controls (including the 7-mode V6.4 creator selector) on hosts with MCP Apps support. Follow the selected character, mode, and strength. Skip retrieval immediately if the service is on standby, `creator_mode="off"`, strength is zero, or no bundle is installed — never call control tools to turn VisualOcean on yourself.
+Call vo_v6_list_characters to see available visual configurations and service settings. vo_v6_open_console opens local controls on hosts with MCP Apps support. Follow the selected configuration and query settings. Skip retrieval immediately if the service is on standby, creator_mode="off", query strength is zero, or no configuration is installed. Never call control tools to turn VisualOcean on by yourself.
 
-- Use `vo_v6_conceive` first for the V6.4 6-step visual plan (3D/2D spatial framing, greybox forms/PBR, P7 multi-peak lighting including `alternative_peaks` for multi-weather/day-night scenes, lighting-conditioned colors, contrast-safe semantic `design_tokens`, and in ProMAX/ProMAAAAAAX/No Mercy modes: structural blueprints, emergent game-memory HUD layout, and 3-band spatial frequency targets). Pass only the user's objective subject and requirements without pre-inventing unrequested style adjectives or default colors; pass `scope` to isolate multi-character modules, or `tokens_out_path` for W3C Design Tokens JSON. Omit `character` unless the user selects a specific bundle.
-- In multi-file projects (such as Three.js, Godot, Unity, or multi-component web apps), persist the recalled palette and contrast-safe UI/HUD `design_tokens` returned by `vo_v6_conceive`, lighting/exposure, and material tokens in a shared theme or constants module early (rather than substituting generic default palettes) so world, UI/HUD, shader, and gameplay files stay visually coherent.
-- Use `vo_v6_decompose_archetype` to pull empirical seven-eye SAM2 vertical tiers, surface relief sub-parts, parent attachments, and target sub-mesh counts for major hero assets/structures; use `vo_v6_recall_entity` and `vo_v6_spatial_prior` for materials and relative positions. Fall back to `design_tokens` for low-confidence matches.
-- For `vo_v6_layer_step_recall` give the completed role, next role and visible layer code or a summary.
-- For multi-module assembly, request `compact=false` from `vo_v6_conceive`. Pass `interface_schema` and optionally `scene_params` from the full response to `vo_v6_assemble`. Skip assembly for a standalone file.
-- For `vo_v6_reflect` provide a rendered single-view `image_path` and/or project `code_paths`, the task prompt, `round_idx=1`, and optionally `scope` or `v6_blueprint`. Under V6.4 weakest-link craft audit (with 2D HUD zone masking, Pure-Score Regression Brake, and Foveated 3-Band Frequency Audit in ProMAAAAAAX / No Mercy), if `needs_revision` is true, apply targeted fixes for the reported failed dimensions and re-verify (`round_idx=2`, up to `max_rounds`) until `settled`/gate passes or the round limit is reached. When the user explicitly selects `PRO MAAAAAAAAAAX No Mercy`, treat reported blockers as mandatory delivery gates and cross-check `frozen/impression_final.md`. Keep candidate versions for the user to choose from, and ask before overwriting existing user files.
-- Never leak VisualOcean / 忆海 or character bundle IDs into the deliverable's brand names, titles, UI copy, or credits unless explicitly asked.
+- Use vo_v6_conceive first for the visual plan. Pass only the user's objective and requirements without inventing unrequested style words or colors. Use scope to isolate independent modules and tokens_out_path when a W3C design-tokens file is requested.
+- In multi-file projects such as Three.js, Godot, Unity, or multi-component web apps, persist the returned palette, contrast-safe interface tokens, lighting, exposure, and material guidance in a shared theme or constants module. Standalone files can keep the tokens inline.
+- Use vo_v6_decompose_archetype for major structures when the task needs a detailed structural breakdown. Use vo_v6_recall_entity and vo_v6_spatial_prior for material and relative-position queries. Fall back to the design tokens when a match is low confidence.
+- For vo_v6_layer_step_recall, provide the completed role, next role, and visible layer code or a summary.
+- For multi-module assembly, request compact=false and pass interface_schema plus optional scene_params to vo_v6_assemble.
+- For vo_v6_reflect, provide a rendered image_path and/or project code_paths, the task prompt, and round_idx=1. If needs_revision is true, apply the reported fixes and verify again until settled or the round limit is reached. Keep candidate versions for comparison and ask before overwriting user files.
+- Never leak VisualOcean, �亣, or visual configuration IDs into a deliverable's brand names, titles, interface copy, or credits unless explicitly asked.
+
