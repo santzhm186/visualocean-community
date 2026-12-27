@@ -38,4 +38,3 @@ If screenshots are rendered outside the repository, set VISUALOCEAN_WORKSPACE_DI
 Copy rules/visualocean.mdc into the project's .cursor/rules/ directory when you want the agent to use the visual guidance workflow automatically.
 
 The plugin does not make a production claim. Verify the local service and the generated project yourself.
-
