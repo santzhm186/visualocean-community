@@ -46,9 +46,8 @@ Use a clean checkout. The packager selects tracked paths and copies their curren
 - For console changes, follow the [UI build guide](v6/ui_build/README.md). Include rebuilt HTML and update third-party notices for new dependencies.
 - Do not commit datasets, checkpoints, local MCP configuration, logs, secrets, or private visual configurations. Include source and license information for contributed assets.
 
-## ����˵��
+## 中文说明
 
-�ύ Issue ʱ��˵��ϵͳ��Python �汾����װ��ʽ����С�������롣��ȫ������ͨ��˽���������棬��Ҫ�����ϴ���Կ��˽��ͼƬ��������־��
+提交 Issue 时请说明系统、Python 版本、安装方式和最小复现输入。安全问题请通过私下渠道报告，不要公开上传密钥、私人图片或完整日志。
 
-�ύ����ǰ��ȷ�Ϲ����ĵ�������ѵ��������������ȡ�˽���زġ�˽�����á�ƾ�ݻ��ڲ��з���������ʲ���ע����Դ�����ɡ�
-
+提交代码前请确认公开文档不包含训练参数、数据配比、私有素材、私有配置、凭据或内部研发术语。新增资产请注明来源和许可。
