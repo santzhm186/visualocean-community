@@ -1,10 +1,10 @@
-# VisualOcean �� �亣
+# VisualOcean · 忆海
 
 **An aesthetic-memory service for coding agents.**
 
 VisualOcean connects to a coding agent through MCP and provides visual guidance for colors, materials, object relationships, spatial layout, and composition before code is written. The service runs locally while the coding agent writes the project.
 
-[��������](README.md) �� [Source deployment](#quickstart) �� [MCP connection](#mcp) �� [Visual configurations](docs/CHARACTERS.md) �� [License](LICENSE)
+[简体中文](README.md) · [Source deployment](#quickstart) · [MCP connection](#mcp) · [Visual configurations](docs/CHARACTERS.md) · [License](LICENSE)
 
 ## Current status and deployment guidance
 
@@ -95,7 +95,7 @@ Use the Python executable inside the virtual environment and replace the paths w
 
 On Windows, set **command** to the absolute path of **.venv\Scripts\python.exe**. Restart the client after saving the configuration.
 
-[Cursor](plugins/cursor-visualocean/) �� [Antigravity](plugins/antigravity-visualocean/) �� [DeepSeek Harness](plugins/dsh-visual-ocean/) �� [Pi](plugins/pi-visualocean/)
+[Cursor](plugins/cursor-visualocean/) · [Antigravity](plugins/antigravity-visualocean/) · [DeepSeek Harness](plugins/dsh-visual-ocean/) · [Pi](plugins/pi-visualocean/)
 
 <a id="try-a-scene"></a>
 
@@ -116,4 +116,3 @@ The public release does not provide training commands, parameter values, data ra
 This project uses the custom [NO Claude, NO Anthropic license](LICENSE). Eligible users may use, modify, and redistribute it while preserving the full terms and notices. [Third-party terms](THIRD_PARTY_NOTICES.md) apply separately.
 
 Visual configuration archives may include their own license files. Preserve the repository license, configuration licenses, and third-party notices when using or redistributing them.
-
