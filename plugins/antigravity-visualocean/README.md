@@ -16,4 +16,3 @@ This plugin connects a locally deployed VisualOcean service to Antigravity throu
 For visual configurations outside the checkout, set VISUALOCEAN_CHARS_V6_DIR to the directory containing the configuration folders. Enable offline mode only after caching all encoders required by the tools.
 
 On hosts that do not enforce app-only visibility, add VISUALOCEAN_HIDE_APP_TOOLS=1 to the environment so local control tools remain hidden from the model.
-
