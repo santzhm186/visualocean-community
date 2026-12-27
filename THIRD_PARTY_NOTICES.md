@@ -6,7 +6,7 @@ These notices cover redistributed code. Separately installed dependencies, host 
 
 ## Separately downloaded models
 
-VisualOcean does not bundle pretrained model weights in this repository or in character bundles. Models are downloaded on demand from Hugging Face or `timm` with `trust_remote_code=False` (and optional commit-SHA pinning via `VISUALOCEAN_HF_REVISION_*`). Each model remains subject to its upstream license:
+VisualOcean does not bundle pretrained model weights in this repository or in visual configuration archives. Models are downloaded on demand from Hugging Face or `timm` with `trust_remote_code=False` (and optional commit-SHA pinning via `VISUALOCEAN_HF_REVISION_*`). Each model remains subject to its upstream license:
 
 | Model ID | Used in | Upstream license / notes |
 |---|---|---|
@@ -305,3 +305,4 @@ CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
 TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
 SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
+
