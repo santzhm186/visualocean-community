@@ -1,0 +1,16 @@
+{
+  "probe_note": "Sanitized open-source baseline containing SHA-256 checksums for the 5 immutable Phase-1/2 core files.",
+  "frozen_files_sha256_baseline": {
+    "ocean_kernel.py": "10F00D6B64C2C1406864544BB204BAE80994321264669674CDC0E79D27184365",
+    "dual_ocean.py": "ED704B23D886BF46E175C233445175F7291E3F699BDE8FB80C9D454E4413397B",
+    "memory_v4.py": "8FE825B34ECC266A4BC1BC435D562256C906E9759C963CDA48FB6BDE83514979",
+    "pelican_svg_trial/damped_dual_ocean.py": "E942792C1C9855333B08663CD9DE4AD5120C4243210568D89A70AE16FB097045",
+    "phase2/multi_eye_ocean.py": "9171D328C6DE36631B5718FFCDAA4C6C02F66DADBB7DD97380244635EA1A736D"
+  },
+  "required_public_encoders": [
+    "google/siglip2-base-patch16-224",
+    "timm/vit_small_patch14_dinov2.lvd142m",
+    "depth-anything/Depth-Anything-V2-Small-hf",
+    "sentence-transformers/all-MiniLM-L6-v2"
+  ]
+}
