@@ -1,29 +1,30 @@
-# VisualOcean 6.4.0 for Pi Coding Agent
+# VisualOcean for Pi Coding Agent
 
-Follow the [source installation guide](../../README.md) and verify a trusted bundle with `python -m v6.quickstart_probe`. Copy `visualocean.ts` to `~/.pi/agent/extensions/visualocean.ts`. Launch Pi with absolute paths to the checkout and the interpreter that passed the probe.
+Follow the [source installation guide](../../README.md#quickstart-zh) and verify a local visual configuration with the diagnostic command. Copy visualocean.ts to ~/.pi/agent/extensions/visualocean.ts. Launch Pi with absolute paths to the repository and the interpreter used for the local service.
 
 ## Windows PowerShell
 
-```powershell
+~~~powershell
 $env:VISUALOCEAN_ROOT = "C:\src\visualocean"
 $env:VISUALOCEAN_PYTHON = Join-Path $env:VISUALOCEAN_ROOT ".venv\Scripts\python.exe"
 pi
-```
+~~~
 
 ## macOS and Linux
 
-```sh
+~~~sh
 export VISUALOCEAN_ROOT="/path/to/visualocean"
 export VISUALOCEAN_PYTHON="$VISUALOCEAN_ROOT/.venv/bin/python"
 pi
-```
+~~~
 
-`VISUALOCEAN_PYTHON` defaults to the interpreter in `.venv`. For a different bundle directory set `VISUALOCEAN_CHARS_V6_DIR` to the directory containing the bundle folders.
+VISUALOCEAN_PYTHON defaults to the interpreter in .venv. For a visual configuration stored outside the checkout, set VISUALOCEAN_CHARS_V6_DIR to the directory containing the configuration folders.
 
-Run `/visualocean` to select an installed bundle or adjust the strength and HDR settings. `/visualocean ui` opens the local browser console on port 17890. To select a different port set `VISUALOCEAN_COMPANION_PORT` before starting Pi. `/visualocean stop` sets shared standby mode and closes processes launched by this extension.
+Run /visualocean to select an installed visual configuration or adjust query settings. /visualocean ui opens the local browser console on port 17890. Set VISUALOCEAN_COMPANION_PORT before starting Pi to use another port. /visualocean stop sets shared standby mode and closes processes launched by this extension.
 
-Use `vo_v6_list_characters` to confirm that Pi sees your bundles. `vo_v6_conceive` returns a compact response by default. Pass `compact=false` to obtain `interface_schema`, `scene_params` and `v6_blueprint` for multi-module work.
+Use vo_v6_list_characters to confirm that Pi can see the installed configurations. vo_v6_conceive returns a compact response by default. Pass compact=false when a multi-module project needs the expanded interface schema.
 
-Relative file arguments resolve against the current Pi session directory. To restrict reads and writes to specific directories, set `VISUALOCEAN_ALLOWED_IO_DIR` before launching Pi. Use absolute paths separated by `;` on Windows or `:` on macOS and Linux.
+Relative file arguments resolve against the current Pi session directory. Set VISUALOCEAN_ALLOWED_IO_DIR before launching Pi to restrict reads and writes to specific directories.
 
-From the repository root, run `node --test plugins/pi-visualocean/test/bridge.test.mjs` with Node 22.15+ to check project paths and console authentication without starting Pi or the Python service.
+From the repository root, run node --test plugins/pi-visualocean/test/bridge.test.mjs with Node 22.15 or later to check paths and console authentication without starting Pi or the Python service.
+
