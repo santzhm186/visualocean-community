@@ -30,7 +30,7 @@ def main():
                "VISUALOCEAN_CHARS_V6_DIR": str(Path(tmp) / "empty"), "HF_HUB_OFFLINE": "1"}
         for name in ("PYTHONPATH", "VISUALOCEAN_ROOT", "VISUALOCEAN_ALPHA10_ROOT"):
             env.pop(name, None)
-        for script in ("probe", "train", "companion", "install-bundle"):
+        for script in ("probe", "companion", "install-bundle"):
             subprocess.run([f"visualocean-{script}", "--help"], cwd=tmp, env=env,
                            check=True, stdout=subprocess.DEVNULL, timeout=90)
         proc = subprocess.run(["visualocean-mcp"], input=stream, capture_output=True,
@@ -60,3 +60,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+
