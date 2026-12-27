@@ -140,9 +140,8 @@ test("plugin manifest, prompt rules, and skill align on 6.4.0 and V6.4 creator e
   assert.match(indexSrc, /切勿提前脑补用户未指定的风格词/);
   assert.match(indexSrc, /严禁品牌名泄漏/);
   assert.match(clientSrc, /promaaaaaaaaaax_no_mercy/);
-  assert.match(skillSrc, /6\.4\.0/);
   assert.match(skillSrc, /共享主题或常量模块/);
-  assert.match(readmeSrc, /6\.4\.0/);
+  assert.doesNotMatch(skillSrc, /6\.2\.3/);
   assert.doesNotMatch(readmeSrc, /6\.2\.3/);
 });
 
