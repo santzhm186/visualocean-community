@@ -8,6 +8,7 @@
 
 **忆海为编程助手提供审美记忆。** 写代码前，助手可以通过 MCP 向本机运行的忆海查询配色、材质和构图建议。
 
+**我们正在深入研究全新架构，并同步推进忆海的重构。**
 > **Technical validation only.** We recommend [deploying from source](#quickstart) if you want to try it. We do not recommend the Windows one-click packages.
 >
 > **目前仅完成技术验证。** 有兴趣的开发者可以[从源码自行部署](#quickstart-zh)。不推荐使用 Windows 一键安装包。
